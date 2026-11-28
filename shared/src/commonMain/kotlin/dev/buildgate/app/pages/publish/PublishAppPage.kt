@@ -48,7 +48,9 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.features.publishapp.DeepLinkSnippetLanguage
 import dev.buildgate.app.features.publishapp.PublishAppEvent
 import dev.buildgate.app.features.publishapp.PublishAppViewModel
+import dev.buildgate.app.shared.media.rememberAppIconPicker
 import dev.buildgate.app.shared.platform.PlatformVerifier
+import dev.buildgate.app.shared.ui.AppIconView
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -70,6 +72,10 @@ fun PublishAppPage(
     val scope = rememberCoroutineScope()
     val platformVerifier: PlatformVerifier = koinInject()
     var showKarmaSheet by remember { mutableStateOf(false) }
+    val launchIconPicker = rememberAppIconPicker(
+        onPicked = { viewModel.onIconPicked(it) },
+        onError = { viewModel.onIconError(it) }
+    )
 
     if (showKarmaSheet) {
         KarmaExplainerSheet(
@@ -190,6 +196,58 @@ fun PublishAppPage(
                             fontWeight = FontWeight.Bold
                         )
 
+                        // App Icon Upload & Edit (Play Store Spec: Square, <= 512x512 px, <= 1 MB)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AppIconView(
+                                iconUrl = state.iconUrl,
+                                title = state.title.ifBlank { "A" },
+                                previewBytes = state.pendingIcon?.bytes,
+                                size = 56.dp,
+                                cornerRadius = 14.dp
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "App Icon (Optional)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = state.pendingIcon?.let {
+                                        "Ready: ${it.width}×${it.height} px • ${it.bytes.size / 1024} KB"
+                                    } ?: "Play Store spec: Square PNG/WebP/JPEG • max 512×512 px • max 1 MB",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = launchIconPicker,
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            if (state.iconUrl != null || state.pendingIcon != null) "Change Icon"
+                                            else "Upload Icon"
+                                        )
+                                    }
+                                    if (state.iconUrl != null || state.pendingIcon != null) {
+                                        TextButton(onClick = { viewModel.onRemoveIcon() }) {
+                                            Text("Remove", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         OutlinedTextField(
                             value = state.title,
                             onValueChange = { viewModel.onTitleChanged(it) },
@@ -220,6 +278,44 @@ fun PublishAppPage(
                             minLines = 2,
                             shape = RoundedCornerShape(12.dp)
                         )
+
+                        // App Category Picker (Publish & Edit)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "App Category (${state.category})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            val categories = listOf(
+                                "Games",
+                                "Tools",
+                                "Productivity",
+                                "Health & Fitness",
+                                "Finance",
+                                "Education",
+                                "Lifestyle",
+                                "Social",
+                                "Entertainment",
+                                "Photography",
+                                "Utilities",
+                                "Other"
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                categories.forEach { cat ->
+                                    FilterChip(
+                                        selected = state.category.equals(cat, ignoreCase = true),
+                                        onClick = { viewModel.onCategoryChanged(cat) },
+                                        label = { Text(cat) }
+                                    )
+                                }
+                            }
+                        }
 
                         OutlinedTextField(
                             value = state.googleGroupUrl,

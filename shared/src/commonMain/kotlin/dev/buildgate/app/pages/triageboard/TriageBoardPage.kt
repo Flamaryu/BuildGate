@@ -48,8 +48,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -1885,6 +1887,213 @@ private fun SelectedFeedbackDetailContent(
                     label = { Text(st.name) }
                 )
             }
+        }
+    }
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+    FeedbackRepliesThread(
+        feedbackId = item.id,
+        canModerateAll = canTriage
+    )
+}
+
+@Composable
+private fun FeedbackRepliesThread(
+    feedbackId: String,
+    canModerateAll: Boolean
+) {
+    val feedbackRepo: dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository = koinInject()
+    val authRepo: dev.buildgate.app.entities.auth.repository.AuthRepository = koinInject()
+    val authSession by authRepo.getAuthSession().collectAsState(
+        initial = dev.buildgate.app.entities.auth.model.AuthSession()
+    )
+    val comments by remember(feedbackId) {
+        feedbackRepo.getCommentsForFeedback(feedbackId)
+    }.collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var replyDraft by remember(feedbackId) { mutableStateOf("") }
+    var replyingTo by remember(feedbackId) {
+        mutableStateOf<dev.buildgate.app.entities.feedbackitem.model.FeedbackComment?>(null)
+    }
+    var isSending by remember(feedbackId) { mutableStateOf(false) }
+    var statusBanner by remember(feedbackId) { mutableStateOf<String?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "💬 Replies (${comments.size})",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        if (comments.isEmpty()) {
+            Text(
+                text = "No replies yet. Ask a follow-up question or confirm a fix below.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            comments.forEach { comment ->
+                val canDelete = canModerateAll || comment.authorId == authSession.user?.id
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+                        .padding(10.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = comment.authorUsername,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                comment.replyToUsername?.takeIf { it.isNotBlank() }?.let { targetName ->
+                                    Text(
+                                        text = "↩ Replying to @$targetName",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                if (authSession.isLoggedIn && comment.authorId != authSession.user?.id) {
+                                    TextButton(
+                                        onClick = { replyingTo = comment }
+                                    ) {
+                                        Text("↩ Reply", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            scope.launch {
+                                                feedbackRepo.flagComment(comment.id).onSuccess {
+                                                    statusBanner = "Comment reported and hidden."
+                                                }
+                                            }
+                                        }
+                                    ) {
+                                        Text("🚩", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                if (canDelete) {
+                                    TextButton(
+                                        onClick = {
+                                            scope.launch {
+                                                feedbackRepo.deleteComment(comment.id)
+                                            }
+                                        }
+                                    ) {
+                                        Text(
+                                            "Delete",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Text(
+                            text = comment.body,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
+        statusBanner?.let { msg ->
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        if (authSession.isLoggedIn) {
+            replyingTo?.let { target ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "↩ Replying to @${target.authorUsername}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    TextButton(onClick = { replyingTo = null }) {
+                        Text("✕", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = replyDraft,
+                    onValueChange = { replyDraft = it },
+                    placeholder = {
+                        Text(
+                            replyingTo?.let { "Reply to @${it.authorUsername}..." }
+                                ?: "Write a quick reply..."
+                        )
+                    },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Button(
+                    onClick = {
+                        val text = replyDraft.trim()
+                        if (text.isBlank() || isSending) return@Button
+                        val target = replyingTo
+                        isSending = true
+                        statusBanner = null
+                        scope.launch {
+                            feedbackRepo.addComment(
+                                feedbackId = feedbackId,
+                                body = text,
+                                replyToCommentId = target?.id,
+                                replyToUserId = target?.authorId
+                            ).fold(
+                                onSuccess = {
+                                    replyDraft = ""
+                                    replyingTo = null
+                                    isSending = false
+                                },
+                                onFailure = { err ->
+                                    isSending = false
+                                    statusBanner = err.message ?: "Could not post reply"
+                                }
+                            )
+                        }
+                    },
+                    enabled = replyDraft.isNotBlank() && !isSending,
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(if (isSending) "..." else "Send")
+                }
+            }
+        } else {
+            Text(
+                text = "Sign in on the Account tab to reply.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

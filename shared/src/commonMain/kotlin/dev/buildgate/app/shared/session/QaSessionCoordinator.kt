@@ -87,15 +87,29 @@ class QaSessionCoordinator(
         missionsByAppId: Map<String, List<TestMission>> = emptyMap()
     ) {
         if (apps.isEmpty()) return
-        _state.update {
-            ActiveQaSessionState(
-                phase = QaSessionPhase.IDLE,
-                activeApp = apps.first(),
-                testerId = testerId,
-                queueApps = apps,
-                missionsByAppId = missionsByAppId,
-                currentQueueIndex = 0
-            )
+        _state.update { prev ->
+            val preservedIdx = prev.activeApp?.id
+                ?.let { activeId -> apps.indexOfFirst { it.id == activeId } }
+                ?.takeIf { it >= 0 }
+                ?: 0
+            val preservedApp = apps[preservedIdx]
+            if (prev.phase != QaSessionPhase.IDLE && prev.activeApp?.id == preservedApp.id) {
+                prev.copy(
+                    testerId = testerId,
+                    queueApps = apps,
+                    missionsByAppId = if (missionsByAppId.isNotEmpty()) missionsByAppId else prev.missionsByAppId,
+                    currentQueueIndex = preservedIdx
+                )
+            } else {
+                ActiveQaSessionState(
+                    phase = QaSessionPhase.IDLE,
+                    activeApp = preservedApp,
+                    testerId = testerId,
+                    queueApps = apps,
+                    missionsByAppId = missionsByAppId,
+                    currentQueueIndex = preservedIdx
+                )
+            }
         }
     }
 
@@ -257,6 +271,49 @@ class QaSessionCoordinator(
             overlayController?.onSessionUpdated(next)
             next
         }
+    }
+
+    fun selectQueueIndex(index: Int): AppListing? {
+        var selected: AppListing? = null
+        _state.update { prev ->
+            if (index !in prev.queueApps.indices) return@update prev
+            selected = prev.queueApps[index]
+            val updated = prev.copy(
+                phase = QaSessionPhase.IDLE,
+                activeApp = selected,
+                enrollmentId = null,
+                currentQueueIndex = index,
+                accumulatedActiveMs = 0L,
+                segmentStartedRealtimeMs = null,
+                pauseReason = null,
+                verifiedViaDeepLink = false
+            )
+            overlayController?.onSessionUpdated(updated)
+            updated
+        }
+        return selected
+    }
+
+    fun skipCurrentQueuedApp(): AppListing? {
+        var nextApp: AppListing? = null
+        _state.update { prev ->
+            if (prev.queueApps.size <= 1) return@update prev
+            val nextIdx = (prev.currentQueueIndex + 1) % prev.queueApps.size
+            nextApp = prev.queueApps[nextIdx]
+            val updated = prev.copy(
+                phase = QaSessionPhase.IDLE,
+                activeApp = nextApp,
+                enrollmentId = null,
+                currentQueueIndex = nextIdx,
+                accumulatedActiveMs = 0L,
+                segmentStartedRealtimeMs = null,
+                pauseReason = null,
+                verifiedViaDeepLink = false
+            )
+            overlayController?.onSessionUpdated(updated)
+            updated
+        }
+        return nextApp
     }
 
     fun advanceToNextQueuedApp(): AppListing? {

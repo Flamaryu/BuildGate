@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
+import dev.buildgate.app.shared.ui.AppIconView
 
 @Composable
 fun AppListingCard(
@@ -50,19 +51,12 @@ fun AppListingCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = listing.title.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                AppIconView(
+                    iconUrl = listing.iconUrl,
+                    title = listing.title,
+                    size = 48.dp,
+                    cornerRadius = 12.dp
+                )
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -72,8 +66,8 @@ fun AppListingCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = listing.packageName,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = "${listing.category} • ${listing.packageName}",
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

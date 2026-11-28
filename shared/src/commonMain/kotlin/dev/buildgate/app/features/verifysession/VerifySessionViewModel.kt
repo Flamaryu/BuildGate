@@ -34,6 +34,8 @@ data class SessionUiState(
     val packageInfo: InstalledPackageInfo = InstalledPackageInfo(isInstalled = false),
     val isInstalled: Boolean = false,
     val enrollment: Enrollment? = null,
+    val hasJoinedGoogleGroup: Boolean = false,
+    val hasAcceptedPlayOptIn: Boolean = false,
     val missions: List<TestMission> = emptyList(),
     val isSessionRunning: Boolean = false,
     val isSessionPaused: Boolean = false,
@@ -74,6 +76,8 @@ class VerifySessionViewModel(
     private var tickerJob: Job? = null
     private var observerJob: Job? = null
     private var activeTesterId: String = "tester_1"
+    private val localGoogleGroupJoinedAppIds = MutableStateFlow<Set<String>>(emptySet())
+    private val localPlayOptInAcceptedAppIds = MutableStateFlow<Set<String>>(emptySet())
 
     init {
         // Auto-refresh package installation & timer whenever host activity resumes
@@ -103,9 +107,10 @@ class VerifySessionViewModel(
                 return@launch
             }
             val pkgInfo = platformVerifier.inspectInstalledApp(resolved.packageName)
-            if (testerId.isNotBlank()) {
-                runCatching { enrollmentRepository.enrollInApp(resolved.id, testerId) }
-                if (platformVerifier.supportsDeviceVerification) {
+            if (testerId.isNotBlank() && platformVerifier.supportsDeviceVerification) {
+                // Only sync install status if the user is ALREADY enrolled; never auto-enroll on page open!
+                val existing = runCatching { enrollmentRepository.getEnrollment(resolved.id, testerId) }.getOrNull()
+                if (existing != null) {
                     runCatching {
                         enrollmentRepository.syncInstallStatus(resolved.id, testerId, pkgInfo.isInstalled, pkgInfo.versionCode)
                     }
@@ -116,8 +121,9 @@ class VerifySessionViewModel(
                 appListingRepository.observeListingByIdOrPackage(resolved.id),
                 enrollmentRepository.observeEnrollment(resolved.id, testerId),
                 appListingRepository.getMissionsForApp(resolved.id),
-                sessionCoordinator.state
-            ) { app, enrollment, missions, coordState ->
+                sessionCoordinator.state,
+                combine(localGoogleGroupJoinedAppIds, localPlayOptInAcceptedAppIds) { g, p -> g to p }
+            ) { app, enrollment, missions, coordState, localSteps ->
                 val actualApp = app ?: resolved
                 val currentPkg = platformVerifier.inspectInstalledApp(actualApp.packageName)
                 val verifiedToday = enrollment?.lastVerifiedUtcDate == BuildGateClock.todayUtcDate()
@@ -130,12 +136,18 @@ class VerifySessionViewModel(
                 } else {
                     60
                 }
+                val joinedGroup = (enrollment?.hasJoinedGoogleGroup == true) ||
+                    (actualApp.id in localSteps.first)
+                val acceptedOptIn = (enrollment?.hasAcceptedPlayOptIn == true) ||
+                    (actualApp.id in localSteps.second)
 
                 SessionUiState(
                     selectedApp = actualApp,
                     packageInfo = currentPkg,
                     isInstalled = currentPkg.isInstalled,
                     enrollment = enrollment,
+                    hasJoinedGoogleGroup = joinedGroup,
+                    hasAcceptedPlayOptIn = acceptedOptIn,
                     missions = missions,
                     isSessionRunning = isActiveForThisApp,
                     isSessionPaused = coordState.phase == QaSessionPhase.PAUSED_FOR_FEEDBACK,
@@ -176,16 +188,22 @@ class VerifySessionViewModel(
     fun openGoogleGroupAndMarkJoined() {
         val app = _uiState.value.selectedApp ?: return
         platformVerifier.openExternalUrl(app.googleGroupUrl)
-        viewModelScope.launch {
-            enrollmentRepository.markOnboardingStep(app.id, activeTesterId, joinedGoogleGroup = true)
+        localGoogleGroupJoinedAppIds.update { it + app.id }
+        if (_uiState.value.enrollment != null) {
+            viewModelScope.launch {
+                enrollmentRepository.markOnboardingStep(app.id, activeTesterId, joinedGoogleGroup = true)
+            }
         }
     }
 
     fun openPlayOptInAndMarkAccepted() {
         val app = _uiState.value.selectedApp ?: return
         platformVerifier.openExternalUrl(app.playStoreOptInUrl)
-        viewModelScope.launch {
-            enrollmentRepository.markOnboardingStep(app.id, activeTesterId, acceptedPlayOptIn = true)
+        localPlayOptInAcceptedAppIds.update { it + app.id }
+        if (_uiState.value.enrollment != null) {
+            viewModelScope.launch {
+                enrollmentRepository.markOnboardingStep(app.id, activeTesterId, acceptedPlayOptIn = true)
+            }
         }
     }
 
@@ -237,7 +255,21 @@ class VerifySessionViewModel(
             }
             val effectiveTesterId = session.user?.id ?: activeTesterId
             if (effectiveTesterId.isNotBlank()) {
-                runCatching { enrollmentRepository.enrollInApp(currentApp.id, effectiveTesterId) }
+                runCatching {
+                    enrollmentRepository.enrollInApp(currentApp.id, effectiveTesterId)
+                    enrollmentRepository.markOnboardingStep(
+                        appId = currentApp.id,
+                        testerId = effectiveTesterId,
+                        joinedGoogleGroup = true,
+                        acceptedPlayOptIn = true
+                    )
+                    enrollmentRepository.syncInstallStatus(
+                        appId = currentApp.id,
+                        testerId = effectiveTesterId,
+                        isInstalled = true,
+                        versionCode = pkgInfo.versionCode
+                    )
+                }
             }
 
             // Ensure the QA overlay always knows the full remaining daily queue & missions — even when launched

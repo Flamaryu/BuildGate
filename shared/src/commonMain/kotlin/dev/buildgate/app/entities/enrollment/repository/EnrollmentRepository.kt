@@ -15,6 +15,31 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
+enum class UnenrollReason(val code: String, val label: String, val subtitle: String) {
+    CANT_INSTALL(
+        code = "CANT_INSTALL",
+        label = "Can't install / incompatible",
+        subtitle = "Play link broken or device unsupported (notifies dev)"
+    ),
+    CRASHES_ON_LAUNCH(
+        code = "CRASHES_ON_LAUNCH",
+        label = "App crashes on launch",
+        subtitle = "Free exit if you've logged a bug report for this app"
+    ),
+    STEPPING_AWAY(
+        code = "STEPPING_AWAY",
+        label = "Just stepping away",
+        subtitle = "Free on Day 0 / first 24h; -15⚡ & -0.25★ mid-campaign"
+    )
+}
+
+data class UnenrollOutcome(
+    val unenrolled: Boolean,
+    val penaltyApplied: Boolean,
+    val karmaDelta: Int = 0,
+    val trustDelta: Double = 0.0
+)
+
 interface EnrollmentRepository {
     fun getEnrollmentsForTester(testerId: String): Flow<List<Enrollment>>
     fun getEnrollmentsForApp(appId: String): Flow<List<Enrollment>>
@@ -43,6 +68,11 @@ interface EnrollmentRepository {
     ): VerificationOutcome
     fun getVerificationsForEnrollment(enrollmentId: String): Flow<List<DailyVerification>>
     suspend fun purchaseGraceShield(enrollmentId: String): Result<Int>
+    suspend fun unenrollFromApp(
+        appId: String,
+        testerId: String,
+        reason: UnenrollReason = UnenrollReason.STEPPING_AWAY
+    ): Result<UnenrollOutcome>
 }
 
 class DemoEnrollmentRepository : EnrollmentRepository {
@@ -148,6 +178,25 @@ class DemoEnrollmentRepository : EnrollmentRepository {
         )
         enrollmentsState.update { it + newEnrollment }
         return newEnrollment
+    }
+
+    override suspend fun unenrollFromApp(
+        appId: String,
+        testerId: String,
+        reason: UnenrollReason
+    ): Result<UnenrollOutcome> = runCatching {
+        val existing = getEnrollment(appId, testerId)
+        val applyPenalty = existing != null &&
+            existing.status != EnrollmentStatus.COMPLETED &&
+            existing.verifiedDaysCount > 0 &&
+            reason != UnenrollReason.CRASHES_ON_LAUNCH
+        enrollmentsState.update { list -> list.filterNot { it.appId == appId && it.testerId == testerId } }
+        UnenrollOutcome(
+            unenrolled = existing != null,
+            penaltyApplied = applyPenalty,
+            karmaDelta = if (applyPenalty) -15 else 0,
+            trustDelta = if (applyPenalty) -0.25 else 0.0
+        )
     }
 
     override suspend fun markOnboardingStep(

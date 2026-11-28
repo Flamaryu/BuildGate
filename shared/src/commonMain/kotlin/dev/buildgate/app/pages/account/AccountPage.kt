@@ -289,17 +289,21 @@ fun AccountPage(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            BuildGateThemeMode.entries.forEach { mode ->
-                                FilterChip(
-                                    selected = themeMode == mode,
-                                    onClick = { BuildGateThemePreferences.setThemeMode(mode) },
-                                    label = { Text("${mode.icon} ${mode.label}") },
-                                    modifier = Modifier.weight(1f)
-                                )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BuildGateThemeMode.entries.chunked(2).forEach { rowModes ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowModes.forEach { mode ->
+                                        FilterChip(
+                                            selected = themeMode == mode,
+                                            onClick = { BuildGateThemePreferences.setThemeMode(mode) },
+                                            label = { Text("${mode.icon} ${mode.label}") },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

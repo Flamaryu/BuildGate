@@ -31,6 +31,8 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG` | Role-Scoped QA & Triage Hub (Owner vs. Read-Only Known Issues) | Developer / Tester | — | — | Grouped App Picker, sub-tabs, +25⚡ bug bounties, Play Packet export |
 | `BG` | Foldable Continuity (Cover ↔ Inner Screen) | Android UX | — | — | `configChanges` + `movableContentOf` + `rememberSaveable` |
 | `BG-013` | Hosted Web Companion + Cloudflare R2 Media Storage | Web / Infra | 0 | 1 | Live at `https://buildgatehub.com` on Cloudflare Workers Static Assets + `buildgate-media` R2 bucket |
+| `BG-016` | In-App Notifications + Targeted Bug Report Replies | Retention / QA | 0 | 1 | Live notification bell inbox + targeted `↩ Reply` threads with Play UGC flag/delete |
+| `BG-004` | Play Console Production Access Questionnaire Helper | Developer | 0 | 1 | Auto-drafts all 6 Play Console answers (`≤ 300 chars` each) with 1-tap copy from live QA data |
 
 ---
 
@@ -72,7 +74,6 @@ Strong ideas under evaluation — move to **Planned** once scoped or **Rejected*
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Why We're Thinking About It |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | `BG-003` | **AI Bug Deduplication & Repro Cleanup** | AI / Triage | 0 | 0 | Auto-clusters duplicate tester reports (*"4 testers hit this on Android 15"*) and formats messy notes into clean repro steps |
-| `BG-004` | **AI-Drafted Play Console Production Access Answers** | AI / Developer | 0 | 0 | Uses your verified 14-day logs, device matrix, and fixed bugs to draft tailored answers to Google Play's Production Access questionnaire |
 | `BG-005` | **Device & OS Coverage Matrix Recruiting** | QA / Matching | 0 | 0 | Let devs request hardware gaps (*"Need 3 Samsung or Android 13 testers"*) with bonus Karma for matching devices |
 | `BG-006` | **Build-Update "Verify Fix" Regression Loop** | QA Pipeline | 0 | 0 | When a dev bumps version (`v1.6.0 ➔ v1.6.1`), auto-assign a quick "Verify Fix" mission for bugs marked Fixed |
 | `BG-007` | **GitHub Issues / Linear / Discord Webhook Sync** | Integrations | 0 | 0 | Push triaged bugs (with screenshot, video clip, device specs) directly to a developer's repo or Discord channel |

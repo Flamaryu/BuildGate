@@ -23,6 +23,12 @@ interface AppListingRepository {
     suspend fun deleteMission(missionId: String)
     suspend fun toggleMissionCompletion(missionId: String)
     suspend fun spendKarmaForBoost(appId: String, boostType: AppBoostType): Result<Int>
+    suspend fun uploadAppIcon(
+        packageName: String,
+        bytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): Result<String>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -247,4 +253,11 @@ class DemoAppListingRepository : AppListingRepository {
         }
         return Result.success(remaining)
     }
+
+    override suspend fun uploadAppIcon(
+        packageName: String,
+        bytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): Result<String> = Result.success("demo://icon/$packageName/$fileName")
 }

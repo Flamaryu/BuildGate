@@ -1,11 +1,14 @@
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.buildgatehub.app",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_YOUR_PLAY_APP_SIGNING_SHA256_FINGERPRINT"
+        "5B:07:7E:99:E9:CF:DC:C2:81:04:59:C7:0D:35:C4:34:F6:7B:68:16:0A:94:08:2A:4A:80:78:F8:6D:4B:FC:4D"
       ]
     }
   }

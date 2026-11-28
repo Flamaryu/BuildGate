@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.testmission.model.TestMission
+import dev.buildgate.app.shared.media.PickedAppIcon
 import dev.buildgate.app.shared.network.SupabaseConfig
 import dev.buildgate.app.shared.time.BuildGateClock
 import kotlinx.coroutines.channels.Channel
@@ -47,6 +48,8 @@ data class PublishAppUiState(
     val selectedSnippetLanguage: DeepLinkSnippetLanguage = DeepLinkSnippetLanguage.KOTLIN,
     val initialMissionTitle: String = "",
     val initialMissionInstructions: String = "",
+    val iconUrl: String? = null,
+    val pendingIcon: PickedAppIcon? = null,
     val isSubmitting: Boolean = false
 ) {
     val isEditMode: Boolean
@@ -248,7 +251,8 @@ class PublishAppViewModel(
                 targetTesters = existing.targetTesters.toString(),
                 category = existing.category,
                 enableDeepLinkHandshake = existing.hasDeepLinkHandshake,
-                deepLinkScheme = existing.deepLinkScheme.orEmpty()
+                deepLinkScheme = existing.deepLinkScheme.orEmpty(),
+                iconUrl = existing.iconUrl
             )
         }
     }
@@ -284,6 +288,18 @@ class PublishAppViewModel(
     fun onSnippetLanguageSelected(lang: DeepLinkSnippetLanguage) { _uiState.update { it.copy(selectedSnippetLanguage = lang) } }
     fun onInitialMissionTitleChanged(v: String) { _uiState.update { it.copy(initialMissionTitle = v) } }
     fun onInitialMissionInstructionsChanged(v: String) { _uiState.update { it.copy(initialMissionInstructions = v) } }
+    fun onIconPicked(icon: PickedAppIcon) {
+        _uiState.update { it.copy(pendingIcon = icon) }
+        viewModelScope.launch {
+            _eventChannel.send(PublishAppEvent.ShowMessage("Icon ready (${icon.width}×${icon.height} px, ${icon.bytes.size / 1024} KB)"))
+        }
+    }
+    fun onIconError(reason: String) {
+        viewModelScope.launch { _eventChannel.send(PublishAppEvent.ShowMessage(reason)) }
+    }
+    fun onRemoveIcon() {
+        _uiState.update { it.copy(iconUrl = null, pendingIcon = null) }
+    }
 
     fun publishCampaign(ownerId: String, ownerKarma: Int) {
         if (ownerId.isBlank()) {
@@ -309,6 +325,23 @@ class PublishAppViewModel(
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSubmitting = true) }
+            var finalIconUrl = s.iconUrl
+            val pending = s.pendingIcon
+            if (pending != null) {
+                val uploadRes = appListingRepository.uploadAppIcon(
+                    packageName = pkg,
+                    bytes = pending.bytes,
+                    fileName = pending.fileName,
+                    mimeType = pending.mimeType
+                )
+                finalIconUrl = uploadRes.getOrElse { err ->
+                    _uiState.update { it.copy(isSubmitting = false) }
+                    _eventChannel.send(
+                        PublishAppEvent.ShowMessage("Icon upload failed: ${err.message ?: "try again"}")
+                    )
+                    return@launch
+                }
+            }
             val payload = AppListing(
                 id = s.editingAppId.orEmpty(),
                 ownerId = ownerId,
@@ -323,6 +356,7 @@ class PublishAppViewModel(
                 targetTesters = (s.targetTesters.toIntOrNull() ?: 16).coerceAtLeast(12),
                 ownerKarmaBalance = ownerKarma,
                 category = s.category.trim().ifBlank { "Productivity" },
+                iconUrl = finalIconUrl,
                 createdAtIso = BuildGateClock.nowIso()
             )
             val saved = runCatching {

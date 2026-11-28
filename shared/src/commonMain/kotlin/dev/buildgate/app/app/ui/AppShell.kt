@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,19 +77,24 @@ import dev.buildgate.app.shared.theme.BuildGateThemePreferences
 import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.shared.ui.BuildGateLogo
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
+import dev.buildgate.app.widgets.notifications.NotificationBellButton
+import dev.buildgate.app.widgets.notifications.NotificationInboxSheet
+import kotlinx.coroutines.launch
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 
 @Composable
 fun AppShell() {
-    val themeMode by BuildGateThemePreferences.themeMode.collectAsState()
     KoinApplication(application = { modules(appModule) }) {
+        val themeMode by BuildGateThemePreferences.themeMode.collectAsState()
         BuildGateTheme(themeMode = themeMode) {
             val navController = rememberNavController()
             var activeTabName by rememberSaveable { mutableStateOf(TopLevelTab.DISCOVERY.name) }
             var showKarmaSheet by remember { mutableStateOf(false) }
+            var showNotificationsSheet by remember { mutableStateOf(false) }
             var isSidebarCollapsed by rememberSaveable { mutableStateOf(false) }
             val activeTab = TopLevelTab.entries.find { it.name == activeTabName } ?: TopLevelTab.DISCOVERY
+            val shellScope = rememberCoroutineScope()
 
             val authViewModel: AuthViewModel = koinScopedViewModel()
             val verifySessionViewModel: VerifySessionViewModel = koinScopedViewModel()
@@ -101,9 +107,35 @@ fun AppShell() {
             val enrollmentRepo: EnrollmentRepository = koinInject()
             val authRepo: AuthRepository = koinInject()
             val feedbackRepo: FeedbackRepository = koinInject()
+            val notificationRepo: dev.buildgate.app.entities.notification.repository.NotificationRepository = koinInject()
             val platformVerifier: dev.buildgate.app.shared.platform.PlatformVerifier = koinInject()
 
             val authSession by authViewModel.sessionState.collectAsState()
+            val notifications by notificationRepo.getNotifications().collectAsState(initial = emptyList())
+            val unreadNotificationCount = notifications.count { !it.isRead }
+            var seenNotificationIds by remember { mutableStateOf<Set<String>?>(null) }
+            var liveBannerNotification by remember {
+                mutableStateOf<dev.buildgate.app.entities.notification.model.AppNotification?>(null)
+            }
+
+            // Show a live in-app banner whenever a brand-new unread notification arrives on ANY tab
+            LaunchedEffect(notifications) {
+                val currentIds = notifications.map { it.id }.toSet()
+                val prev = seenNotificationIds
+                if (prev == null) {
+                    seenNotificationIds = currentIds
+                } else {
+                    val newestUnread = notifications.firstOrNull { !it.isRead && it.id !in prev }
+                    seenNotificationIds = prev + currentIds
+                    if (newestUnread != null) {
+                        liveBannerNotification = newestUnread
+                        kotlinx.coroutines.delay(5500L)
+                        if (liveBannerNotification?.id == newestUnread.id) {
+                            liveBannerNotification = null
+                        }
+                    }
+                }
+            }
             val allListings by appListingRepo.getListings().collectAsState(initial = emptyList())
             val currentUserId = authSession.user?.id ?: if (authSession.isDemoMode) "tester_1" else ""
             val currentUsername = authSession.profile?.username ?: "Tester"
@@ -149,65 +181,10 @@ fun AppShell() {
                 QaMediaCaptureBus.consumeDraft()
             }
 
-            // Persist inline bug reports submitted directly inside the Floating QA Overlay
-            LaunchedEffect(currentUserId, currentUsername) {
-                QaMediaCaptureBus.overlaySubmissions.collect { sub ->
-                    runCatching {
-                        feedbackRepo.submitFeedback(
-                            appId = sub.appId,
-                            authorId = currentUserId,
-                            authorUsername = currentUsername,
-                            sessionId = sub.sessionToken,
-                            buildVersion = sub.buildVersion,
-                            category = sub.category,
-                            title = sub.title,
-                            description = sub.description,
-                            deviceMetadata = sub.deviceMetadata,
-                            screenshotBytes = sub.screenshotBytes,
-                            screenshotFileName = sub.screenshotFileName,
-                            videoClipBytes = sub.videoClipBytes,
-                            videoFileName = sub.videoFileName,
-                            mediaDurationMs = sub.mediaDurationMs,
-                            localPreviewUri = sub.localPreviewUri
-                        )
-                    }.onFailure { err ->
-                        println("BuildGate overlay feedback submit failed: ${err.message}")
-                    }
-                }
-            }
-
-            // Persist mission Pass/Fail checkoffs triggered directly inside the Floating QA Overlay
-            LaunchedEffect(Unit) {
-                QaMediaCaptureBus.overlayMissionResults.collect { res ->
-                    runCatching { appListingRepo.toggleMissionCompletion(res.missionId) }
-                }
-            }
-
-            // Persist daily verifications triggered directly from the Floating QA Overlay's "Verify & Next" button
-            LaunchedEffect(currentUserId) {
-                QaMediaCaptureBus.overlayVerifyRequests.collect { req ->
-                    val tester = req.testerId.ifBlank { currentUserId }
-                    val enrollment = enrollmentRepo.getEnrollment(req.appId, tester)
-                        ?: enrollmentRepo.enrollInApp(req.appId, tester)
-                    val outcome = enrollmentRepo.recordDailyVerification(
-                        enrollmentId = enrollment.id,
-                        sessionToken = req.sessionToken,
-                        activeDurationSeconds = 60,
-                        method = dev.buildgate.app.entities.dailyverification.model.VerificationMethod.ZERO_SDK_SESSION,
-                        targetDays = req.targetDays,
-                        installedVersionCode = req.installedVersionCode
-                    )
-                    if (!outcome.alreadyVerifiedToday && outcome.karmaEarned > 0) {
-                        authRepo.awardKarma(
-                            userId = tester,
-                            delta = outcome.karmaEarned,
-                            reason = dev.buildgate.app.entities.testerprofile.model.KarmaReason.DAILY_VERIFICATION,
-                            appId = req.appId,
-                            note = "Day ${outcome.dayNumber}/${req.targetDays} verified via QA Overlay for ${req.appTitle}"
-                        )
-                    }
-                }
-            }
+            // Ensure the process-wide OverlayActionProcessor is instantiated so Floating QA Overlay
+            // bug clips, mission toggles, and "Verify & Next" check-ins always execute on a background scope.
+            val overlayProcessor: dev.buildgate.app.shared.session.OverlayActionProcessor = koinInject()
+            LaunchedEffect(overlayProcessor) { Unit }
 
             fun navigateTo(route: BuildGateRoute) {
                 activeTabName = when (route) {
@@ -296,6 +273,11 @@ fun AppShell() {
                                 },
                                 onOpenAccount = {
                                     navigateTo(BuildGateRoute.Account)
+                                },
+                                unreadNotificationCount = unreadNotificationCount,
+                                onOpenNotifications = {
+                                    shellScope.launch { notificationRepo.refresh() }
+                                    showNotificationsSheet = true
                                 }
                             )
                         }
@@ -424,6 +406,11 @@ fun AppShell() {
                             karmaPoints = authSession.profile?.karmaPoints ?: 0,
                             themeMode = themeMode,
                             onCycleTheme = { BuildGateThemePreferences.cycleThemeMode() },
+                            unreadNotificationCount = unreadNotificationCount,
+                            onOpenNotifications = {
+                                shellScope.launch { notificationRepo.refresh() }
+                                showNotificationsSheet = true
+                            },
                             onOpenKarmaInfo = { showKarmaSheet = true },
                             onOpenPrivacyPolicy = { platformVerifier.openExternalUrl("https://buildgatehub.com/privacy") },
                             onOpenSupportTip = if (!platformVerifier.supportsDeviceVerification) {
@@ -457,12 +444,80 @@ fun AppShell() {
                         movableNavHost(Modifier.padding(innerPadding))
                     }
                 }
+
+                // Live In-App Notification Toast Banner (visible on every tab)
+                liveBannerNotification?.let { banner ->
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(horizontal = 16.dp, vertical = 48.dp)
+                            .fillMaxWidth()
+                            .clickable {
+                                liveBannerNotification = null
+                                shellScope.launch { notificationRepo.markRead(banner.id) }
+                                banner.targetAppId?.takeIf { it.isNotBlank() }?.let { appId ->
+                                    navigateTo(BuildGateRoute.TriageBoard(appId))
+                                } ?: run { showNotificationsSheet = true }
+                            },
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        tonalElevation = 6.dp,
+                        shadowElevation = 8.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(text = "🔔", style = MaterialTheme.typography.titleMedium)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = banner.title,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = banner.body,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                    maxLines = 2
+                                )
+                            }
+                            Text(
+                                text = "View ➔",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
             }
 
             if (showKarmaSheet) {
                 KarmaExplainerSheet(
                     currentKarma = authSession.profile?.karmaPoints ?: 50,
                     onDismiss = { showKarmaSheet = false }
+                )
+            }
+
+            if (showNotificationsSheet) {
+                NotificationInboxSheet(
+                    notifications = notifications,
+                    onRefresh = { shellScope.launch { notificationRepo.refresh() } },
+                    onMarkAllRead = { shellScope.launch { notificationRepo.markAllRead() } },
+                    onOpenNotification = { notif ->
+                        shellScope.launch { notificationRepo.markRead(notif.id) }
+                        showNotificationsSheet = false
+                        notif.targetAppId?.takeIf { it.isNotBlank() }?.let { appId ->
+                            navigateTo(BuildGateRoute.TriageBoard(appId))
+                        }
+                    },
+                    onDeleteNotification = { id ->
+                        shellScope.launch { notificationRepo.deleteNotification(id) }
+                    },
+                    onDismiss = { showNotificationsSheet = false }
                 )
             }
         }
@@ -480,6 +535,8 @@ private fun DesktopBrandSidebar(
     karmaPoints: Int,
     themeMode: BuildGateThemeMode,
     onCycleTheme: () -> Unit,
+    unreadNotificationCount: Int = 0,
+    onOpenNotifications: () -> Unit = {},
     onOpenKarmaInfo: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
     onOpenSupportTip: (() -> Unit)? = null,
@@ -506,6 +563,12 @@ private fun DesktopBrandSidebar(
             ) {
                 if (isCollapsed) {
                     BuildGateLogo(size = 34.dp)
+                    if (isSignedIn) {
+                        NotificationBellButton(
+                            unreadCount = unreadNotificationCount,
+                            onClick = onOpenNotifications
+                        )
+                    }
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
@@ -548,6 +611,12 @@ private fun DesktopBrandSidebar(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                        }
+                        if (isSignedIn) {
+                            NotificationBellButton(
+                                unreadCount = unreadNotificationCount,
+                                onClick = onOpenNotifications
+                            )
                         }
                         Box(
                             modifier = Modifier

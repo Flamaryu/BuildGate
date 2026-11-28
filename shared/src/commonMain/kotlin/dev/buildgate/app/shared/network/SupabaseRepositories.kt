@@ -13,7 +13,10 @@ import dev.buildgate.app.entities.enrollment.domain.VerificationOutcome
 import dev.buildgate.app.entities.enrollment.model.Enrollment
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
+import dev.buildgate.app.entities.enrollment.repository.UnenrollOutcome
+import dev.buildgate.app.entities.enrollment.repository.UnenrollReason
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackCategory
+import dev.buildgate.app.entities.feedbackitem.model.FeedbackComment
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository
@@ -50,6 +53,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -73,7 +77,8 @@ private data class InsertAppListingPayload(
     @SerialName("min_version_code") val minVersionCode: Long,
     @SerialName("target_days") val targetDays: Int,
     @SerialName("target_testers") val targetTesters: Int,
-    val category: String
+    val category: String,
+    @SerialName("icon_url") val iconUrl: String? = null
 )
 
 @Serializable
@@ -129,8 +134,12 @@ class SupabaseAuthRepository(
                             )
                         }
                     }
-                    else -> {
+                    is SessionStatus.NotAuthenticated -> {
                         sessionState.value = AuthSession(isLoggedIn = false, isDemoMode = false)
+                    }
+                    else -> {
+                        // Keep last known session during Initializing / RefreshFailure so background
+                        // overlay actions don't falsely treat an authenticated user as signed out.
                     }
                 }
             }
@@ -236,14 +245,28 @@ class SupabaseAuthRepository(
     }
 
     override suspend fun handleAuthCallbackUri(uri: String): Boolean = runCatching {
-        val query = uri.substringAfter("?", "")
+        val query = uri.substringAfter("?", "").substringBefore("#")
         val code = query.split("&").firstOrNull { it.startsWith("code=") }?.substringAfter("code=")
         if (!code.isNullOrBlank()) {
             client.auth.exchangeCodeForSession(code)
-            true
-        } else {
-            false
+            return@runCatching true
         }
+        val fragment = uri.substringAfter("#", "")
+        if (fragment.contains("access_token=")) {
+            val params = fragment.split("&").associate {
+                it.substringBefore("=") to it.substringAfter("=", "")
+            }
+            val accessToken = params["access_token"].orEmpty()
+            val refreshToken = params["refresh_token"].orEmpty()
+            if (accessToken.isNotBlank()) {
+                client.auth.importAuthToken(
+                    accessToken = accessToken,
+                    refreshToken = refreshToken
+                )
+                return@runCatching true
+            }
+        }
+        false
     }.getOrDefault(false)
 
     override suspend fun signOut() {
@@ -321,7 +344,8 @@ class SupabaseAppListingRepository(
                 minVersionCode = listing.minVersionCode,
                 targetDays = listing.targetDays,
                 targetTesters = listing.targetTesters,
-                category = listing.category
+                category = listing.category,
+                iconUrl = listing.iconUrl
             )
         ) {
             select()
@@ -344,12 +368,62 @@ class SupabaseAppListingRepository(
             set("target_days", listing.targetDays)
             set("target_testers", listing.targetTesters)
             set("category", listing.category)
+            set("icon_url", listing.iconUrl)
         }) {
             filter { eq("id", numericId) }
             select()
         }.decodeSingle<AppListing>()
         refreshAll()
         return updated
+    }
+
+    override suspend fun uploadAppIcon(
+        packageName: String,
+        bytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): Result<String> = runCatching {
+        var accessToken = client.auth.currentAccessTokenOrNull()
+        if (accessToken.isNullOrBlank()) {
+            runCatching { client.auth.refreshCurrentSession() }
+            accessToken = client.auth.currentAccessTokenOrNull()
+        }
+        val cleanPkg = packageName.trim().lowercase().replace(Regex("[^a-z0-9._-]"), "_").ifBlank { "app" }
+        val r2Url = if (!accessToken.isNullOrBlank()) {
+            runCatching {
+                val http = HttpClient {
+                    install(HttpTimeout) {
+                        requestTimeoutMillis = 45_000L
+                        connectTimeoutMillis = 15_000L
+                        socketTimeoutMillis = 45_000L
+                    }
+                }
+                try {
+                    val response = http.post("https://buildgatehub.com/api/media/upload") {
+                        parameter("appId", "icons_$cleanPkg")
+                        parameter("fileName", fileName)
+                        header("Authorization", "Bearer $accessToken")
+                        setBody(ByteArrayContent(bytes, ContentType.parse(mimeType)))
+                    }
+                    if (response.status.isSuccess()) {
+                        val rawJson = response.body<String>()
+                        kotlinx.serialization.json.Json.parseToJsonElement(rawJson)
+                            .let { it as? JsonObject }
+                            ?.get("url")?.jsonPrimitive?.content
+                    } else null
+                } finally {
+                    http.close()
+                }
+            }.getOrNull()
+        } else null
+
+        if (!r2Url.isNullOrBlank()) return@runCatching r2Url
+
+        val uid = client.auth.currentUserOrNull()?.id ?: error("Please sign in to upload an app icon.")
+        val bucket = client.storage.from("feedback-media")
+        val path = "$uid/icons_${cleanPkg}/${BuildGateClock.nowEpochMs()}_$fileName"
+        bucket.upload(path, bytes) { upsert = true }
+        bucket.publicUrl(path)
     }
 
     override fun getMissionsForApp(appId: String): Flow<List<TestMission>> =
@@ -457,10 +531,14 @@ class SupabaseEnrollmentRepository(
 
     private suspend fun refresh() {
         runCatching {
-            enrollmentsState.value = client.from("enrollments").select().decodeList<Enrollment>()
+            enrollmentsState.value = client.from("enrollments").select {
+                order("id", Order.ASCENDING)
+            }.decodeList<Enrollment>()
         }
         runCatching {
-            verificationsState.value = client.from("daily_verifications").select().decodeList<DailyVerification>()
+            verificationsState.value = client.from("daily_verifications").select {
+                order("verified_utc_date", Order.DESCENDING)
+            }.decodeList<DailyVerification>()
         }
     }
 
@@ -614,6 +692,29 @@ class SupabaseEnrollmentRepository(
         refresh()
         json["extra_grace_days"]?.jsonPrimitive?.intOrNull ?: 1
     }
+
+    override suspend fun unenrollFromApp(
+        appId: String,
+        testerId: String,
+        reason: UnenrollReason
+    ): Result<UnenrollOutcome> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
+        val json = client.postgrest.rpc(
+            "unenroll_from_app",
+            buildJsonObject {
+                put("p_app_id", numericAppId)
+                put("p_reason", reason.code)
+            }
+        ).decodeAs<JsonObject>()
+        refresh()
+        UnenrollOutcome(
+            unenrolled = json["unenrolled"]?.jsonPrimitive?.booleanOrNull ?: true,
+            penaltyApplied = json["penalty_applied"]?.jsonPrimitive?.booleanOrNull ?: false,
+            karmaDelta = json["karma_delta"]?.jsonPrimitive?.intOrNull ?: 0,
+            trustDelta = json["trust_delta"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0
+        )
+    }
 }
 
 class SupabaseFeedbackRepository(
@@ -654,7 +755,12 @@ class SupabaseFeedbackRepository(
         fileName: String,
         mimeType: String
     ): String? {
-        val accessToken = client.auth.currentAccessTokenOrNull()
+        runCatching { client.auth.awaitInitialization() }
+        var accessToken = client.auth.currentAccessTokenOrNull()
+        if (accessToken.isNullOrBlank()) {
+            runCatching { client.auth.refreshCurrentSession() }
+            accessToken = client.auth.currentAccessTokenOrNull()
+        }
         if (!accessToken.isNullOrBlank()) {
             val r2Url = runCatching {
                 val http = HttpClient {
@@ -717,22 +823,29 @@ class SupabaseFeedbackRepository(
         mediaDurationMs: Int?,
         localPreviewUri: String?
     ): FeedbackItem {
+        runCatching { client.auth.awaitInitialization() }
+        if (client.auth.currentAccessTokenOrNull().isNullOrBlank()) {
+            runCatching { client.auth.refreshCurrentSession() }
+        }
+        val effectiveAuthorId = client.auth.currentUserOrNull()?.id
+            ?: error("Your session expired — please sign in again on the Account tab.")
+
         val uploadedScreenshotUrl = if (screenshotBytes != null) {
             val name = screenshotFileName ?: "screenshot.webp"
             val mime = if (name.endsWith(".png", ignoreCase = true)) "image/png" else "image/webp"
-            uploadMediaToR2OrSupabase(appId, authorId, screenshotBytes, name, mime)
+            uploadMediaToR2OrSupabase(appId, effectiveAuthorId, screenshotBytes, name, mime)
         } else null
 
         val uploadedVideoUrl = if (videoClipBytes != null) {
             val name = videoFileName ?: "clip.mp4"
             val mime = if (name.endsWith(".webm", ignoreCase = true)) "video/webm" else "video/mp4"
-            uploadMediaToR2OrSupabase(appId, authorId, videoClipBytes, name, mime)
+            uploadMediaToR2OrSupabase(appId, effectiveAuthorId, videoClipBytes, name, mime)
         } else null
 
         val created = client.from("feedback_items").insert(
             InsertFeedbackPayload(
                 appId = appId.toLongOrNull() ?: 1L,
-                authorId = authorId,
+                authorId = effectiveAuthorId,
                 buildVersion = buildVersion,
                 category = category.name,
                 title = title.trim(),
@@ -770,6 +883,8 @@ class SupabaseFeedbackRepository(
         )
     }
 
+    private val commentsByFeedbackState = MutableStateFlow<Map<String, List<FeedbackComment>>>(emptyMap())
+
     override suspend fun upvoteFeedback(feedbackId: String) {
         val uid = client.auth.currentUserOrNull()?.id ?: return
         val numericId = feedbackId.toLongOrNull() ?: return
@@ -782,5 +897,91 @@ class SupabaseFeedbackRepository(
             )
         }
         refresh()
+    }
+
+    private suspend fun refreshComments(feedbackId: String) {
+        val numericId = feedbackId.toLongOrNull() ?: return
+        runCatching {
+            val rawComments = client.from("feedback_comments").select {
+                filter { eq("feedback_id", numericId) }
+                order("created_at", Order.ASCENDING)
+            }.decodeList<FeedbackComment>()
+
+            val userIds = (rawComments.map { it.authorId } + rawComments.mapNotNull { it.replyToUserId }).distinct()
+            val namesById = if (userIds.isNotEmpty()) {
+                runCatching {
+                    client.from("profiles").select {
+                        filter { isIn("id", userIds) }
+                    }.decodeList<TesterProfile>().associate { it.id to it.username }
+                }.getOrDefault(emptyMap())
+            } else emptyMap()
+
+            val enriched = rawComments
+                .filterNot { it.isFlagged }
+                .map { c ->
+                    c.copy(
+                        authorUsername = namesById[c.authorId] ?: "Tester",
+                        replyToUsername = c.replyToUserId?.let { namesById[it] }
+                    )
+                }
+
+            commentsByFeedbackState.update { prev ->
+                prev.toMutableMap().apply { put(feedbackId, enriched) }
+            }
+        }
+    }
+
+    override fun getCommentsForFeedback(feedbackId: String): Flow<List<FeedbackComment>> {
+        if (feedbackId.isNotBlank()) scope.launch { refreshComments(feedbackId) }
+        return commentsByFeedbackState.map { it[feedbackId].orEmpty() }
+    }
+
+    override suspend fun addComment(
+        feedbackId: String,
+        body: String,
+        replyToCommentId: String?,
+        replyToUserId: String?
+    ): Result<FeedbackComment> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val uid = client.auth.currentUserOrNull()?.id ?: error("Please sign in to reply.")
+        val numericId = feedbackId.toLongOrNull() ?: error("Invalid feedback ID")
+        val clean = body.trim()
+        require(clean.isNotBlank()) { "Reply cannot be empty." }
+
+        val created = client.from("feedback_comments").insert(
+            buildJsonObject {
+                put("feedback_id", numericId)
+                put("author_id", uid)
+                put("body", clean)
+                replyToCommentId?.toLongOrNull()?.let { put("reply_to_comment_id", it) }
+                replyToUserId?.takeIf { it.isNotBlank() }?.let { put("reply_to_user_id", it) }
+            }
+        ) {
+            select()
+        }.decodeSingle<FeedbackComment>()
+
+        refreshComments(feedbackId)
+        created
+    }
+
+    override suspend fun deleteComment(commentId: String): Result<Unit> = runCatching {
+        val numericId = commentId.toLongOrNull() ?: error("Invalid comment ID")
+        client.from("feedback_comments").delete {
+            filter { eq("id", numericId) }
+        }
+        commentsByFeedbackState.update { prev ->
+            prev.mapValues { (_, list) -> list.filterNot { it.id == commentId } }
+        }
+    }
+
+    override suspend fun flagComment(commentId: String): Result<Unit> = runCatching {
+        val numericId = commentId.toLongOrNull() ?: error("Invalid comment ID")
+        client.postgrest.rpc(
+            "flag_feedback_comment",
+            buildJsonObject { put("p_comment_id", numericId) }
+        )
+        commentsByFeedbackState.update { prev ->
+            prev.mapValues { (_, list) -> list.filterNot { it.id == commentId } }
+        }
     }
 }

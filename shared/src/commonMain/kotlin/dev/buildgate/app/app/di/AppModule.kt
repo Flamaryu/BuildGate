@@ -8,6 +8,9 @@ import dev.buildgate.app.entities.enrollment.repository.DemoEnrollmentRepository
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.feedbackitem.repository.DemoFeedbackRepository
 import dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository
+import dev.buildgate.app.entities.notification.repository.DemoNotificationRepository
+import dev.buildgate.app.entities.notification.repository.NotificationRepository
+import dev.buildgate.app.entities.notification.repository.SupabaseNotificationRepository
 import dev.buildgate.app.features.auth.AuthViewModel
 import dev.buildgate.app.features.managemissions.ManageMissionsViewModel
 import dev.buildgate.app.features.publishapp.PublishAppViewModel
@@ -27,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.buildgate.app.shared.session.GlobalQaSession
+import dev.buildgate.app.shared.session.OverlayActionProcessor
 import org.koin.compose.currentKoinScope
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
@@ -57,6 +61,13 @@ val appModule = module {
         val sb = get<BuildGateSupabaseClientHolder>().client
         if (sb != null) SupabaseFeedbackRepository(sb) else DemoFeedbackRepository()
     }
+    single<NotificationRepository> {
+        val sb = get<BuildGateSupabaseClientHolder>().client
+        if (sb != null) SupabaseNotificationRepository(sb) else DemoNotificationRepository()
+    }
+
+    // Process-wide background processor for Floating QA Overlay uploads & session verifications
+    single(createdAtStart = true) { OverlayActionProcessor(get(), get(), get(), get()) }
 
     // Lifecycle-managed ViewModels (instantiated via Compose's viewModel() + Koin scope)
     factoryOf(::AuthViewModel)

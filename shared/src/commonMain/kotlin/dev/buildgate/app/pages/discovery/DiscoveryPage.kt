@@ -39,6 +39,7 @@ import dev.buildgate.app.entities.testerprofile.ui.TesterProfileBadge
 import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.shared.ui.BuildGateLogo
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
+import dev.buildgate.app.widgets.notifications.NotificationBellButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,6 +51,8 @@ fun DiscoveryPage(
     onOpenDailyQueue: () -> Unit,
     onOpenPublishWizard: () -> Unit,
     onOpenAccount: () -> Unit,
+    unreadNotificationCount: Int = 0,
+    onOpenNotifications: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val listings by appListingRepository.getListings().collectAsState(initial = emptyList())
@@ -92,6 +95,13 @@ fun DiscoveryPage(
                     }
                 },
                 actions = {
+                    if (authSession.isLoggedIn) {
+                        NotificationBellButton(
+                            unreadCount = unreadNotificationCount,
+                            onClick = onOpenNotifications,
+                            modifier = Modifier.padding(end = 6.dp)
+                        )
+                    }
                     authSession.profile?.let { profile ->
                         TesterProfileBadge(
                             profile = profile,

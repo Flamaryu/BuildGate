@@ -33,10 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.testmission.model.TestMission
+import dev.buildgate.app.shared.ui.AppIconView
 
 @Composable
 fun DailyCheckInCard(
     app: AppListing,
+    isEnrolled: Boolean = true,
     isInstalled: Boolean,
     installedVersionLabel: String? = null,
     hasJoinedGoogleGroup: Boolean = false,
@@ -125,9 +127,15 @@ fun DailyCheckInCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                AppIconView(
+                    iconUrl = app.iconUrl,
+                    title = app.title,
+                    size = 48.dp,
+                    cornerRadius = 12.dp
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = app.title,
@@ -430,6 +438,7 @@ fun DailyCheckInCard(
                             isSessionPaused -> "Paused for Bug Log..."
                             isSessionRunning -> "Testing Active ($secondsRemaining s)..."
                             isVerifiedToday -> "Verified Today ✅"
+                            !isEnrolled -> "Enroll & Start 60s Check-In"
                             else -> "Launch & Start 60s Check-In"
                         }
                     )

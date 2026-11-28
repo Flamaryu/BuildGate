@@ -127,10 +127,11 @@ fun SessionVerificationPage(
                 } else {
                     DailyCheckInCard(
                         app = selectedApp,
+                        isEnrolled = state.enrollment != null,
                         isInstalled = state.isInstalled,
                         installedVersionLabel = state.packageInfo.versionName,
-                        hasJoinedGoogleGroup = state.enrollment?.hasJoinedGoogleGroup ?: false,
-                        hasAcceptedPlayOptIn = state.enrollment?.hasAcceptedPlayOptIn ?: false,
+                        hasJoinedGoogleGroup = state.hasJoinedGoogleGroup,
+                        hasAcceptedPlayOptIn = state.hasAcceptedPlayOptIn,
                         verifiedDaysCount = state.enrollment?.currentStreak ?: 0,
                         isSessionRunning = state.isSessionRunning,
                         isSessionPaused = state.isSessionPaused,

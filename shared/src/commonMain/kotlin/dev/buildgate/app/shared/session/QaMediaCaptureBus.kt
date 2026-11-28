@@ -3,8 +3,11 @@ package dev.buildgate.app.shared.session
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackCategory
 import dev.buildgate.app.shared.platform.DeviceMetadata
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 
@@ -23,6 +26,7 @@ data class CapturedQaMediaDraft(
 
 data class OverlayBugSubmission(
     val appId: String,
+    val testerId: String = "",
     val sessionToken: String,
     val buildVersion: String,
     val category: FeedbackCategory,
@@ -66,6 +70,13 @@ object QaMediaCaptureBus {
 
     private val _overlayMissionResults = Channel<OverlayMissionResult>(Channel.BUFFERED)
     val overlayMissionResults = _overlayMissionResults.receiveAsFlow()
+
+    private val _statusMessages = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val statusMessages: SharedFlow<String> = _statusMessages.asSharedFlow()
+
+    fun publishStatusMessage(message: String) {
+        _statusMessages.tryEmit(message)
+    }
 
     fun publishCapturedDraft(draft: CapturedQaMediaDraft) {
         _pendingDraft.value = draft

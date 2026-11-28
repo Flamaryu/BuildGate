@@ -2,6 +2,7 @@ package dev.buildgate.app.shared.network
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
@@ -12,9 +13,12 @@ import kotlinx.serialization.json.Json
 
 class BuildGateSupabaseClientHolder(val client: SupabaseClient?)
 
+private var sharedSupabaseClient: SupabaseClient? = null
+
 fun createBuildGateSupabaseClientOrNull(config: SupabaseConfig): SupabaseClient? {
     if (!config.isLiveConfigured) return null
-    return createSupabaseClient(
+    sharedSupabaseClient?.let { return it }
+    val created = createSupabaseClient(
         supabaseUrl = config.supabaseUrl,
         supabaseKey = config.publishableKey
     ) {
@@ -28,10 +32,13 @@ fun createBuildGateSupabaseClientOrNull(config: SupabaseConfig): SupabaseClient?
         install(Auth) {
             scheme = "buildgate"
             host = "auth"
+            flowType = FlowType.PKCE
         }
         install(Postgrest)
         install(Storage)
         install(Realtime)
         install(Functions)
     }
+    sharedSupabaseClient = created
+    return created
 }

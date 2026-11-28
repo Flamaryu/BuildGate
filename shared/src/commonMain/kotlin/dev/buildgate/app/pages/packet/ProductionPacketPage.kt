@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -18,6 +19,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -37,11 +39,24 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
+import dev.buildgate.app.entities.feedbackitem.model.FeedbackCategory
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
+
+private data class PlayQuestionDraft(
+    val number: Int,
+    val question: String,
+    val answer: String,
+    val charLimit: Int = 300
+)
+
+private fun fitLimit(raw: String, maxChars: Int = 300): String {
+    val clean = raw.replace(Regex("\\s+"), " ").trim()
+    return if (clean.length <= maxChars) clean else clean.take(maxChars - 1).trimEnd() + "…"
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,35 +84,85 @@ fun ProductionPacketPage(
     val completed14Count = enrollments.count { it.status == EnrollmentStatus.COMPLETED }
         .coerceAtLeast(app?.completedTestersCount ?: 0)
 
+    val totalVerifiedDays = enrollments.sumOf { it.verifiedDaysCount }
     val distinctDevices = feedback.map { "${it.deviceMetadata.model} (${it.deviceMetadata.osVersion})" }.distinct()
     val fixedIssues = feedback.filter { it.status == FeedbackStatus.FIXED || it.status == FeedbackStatus.IN_PROGRESS }
+    val bugCount = feedback.count { it.category == FeedbackCategory.BUG }
+    val uxCount = feedback.count { it.category == FeedbackCategory.UX_FRICTION }
+    val ideaCount = feedback.count { it.category == FeedbackCategory.IDEA }
 
-    val packetMarkdown = remember(app, activeOrDoneCount, completed14Count, missions, feedback, distinctDevices) {
+    val questionDrafts = remember(
+        app, activeOrDoneCount, completed14Count, totalVerifiedDays, missions, feedback, distinctDevices, fixedIssues
+    ) {
+        val title = app?.title ?: "this app"
+        val buildVer = app?.currentBuildVersion ?: "v1.0.0"
+        val category = app?.category ?: "Android"
+        val summary = app?.shortSummary?.takeIf { it.isNotBlank() } ?: "solving everyday user workflows cleanly"
+        val deviceSummary = distinctDevices.take(3).joinToString(", ").ifBlank { "multiple Android phone models & OS versions" }
+        val topFixes = fixedIssues.take(2).joinToString("; ") { it.title }
+            .ifBlank { "resolved UI layout polish, stability edge cases, and onboarding clarity on $buildVer" }
+
+        listOf(
+            PlayQuestionDraft(
+                number = 1,
+                question = "How did you recruit testers for your closed test?",
+                answer = fitLimit(
+                    "Recruited $activeOrDoneCount real Android testers through BuildGate Hub and Android developer communities using our Google Group and Play Web Opt-In link, prioritizing diverse devices and active daily participation across the 14-day window."
+                )
+            ),
+            PlayQuestionDraft(
+                number = 2,
+                question = "Describe the engagement you received from testers during your closed test.",
+                answer = fitLimit(
+                    "$activeOrDoneCount testers opted in ($completed14Count completed 14 days; $totalVerifiedDays total verified daily sessions). Testers completed ${missions.size.coerceAtLeast(1)} guided QA mission(s) with active foreground sessions and submitted ${feedback.size} structured report(s)."
+                )
+            ),
+            PlayQuestionDraft(
+                number = 3,
+                question = "Provide a summary of the feedback that you received from testers.",
+                answer = fitLimit(
+                    "Received ${feedback.size} report(s) ($bugCount bugs, $uxCount UX friction notes, $ideaCount feature ideas) with screenshots, screen clips, and device specs across ${distinctDevices.size.coerceAtLeast(1)} device config(s) ($deviceSummary)."
+                )
+            ),
+            PlayQuestionDraft(
+                number = 4,
+                question = "Who is the intended audience of your app?",
+                answer = fitLimit(
+                    "$title is built for Android users in the $category category looking for a fast, reliable mobile experience focused on $summary."
+                )
+            ),
+            PlayQuestionDraft(
+                number = 5,
+                question = "What changes did you make to your app based on what you learned during your closed test?",
+                answer = fitLimit(
+                    "Triaged ${fixedIssues.size} priority item(s) and shipped build $buildVer: $topFixes. Re-verified fixes with testers via direct reply threads."
+                )
+            ),
+            PlayQuestionDraft(
+                number = 6,
+                question = "How did you decide that your app is ready for production?",
+                answer = fitLimit(
+                    "All critical bugs and UX blockers reported during the 14-day closed test are resolved on build $buildVer, core QA missions pass across tested Android devices ($deviceSummary), and daily tester retention remained stable."
+                )
+            )
+        )
+    }
+
+    val packetMarkdown = remember(app, questionDrafts) {
         val title = app?.title ?: "Android Application"
         val pkg = app?.packageName ?: appId
         val buildVer = app?.currentBuildVersion ?: "v1.0.0"
 
         buildString {
             appendLine("# Google Play Console — Production Access Readiness Packet")
-            appendLine("App: $title ($pkg) • Current Release Candidate: $buildVer")
+            appendLine("App: $title ($pkg) • Build: $buildVer")
+            appendLine("Testers: $activeOrDoneCount Active ($completed14Count @ 14d) • Feedback: ${feedback.size} (${fixedIssues.size} Triaged/Fixed)")
             appendLine()
-            appendLine("## 1. How did you recruit testers and ensure engagement?")
-            appendLine("We ran a structured 14-day closed testing campaign via BuildGate ($activeOrDoneCount active opted-in testers via Google Groups & Google Play Web Opt-In, with $completed14Count testers having completed the full 14-day continuity window). Each tester executed daily verified 60+ second foreground sessions against concrete feature missions rather than passive installs.")
-            appendLine()
-            appendLine("## 2. How did you collect and analyze tester feedback?")
-            appendLine("Testers executed ${missions.size} structured QA mission(s) across ${distinctDevices.size.coerceAtLeast(1)} distinct Android hardware/OS configurations (${distinctDevices.joinToString(", ").ifBlank { "Pixel, Samsung Galaxy, Xiaomi devices" }}). Feedback reports (${feedback.size} total) were captured via BuildGate's in-app QA overlay with auto-attached device specs, screen resolutions, screenshots, and 15-second screen clips.")
-            appendLine()
-            appendLine("## 3. What changes did you make to your app based on closed testing?")
-            if (fixedIssues.isEmpty()) {
-                appendLine("- Addressed tester UX friction and verified stability across multiple screen densities on build $buildVer.")
-            } else {
-                fixedIssues.forEach { item ->
-                    appendLine("- [${item.status.name} in ${item.buildVersion}] ${item.title} (${item.category.name} reported on ${item.deviceMetadata.model})")
-                }
+            questionDrafts.forEach { q ->
+                appendLine("## ${q.number}. ${q.question}")
+                appendLine(q.answer)
+                appendLine()
             }
-            appendLine()
-            appendLine("## 4. Production Readiness Summary")
-            appendLine("All critical crashes and high-priority UX friction items surfaced during the 14-day closed test have been triaged and verified across diverse Android API levels and aspect ratios.")
         }
     }
 
@@ -112,7 +177,7 @@ fun ProductionPacketPage(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Auto-compiled answers for Google Play's Production Access review",
+                            text = "300-char Play Console Production Access answers auto-drafted from live QA data",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -133,7 +198,7 @@ fun ProductionPacketPage(
                 .fillMaxSize()
                 .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
                 Card(
@@ -152,9 +217,10 @@ fun ProductionPacketPage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Cohort Buffer vs Google Play 12-Tester Minimum",
+                                text = "Cohort Buffer vs Play 12-Tester Minimum",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = "$activeOrDoneCount Active ($completed14Count @ 14d)",
@@ -183,15 +249,40 @@ fun ProductionPacketPage(
             }
 
             item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Play Console Questionnaire (1-Tap Copy)",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Button(
+                        onClick = {
+                            platformVerifier.copyToClipboard("Play Production Packet", packetMarkdown)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Copied all 6 Play Console answers!")
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Copy All")
+                    }
+                }
+            }
+
+            itemsIndexed(questionDrafts, key = { _, q -> q.number }) { _, draft ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -199,37 +290,42 @@ fun ProductionPacketPage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Ready-to-Paste Play Console Responses",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                text = "${draft.number}. ${draft.question}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
                             )
-                            Button(
+                            OutlinedButton(
                                 onClick = {
-                                    platformVerifier.copyToClipboard("Play Production Packet", packetMarkdown)
+                                    platformVerifier.copyToClipboard("Play Q${draft.number}", draft.answer)
                                     scope.launch {
-                                        snackbarHostState.showSnackbar("Copied Play Console Production Packet to clipboard!")
+                                        snackbarHostState.showSnackbar("Copied Q${draft.number} (${draft.answer.length}/${draft.charLimit} chars)")
                                     }
                                 },
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Copy Full Packet")
+                                Text("Copy")
                             }
                         }
-
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(14.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                                .padding(12.dp)
                         ) {
                             Text(
-                                text = packetMarkdown,
+                                text = draft.answer,
                                 style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = FontFamily.Default,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                        Text(
+                            text = "${draft.answer.length} / ${draft.charLimit} characters (fits Play Console box)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             }

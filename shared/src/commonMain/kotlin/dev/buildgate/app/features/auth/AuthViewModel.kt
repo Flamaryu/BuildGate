@@ -110,7 +110,14 @@ class AuthViewModel(
             val res = authRepository.signInWithGoogle()
             _isBusy.value = false
             res.fold(
-                onSuccess = { _eventChannel.send(AuthUiEvent.ShowMessage("Signed in with Google account")) },
+                onSuccess = { session ->
+                    val msg = if (session.isLoggedIn) {
+                        "Signed in with Google account"
+                    } else {
+                        "Continuing Google Sign-In in browser..."
+                    }
+                    _eventChannel.send(AuthUiEvent.ShowMessage(msg))
+                },
                 onFailure = { _eventChannel.send(AuthUiEvent.ShowMessage(it.message ?: "Google Sign-In failed")) }
             )
         }

@@ -1,6 +1,7 @@
 package dev.buildgate.app.entities.feedbackitem.repository
 
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackCategory
+import dev.buildgate.app.entities.feedbackitem.model.FeedbackComment
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.shared.platform.DeviceMetadata
@@ -36,6 +37,15 @@ interface FeedbackRepository {
     ): FeedbackItem
     suspend fun updateFeedbackStatus(feedbackId: String, newStatus: FeedbackStatus): StatusUpdateResult
     suspend fun upvoteFeedback(feedbackId: String)
+    fun getCommentsForFeedback(feedbackId: String): Flow<List<FeedbackComment>>
+    suspend fun addComment(
+        feedbackId: String,
+        body: String,
+        replyToCommentId: String? = null,
+        replyToUserId: String? = null
+    ): Result<FeedbackComment>
+    suspend fun deleteComment(commentId: String): Result<Unit>
+    suspend fun flagComment(commentId: String): Result<Unit>
 }
 
 class DemoFeedbackRepository : FeedbackRepository {
@@ -186,9 +196,61 @@ class DemoFeedbackRepository : FeedbackRepository {
         return StatusUpdateResult(updatedRef, awardedAuthor)
     }
 
+    private val commentsState = MutableStateFlow(
+        listOf(
+            FeedbackComment(
+                id = "cmt_1",
+                feedbackId = "fb_1",
+                authorId = "tester_1",
+                authorUsername = "MKDInteractive",
+                body = "Thanks for catching this! Does it still hitch on v1.6.1?",
+                createdAtIso = "2026-11-23T10:15:00Z"
+            )
+        )
+    )
+
     override suspend fun upvoteFeedback(feedbackId: String) {
         feedbackState.update { list ->
             list.map { if (it.id == feedbackId) it.copy(upvotes = it.upvotes + 1) else it }
+        }
+    }
+
+    override fun getCommentsForFeedback(feedbackId: String): Flow<List<FeedbackComment>> =
+        commentsState.map { list -> list.filter { it.feedbackId == feedbackId && !it.isFlagged } }
+
+    override suspend fun addComment(
+        feedbackId: String,
+        body: String,
+        replyToCommentId: String?,
+        replyToUserId: String?
+    ): Result<FeedbackComment> = runCatching {
+        val clean = body.trim()
+        require(clean.isNotBlank()) { "Reply cannot be empty" }
+        val replyTargetName = replyToCommentId?.let { cid ->
+            commentsState.value.find { it.id == cid }?.authorUsername
+        }
+        val comment = FeedbackComment(
+            id = "cmt_${commentsState.value.size + 1}",
+            feedbackId = feedbackId,
+            authorId = "tester_1",
+            authorUsername = "You",
+            body = clean,
+            replyToCommentId = replyToCommentId,
+            replyToUserId = replyToUserId,
+            replyToUsername = replyTargetName,
+            createdAtIso = BuildGateClock.nowIso()
+        )
+        commentsState.update { it + comment }
+        comment
+    }
+
+    override suspend fun deleteComment(commentId: String): Result<Unit> = runCatching {
+        commentsState.update { list -> list.filterNot { it.id == commentId } }
+    }
+
+    override suspend fun flagComment(commentId: String): Result<Unit> = runCatching {
+        commentsState.update { list ->
+            list.map { if (it.id == commentId) it.copy(isFlagged = true) else it }
         }
     }
 }

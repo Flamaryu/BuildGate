@@ -53,6 +53,11 @@ import dev.buildgate.app.shared.session.QaSessionPhase
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Floating QA Overlay Pill (SYSTEM_ALERT_WINDOW) + MediaProjection 1-Tap Screenshot & 15s Clip
@@ -161,12 +166,19 @@ class QaOverlayService : Service() {
         }
     }
 
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         ensureNotificationChannel()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        serviceScope.launch {
+            QaMediaCaptureBus.statusMessages.collect { msg ->
+                android.widget.Toast.makeText(this@QaOverlayService, msg, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -643,6 +655,28 @@ class QaOverlayService : Service() {
                     GlobalQaSession.coordinator.pauseForFeedback("Quick QA Feedback")
                     switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
                 })
+                if (snap.queueApps.size > 1) {
+                    card.addView(menuButton("⏭️ Skip to Next App in Queue") {
+                        val skippedTo = GlobalQaSession.coordinator.skipCurrentQueuedApp()
+                        if (skippedTo != null) {
+                            val nextToken = "bg_sess_${(100000..999999).random()}"
+                            GlobalQaSession.coordinator.startAppSession(
+                                app = skippedTo,
+                                enrollmentId = null,
+                                testerId = snap.testerId ?: "",
+                                sessionToken = nextToken,
+                                targetDurationMs = 60_000L
+                            )
+                            val launched = getPlatformVerifier().launchTargetApp(
+                                packageName = skippedTo.packageName,
+                                sessionToken = nextToken,
+                                deepLinkScheme = skippedTo.deepLinkScheme
+                            )
+                            switchOverlayMode(OverlayMode.COLLAPSED_PILL)
+                            if (!launched) openBuildGateQueueScreen()
+                        }
+                    })
+                }
                 if (!isReadyForNext && nextQueued != null) {
                     card.addView(menuButton("⏭️ Skip to Next: ${nextQueued.title.substringBefore(":")}") {
                         launchNextQueuedAppDirectly(verifyCurrent = false)
@@ -938,6 +972,7 @@ class QaOverlayService : Service() {
                             QaMediaCaptureBus.submitFromOverlay(
                                 OverlayBugSubmission(
                                     appId = activeApp.id,
+                                    testerId = snap.testerId.orEmpty(),
                                     sessionToken = snap.sessionToken,
                                     buildVersion = activeApp.currentBuildVersion,
                                     category = chosenCategory,
@@ -1328,6 +1363,7 @@ class QaOverlayService : Service() {
     }
 
     override fun onDestroy() {
+        serviceScope.cancel()
         tearDownOverlayAndProjection()
         super.onDestroy()
     }

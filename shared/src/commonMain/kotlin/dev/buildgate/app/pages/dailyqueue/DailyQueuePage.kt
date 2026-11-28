@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,14 +25,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +46,9 @@ import dev.buildgate.app.app.navigation.DeepLinkRouter
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
+import dev.buildgate.app.entities.enrollment.repository.UnenrollReason
+import dev.buildgate.app.entities.auth.repository.AuthRepository
+import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.features.verifysession.SessionUiEvent
 import dev.buildgate.app.features.verifysession.VerifySessionViewModel
 import dev.buildgate.app.shared.platform.PlatformVerifier
@@ -74,6 +83,7 @@ fun DailyQueuePage(
     val enrolledApps = remember(allListings, enrollments) {
         enrollments
             .filter { it.status != EnrollmentStatus.COMPLETED }
+            .sortedWith(compareBy({ it.enrolledAtIso }, { it.id }))
             .mapNotNull { enr -> allListings.find { it.id == enr.appId } }
     }
 
@@ -81,6 +91,8 @@ fun DailyQueuePage(
     var currentIndex by remember { mutableIntStateOf(0) }
     val safeIndex = currentIndex.coerceIn(0, (enrolledApps.size - 1).coerceAtLeast(0))
     val currentQueueApp = enrolledApps.getOrNull(safeIndex)
+    val scope = rememberCoroutineScope()
+    var pendingUnenrollApp by remember { mutableStateOf<dev.buildgate.app.entities.applisting.model.AppListing?>(null) }
 
     // Keep queue UI index in sync if tester advanced directly from the Floating QA Overlay pill
     LaunchedEffect(coordinatorState.currentQueueIndex, enrolledApps.size) {
@@ -213,15 +225,42 @@ fun DailyQueuePage(
                                     }
                                     Button(
                                         onClick = {
-                                            coordinator.advanceToNextQueuedApp()
-                                            if (safeIndex + 1 < enrolledApps.size) {
-                                                currentIndex = safeIndex + 1
+                                            val skipped = coordinator.skipCurrentQueuedApp()
+                                            if (enrolledApps.size > 1) {
+                                                val nextIdx = if (skipped != null) {
+                                                    enrolledApps.indexOfFirst { it.id == skipped.id }.takeIf { it >= 0 }
+                                                        ?: ((safeIndex + 1) % enrolledApps.size)
+                                                } else {
+                                                    (safeIndex + 1) % enrolledApps.size
+                                                }
+                                                currentIndex = nextIdx
                                             }
                                         },
-                                        enabled = !sessionState.isSessionPaused && safeIndex + 1 < enrolledApps.size,
+                                        enabled = enrolledApps.size > 1,
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Text("Next App ➔")
+                                        Text("⏭️ Skip")
+                                    }
+                                }
+                            }
+                            if (currentQueueApp != null) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = currentQueueApp.title,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    TextButton(
+                                        onClick = { pendingUnenrollApp = currentQueueApp },
+                                        colors = ButtonDefaults.textButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.error
+                                        )
+                                    ) {
+                                        Text("Leave Test")
                                     }
                                 }
                             }
@@ -245,10 +284,11 @@ fun DailyQueuePage(
                         } else {
                             DailyCheckInCard(
                                 app = currentQueueApp,
+                                isEnrolled = sessionState.enrollment != null,
                                 isInstalled = sessionState.isInstalled,
                                 installedVersionLabel = sessionState.packageInfo.versionName,
-                                hasJoinedGoogleGroup = sessionState.enrollment?.hasJoinedGoogleGroup ?: false,
-                                hasAcceptedPlayOptIn = sessionState.enrollment?.hasAcceptedPlayOptIn ?: false,
+                                hasJoinedGoogleGroup = sessionState.hasJoinedGoogleGroup,
+                                hasAcceptedPlayOptIn = sessionState.hasAcceptedPlayOptIn,
                                 verifiedDaysCount = sessionState.enrollment?.currentStreak ?: 0,
                                 isSessionRunning = sessionState.isSessionRunning,
                                 isSessionPaused = sessionState.isSessionPaused,
@@ -293,9 +333,8 @@ fun DailyQueuePage(
                                 else MaterialTheme.colorScheme.surface
                             )
                             .clickable {
-                                if (!sessionState.isSessionPaused) {
-                                    currentIndex = idx
-                                }
+                                coordinator.selectQueueIndex(idx)
+                                currentIndex = idx
                             }
                             .padding(14.dp)
                     ) {
@@ -304,7 +343,7 @@ fun DailyQueuePage(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "${idx + 1}. ${app.title}",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -316,16 +355,149 @@ fun DailyQueuePage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Text(
-                                text = if (doneToday) "✅ Verified Today" else if (isSelected) "▶️ Current" else "⏳ Queued",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = if (doneToday) "✅ Verified" else if (isSelected) "▶️ Current" else "⏳ Queued",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                TextButton(
+                                    onClick = { pendingUnenrollApp = app },
+                                    colors = ButtonDefaults.textButtonColors(
+                                        contentColor = MaterialTheme.colorScheme.error
+                                    )
+                                ) {
+                                    Text("Leave")
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    pendingUnenrollApp?.let { targetApp ->
+        val authRepo: AuthRepository = koinInject()
+        val targetEnrollment = enrollments.find { it.appId == targetApp.id }
+        val verifiedDays = targetEnrollment?.verifiedDaysCount ?: 0
+        var selectedReason by remember(targetApp.id) { mutableStateOf(UnenrollReason.STEPPING_AWAY) }
+
+        val previewNotice = when {
+            targetEnrollment?.status == EnrollmentStatus.COMPLETED ->
+                "✅ Free exit — you completed the full 14-day test!"
+            verifiedDays == 0 ->
+                "✅ Free exit — Day 0 / 24h grace window (no Karma or Trust penalty)."
+            selectedReason == UnenrollReason.CRASHES_ON_LAUNCH ->
+                "🛡️ Free exit if you've submitted a bug/crash report for ${targetApp.title}; otherwise -15⚡ & -0.25★ Trust Score."
+            else ->
+                "⚠️ Mid-campaign exit (Day $verifiedDays/${targetApp.targetDays}): -15⚡ Karma & -0.25★ Trust Score (free only within first 24h)."
+        }
+
+        AlertDialog(
+            onDismissRequest = { pendingUnenrollApp = null },
+            title = { Text("Leave ${targetApp.title}?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Why are you leaving this closed test?",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    UnenrollReason.entries.forEach { reason ->
+                        val isPicked = selectedReason == reason
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isPicked) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                )
+                                .clickable { selectedReason = reason }
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = (if (isPicked) "● " else "○ ") + reason.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isPicked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = reason.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isPicked) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f) else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
+                            .padding(10.dp)
+                    ) {
+                        Text(
+                            text = previewNotice,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val chosen = selectedReason
+                        pendingUnenrollApp = null
+                        scope.launch {
+                            if (coordinator.state.value.activeApp?.id == targetApp.id) {
+                                coordinator.stopSession()
+                            }
+                            enrollmentRepository.unenrollFromApp(targetApp.id, testerId, chosen).fold(
+                                onSuccess = { outcome ->
+                                    currentIndex = 0
+                                    if (outcome.penaltyApplied) {
+                                        runCatching {
+                                            authRepo.awardKarma(
+                                                userId = testerId,
+                                                delta = outcome.karmaDelta,
+                                                reason = KarmaReason.EARLY_UNINSTALL_PENALTY,
+                                                appId = targetApp.id,
+                                                note = "Left ${targetApp.title} early"
+                                            )
+                                        }
+                                        snackbarHostState.showSnackbar(
+                                            "Left ${targetApp.title} (${outcome.karmaDelta}⚡ Karma, ${outcome.trustDelta}★ Trust)"
+                                        )
+                                    } else {
+                                        snackbarHostState.showSnackbar(
+                                            "Left ${targetApp.title} (no penalty)"
+                                        )
+                                    }
+                                },
+                                onFailure = { err ->
+                                    snackbarHostState.showSnackbar("Could not unenroll: ${err.message ?: "try again"}")
+                                }
+                            )
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Confirm Leave")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { pendingUnenrollApp = null }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
