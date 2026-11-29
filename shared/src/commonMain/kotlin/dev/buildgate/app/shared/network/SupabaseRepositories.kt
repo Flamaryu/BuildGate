@@ -205,7 +205,27 @@ class SupabaseAuthRepository(
             this.email = email.trim()
             this.password = pass
         }
-        sessionState.value
+        val currentSession = client.auth.currentSessionOrNull()
+        val user = currentSession?.user ?: client.auth.currentUserOrNull()
+        if (user != null) {
+            val profile = fetchProfile(user.id)
+            refreshLedger(user.id)
+            val resolved = AuthSession(
+                accessToken = currentSession?.accessToken,
+                user = AuthUser(
+                    id = user.id,
+                    email = user.email ?: email.trim(),
+                    isGoogleLinked = false
+                ),
+                profile = profile,
+                isLoggedIn = true,
+                isDemoMode = false
+            )
+            sessionState.value = resolved
+            resolved
+        } else {
+            sessionState.value
+        }
     }
 
     override suspend fun signUpWithEmail(email: String, pass: String, username: String): Result<AuthSession> = runCatching {
@@ -747,9 +767,23 @@ class SupabaseFeedbackRepository(
 
     private suspend fun refresh() {
         runCatching {
-            feedbackState.value = client.from("feedback_items")
+            val items = client.from("feedback_items")
                 .select { order("created_at", Order.DESCENDING) }
                 .decodeList<FeedbackItem>()
+            val uid = client.auth.currentUserOrNull()?.id
+            val upvotedIds = if (!uid.isNullOrBlank()) {
+                runCatching {
+                    client.from("feedback_upvotes").select {
+                        filter { eq("user_id", uid) }
+                    }.decodeList<JsonObject>()
+                        .mapNotNull { it["feedback_id"]?.jsonPrimitive?.content }
+                        .toSet()
+                }.getOrDefault(emptySet())
+            } else emptySet()
+
+            feedbackState.value = items.map { item ->
+                item.copy(hasUserUpvoted = item.id in upvotedIds)
+            }
         }
     }
 
@@ -896,17 +930,24 @@ class SupabaseFeedbackRepository(
     private val commentsByFeedbackState = MutableStateFlow<Map<String, List<FeedbackComment>>>(emptyMap())
 
     override suspend fun upvoteFeedback(feedbackId: String) {
-        val uid = client.auth.currentUserOrNull()?.id ?: return
+        runCatching { client.auth.awaitInitialization() }
         val numericId = feedbackId.toLongOrNull() ?: return
-        runCatching {
-            client.from("feedback_upvotes").insert(
-                buildJsonObject {
-                    put("feedback_id", numericId)
-                    put("user_id", uid)
-                }
-            )
+        val json = client.postgrest.rpc(
+            "toggle_feedback_upvote",
+            buildJsonObject { put("p_feedback_id", numericId) }
+        ).decodeAs<JsonObject>()
+        val upvoted = json["upvoted"]?.jsonPrimitive?.booleanOrNull ?: true
+        val newCount = json["upvotes"]?.jsonPrimitive?.intOrNull
+        feedbackState.update { list ->
+            list.map { item ->
+                if (item.id == feedbackId) {
+                    item.copy(
+                        upvotes = newCount ?: (item.upvotes + if (upvoted) 1 else -1).coerceAtLeast(0),
+                        hasUserUpvoted = upvoted
+                    )
+                } else item
+            }
         }
-        refresh()
     }
 
     private suspend fun refreshComments(feedbackId: String) {

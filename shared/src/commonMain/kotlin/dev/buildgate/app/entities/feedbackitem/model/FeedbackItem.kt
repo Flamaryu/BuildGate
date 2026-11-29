@@ -31,6 +31,7 @@ data class FeedbackItem(
     @SerialName("video_clip_path") val videoClipUrl: String? = null,
     @SerialName("media_duration_ms") val mediaDurationMs: Int? = null,
     val upvotes: Int = 0,
+    val hasUserUpvoted: Boolean = false,
     @SerialName("bounty_awarded") val bountyAwarded: Boolean = false,
     @SerialName("created_at") val createdAtIso: String = ""
 )

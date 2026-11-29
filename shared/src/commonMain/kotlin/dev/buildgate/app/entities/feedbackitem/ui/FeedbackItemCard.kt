@@ -110,15 +110,19 @@ fun FeedbackItemCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(
+                            if (item.hasUserUpvoted) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.primaryContainer
+                        )
                         .clickable { onUpvoteClick() }
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "▲ ${item.upvotes}",
+                        text = if (item.hasUserUpvoted) "▲ ${item.upvotes} ✓" else "▲ ${item.upvotes}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = if (item.hasUserUpvoted) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.primary
                     )
                 }
             }

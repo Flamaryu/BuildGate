@@ -211,7 +211,13 @@ class DemoFeedbackRepository : FeedbackRepository {
 
     override suspend fun upvoteFeedback(feedbackId: String) {
         feedbackState.update { list ->
-            list.map { if (it.id == feedbackId) it.copy(upvotes = it.upvotes + 1) else it }
+            list.map {
+                if (it.id == feedbackId) {
+                    val nextUpvoted = !it.hasUserUpvoted
+                    val nextCount = (it.upvotes + if (nextUpvoted) 1 else -1).coerceAtLeast(0)
+                    it.copy(upvotes = nextCount, hasUserUpvoted = nextUpvoted)
+                } else it
+            }
         }
     }
 

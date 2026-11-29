@@ -1698,7 +1698,18 @@ private fun HealthTabContent(
                                 },
                                 onFailure = { err ->
                                     isNudging = false
-                                    val msg = err.message ?: "Could not send nudge"
+                                    val raw = err.message.orEmpty()
+                                    val msg = when {
+                                        raw.contains("24 hours", ignoreCase = true) ||
+                                            raw.contains("already nudged", ignoreCase = true) ->
+                                            "⏳ You've already nudged testers today. You can send another reminder after 24 hours."
+                                        raw.contains("owner", ignoreCase = true) ->
+                                            "Only the app owner can nudge enrolled testers."
+                                        raw.contains("Authentication", ignoreCase = true) ->
+                                            "Please sign in on the Account tab to nudge testers."
+                                        else ->
+                                            "Couldn't send reminder right now. Please try again in a moment."
+                                    }
                                     nudgeFeedback = msg
                                     onShowMessage(msg)
                                 }

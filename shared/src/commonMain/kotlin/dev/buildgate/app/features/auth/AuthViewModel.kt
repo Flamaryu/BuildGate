@@ -129,7 +129,12 @@ class AuthViewModel(
             val res = authRepository.signInWithEmail(_emailInput.value, _passwordInput.value)
             _isBusy.value = false
             res.fold(
-                onSuccess = { _eventChannel.send(AuthUiEvent.ShowMessage("Signed in as ${it.user?.email}")) },
+                onSuccess = { session ->
+                    val displayName = session.profile?.username?.takeIf { it.isNotBlank() }
+                        ?: session.user?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+                        ?: _emailInput.value.trim().substringBefore("@").ifBlank { "BuildGate Tester" }
+                    _eventChannel.send(AuthUiEvent.ShowMessage("Signed in as $displayName"))
+                },
                 onFailure = { _eventChannel.send(AuthUiEvent.ShowMessage(it.message ?: "Sign-in failed")) }
             )
         }
