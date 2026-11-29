@@ -31,8 +31,18 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG` | Role-Scoped QA & Triage Hub (Owner vs. Read-Only Known Issues) | Developer / Tester | — | — | Grouped App Picker, sub-tabs, +25⚡ bug bounties, Play Packet export |
 | `BG` | Foldable Continuity (Cover ↔ Inner Screen) | Android UX | — | — | `configChanges` + `movableContentOf` + `rememberSaveable` |
 | `BG-013` | Hosted Web Companion + Cloudflare R2 Media Storage | Web / Infra | 0 | 1 | Live at `https://buildgatehub.com` on Cloudflare Workers Static Assets + `buildgate-media` R2 bucket |
-| `BG-016` | In-App Notifications + Targeted Bug Report Replies | Retention / QA | 0 | 1 | Live notification bell inbox + targeted `↩ Reply` threads with Play UGC flag/delete |
+| `BG-002` | Google OAuth Sign-In Provider (PKCE) | Auth | 0 | 1 | Live Google Sign-In on Android (`buildgate://auth`) and Web (`https://buildgatehub.com`) |
+| `BG-010` | In-Overlay Mission Checklist & Pass/Fail Tap | Android QA | 0 | 1 | Mark QA missions Pass/Fail or file failed-mission bugs directly inside the Floating QA Pill |
+| `BG-015` | Edit / Update Published Campaign & Build Version | Developer | 0 | 1 | Update build version, Play/Group links, category, custom icon, or Deep-Link Handshake anytime |
+| `BG-016` | In-App Notifications + Targeted Bug Report Replies | Retention / QA | 0 | 1 | Live notification bell inbox + top toast banner + targeted `↩ Reply` threads with Play UGC flag/delete |
 | `BG-004` | Play Console Production Access Questionnaire Helper | Developer | 0 | 1 | Auto-drafts all 6 Play Console answers (`≤ 300 chars` each) with 1-tap copy from live QA data |
+| `BG-017` | Karma Economy v2 (Boosts Store & Fair-Play Penalties) | Economy | 0 | 1 | 48h Featured Spotlight, 2× Bug Bounty Pool, Re-Test Ping, Veteran Wave, Extra Grace Shield & SPAM penalties |
+| `BG-018` | Play-Spec App Icon Upload/Edit & App Category Picker | Developer | 0 | 1 | Square `≤ 512×512 px` (`≤ 1 MB`) icon upload to R2 + 12-category selector on Publish & Edit |
+| `BG-019` | System / Light / Dark / True OLED Black Themes | UX | 0 | 1 | Persistent theme switcher (`#000000` OLED Black) across Android and Web |
+| `BG-020` | Fair Unenroll ("Leave Test") + Delayed Enrollment | Anti-Cheat / UX | 0 | 1 | Enrolls only on verified **Enroll & Start**; Leave dialog with reason picker, 24h grace, crash-report escape hatch & `-15⚡ / -0.25★` early-exit penalty |
+| `BG-021` | Enhanced 14-Day Health Dashboard + 1-Tap Daily Nudge | Developer | 0 | 1 | 12-tester Readiness Gate, Build Adoption, Device/OS Matrix, Tester Roster & 24h rate-limited Nudge RPC |
+| `BG-022` | Atomic Bug Upvote Toggle (`▲`) & Verified App Links | QA / Infra | 0 | 1 | Persistent `toggle_feedback_upvote` RPC + live Play App Signing `/.well-known/assetlinks.json` |
+| `BG-023` | Release R8 Shrinking (`mapping.txt`) & Native Debug Symbols | Android Release | 0 | 1 | Enabled R8 minification/resource shrinking + `SYMBOL_TABLE` debug symbols (4 MB release APK) |
 
 ---
 
@@ -41,8 +51,7 @@ Features working in local/closed builds awaiting live testing and polish.
 
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Preview Status |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| `BG-001` | Live Supabase Edge Function (`verify-deeplink-heartbeat`) | Anti-Cheat | 0 | 1 | Deployed to Supabase; needs live end-to-end test in one of the 3 closed-test games |
-| `BG-002` | Google OAuth Sign-In Provider | Auth | 0 | 1 | Code & redirect URLs wired; needs Google Cloud OAuth Client ID/Secret in Supabase Dashboard |
+| `BG-001` | Live Supabase Edge Function (`verify-deeplink-heartbeat`) | Anti-Cheat | 0 | 1 | Deployed to Supabase; needs live end-to-end test in one of the closed-test apps |
 
 ---
 
@@ -60,11 +69,10 @@ High-priority features approved for upcoming milestones.
 
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Priority | Summary |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `BG-011` | **AI QA Mission Generator (Gemini)** | AI / Developer | 0 | 1 | P0 | Paste app description or release notes ➔ AI generates concrete, testable QA missions |
-| `BG-012` | **Randomized / Stratified Mission Assignment** | AI / QA | 0 | 1 | P0 | Randomly assigns different missions across your 16+ testers so every screen/flow gets coverage instead of everyone testing screen 1 |
-| `BG-014` | **Smart Daily Streak Push Reminders (FCM + Cron)** | Retention | 0 | 1 | P1 | Remind testers 2h before UTC midnight if they have unverified queued apps; alert devs before Day-14 roster drops below 12 |
-| `BG-010` | **In-Overlay Mission Checklist & Pass/Fail Tap** | Android QA | 0 | 1 | P1 | Show the tester's assigned mission right inside the floating pill so they can mark Pass/Fail or attach proof without leaving the app |
-| `BG-015` | **Edit / Update Published Campaign & Build Version** | Developer | 0 | 1 | P1 | Let app owners bump `currentBuildVersion`, update Play/Group links, or upgrade from No-Code to Deep-Link Handshake |
+| `BG-014` | **Firebase Push Notifications (FCM) + Crashlytics** | Retention / Ops | 0 | 1 | P0 | Lock-screen push alerts for bug replies, bounties & daily nudges even when closed + Crashlytics stack traces |
+| `BG-011` | **AI QA Mission Generator (Gemini)** | AI / Developer | 0 | 1 | P1 | Paste app description or release notes ➔ AI generates concrete, testable QA missions |
+| `BG-012` | **Randomized / Stratified Mission Assignment** | AI / QA | 0 | 1 | P1 | Randomly assigns different missions across your 16+ testers so every screen/flow gets coverage instead of everyone testing screen 1 |
+| `BG-024` | **Passkeys (WebAuthn Biometric Sign-In)** | Auth | 0 | 1 | P2 | Passwordless Face/Fingerprint sign-in via Android Credential Manager + WebAuthn (`assetlinks.json` prepped) |
 
 ---
 
