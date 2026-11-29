@@ -181,6 +181,12 @@ class TriageFeedbackViewModel(
         }
     }
 
+    fun emitInfoMessage(msg: String) {
+        viewModelScope.launch {
+            _eventChannel.send(TriageUiEvent.ShowMessage(msg))
+        }
+    }
+
     fun updateStatus(feedbackId: String, newStatus: FeedbackStatus) {
         val current = uiState.value
         if (!current.canTriage) {

@@ -73,6 +73,7 @@ interface EnrollmentRepository {
         testerId: String,
         reason: UnenrollReason = UnenrollReason.STEPPING_AWAY
     ): Result<UnenrollOutcome>
+    suspend fun nudgePendingTesters(appId: String): Result<Int>
 }
 
 class DemoEnrollmentRepository : EnrollmentRepository {
@@ -197,6 +198,13 @@ class DemoEnrollmentRepository : EnrollmentRepository {
             karmaDelta = if (applyPenalty) -15 else 0,
             trustDelta = if (applyPenalty) -0.25 else 0.0
         )
+    }
+
+    override suspend fun nudgePendingTesters(appId: String): Result<Int> = runCatching {
+        val today = BuildGateClock.todayUtcDate()
+        enrollmentsState.value.count {
+            it.appId == appId && it.status == EnrollmentStatus.ACTIVE && it.lastVerifiedUtcDate != today
+        }
     }
 
     override suspend fun markOnboardingStep(

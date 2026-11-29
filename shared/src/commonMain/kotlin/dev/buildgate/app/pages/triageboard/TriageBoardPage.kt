@@ -32,6 +32,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -321,6 +322,12 @@ fun TriageBoardPage(
                                         app = currentApp,
                                         bestStreak = bestStreak,
                                         enrolledCount = maxOf(currentApp.activeTestersCount, triageState.enrollmentsForApp.size),
+                                        enrollments = triageState.enrollmentsForApp,
+                                        feedbackItems = triageState.items,
+                                        onShowMessage = { msg ->
+                                            // surface via snackbar
+                                            triageViewModel.emitInfoMessage(msg)
+                                        },
                                         onOpenProductionPacket = { onOpenProductionPacket(currentApp.id) },
                                         onEditCampaign = { onEditCampaign(currentApp.id) }
                                     )
@@ -456,6 +463,9 @@ fun TriageBoardPage(
                                     app = currentApp,
                                     bestStreak = bestStreak,
                                     enrolledCount = maxOf(currentApp.activeTestersCount, triageState.enrollmentsForApp.size),
+                                    enrollments = triageState.enrollmentsForApp,
+                                    feedbackItems = triageState.items,
+                                    onShowMessage = { msg -> triageViewModel.emitInfoMessage(msg) },
                                     onOpenProductionPacket = { onOpenProductionPacket(currentApp.id) },
                                     onEditCampaign = { onEditCampaign(currentApp.id) }
                                 )
@@ -1536,15 +1546,332 @@ private fun HealthTabContent(
     app: AppListing,
     bestStreak: Int,
     enrolledCount: Int,
+    enrollments: List<dev.buildgate.app.entities.enrollment.model.Enrollment>,
+    feedbackItems: List<FeedbackItem>,
+    onShowMessage: (String) -> Unit,
     onOpenProductionPacket: () -> Unit,
     onEditCampaign: () -> Unit
 ) {
+    val enrollmentRepo: dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository = koinInject()
+    val scope = rememberCoroutineScope()
+    var isNudging by remember(app.id) { mutableStateOf(false) }
+    var nudgeFeedback by remember(app.id) { mutableStateOf<String?>(null) }
+
+    val todayUtc = dev.buildgate.app.shared.time.BuildGateClock.todayUtcDate()
+    val activeEnrollments = enrollments.filter {
+        it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE ||
+            it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED
+    }
+    val completedCount = enrollments.count {
+        it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED
+    }.coerceAtLeast(app.completedTestersCount)
+    val verifiedTodayCount = activeEnrollments.count { it.lastVerifiedUtcDate == todayUtc }
+    val pendingTodayList = enrollments.filter {
+        it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE &&
+            it.lastVerifiedUtcDate != todayUtc
+    }
+    val atRiskCount = pendingTodayList.count {
+        val lastDate = it.lastVerifiedUtcDate
+        lastDate == null || lastDate < todayUtc
+    }
+
+    val upToDateBuildCount = activeEnrollments.count {
+        (it.lastSeenVersionCode ?: 0L) >= app.minVersionCode
+    }
+    val outdatedBuildCount = activeEnrollments.count {
+        val code = it.lastSeenVersionCode
+        code != null && code > 0L && code < app.minVersionCode
+    }
+
+    val distinctModels = feedbackItems.map { it.deviceMetadata.model }.filter { it.isNotBlank() }.distinct()
+    val distinctOs = feedbackItems.map { it.deviceMetadata.osVersion }.filter { it.isNotBlank() }.distinct()
+
+    val (readinessLabel, readinessSubtitle) = when {
+        completedCount >= 12 -> "🏆 Ready for Production" to "12+ testers have completed the full 14-day closed test!"
+        enrolledCount >= 16 -> "🟢 Healthy Buffer" to "+${enrolledCount - 12} testers above Google Play's 12-tester minimum."
+        enrolledCount >= 12 -> "🟡 Tight Roster" to "Meets 12-tester minimum, but recruit ${16 - enrolledCount} more for dropout safety."
+        else -> "🔴 Below 12 Testers" to "Need ${12 - enrolledCount} more active testers to start/sustain Google Play's 14-day window."
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // 1. Google Play 12-Tester Readiness Gate + 2x2 KPI Grid + Nudge Button
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Play Store 14-Day Readiness Gate",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = readinessLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+
+                Text(
+                    text = readinessSubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                LinearProgressIndicator(
+                    progress = { (enrolledCount / 16f).coerceIn(0f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HealthStatTile(
+                        value = "$enrolledCount / 12",
+                        label = "Active Roster",
+                        modifier = Modifier.weight(1f)
+                    )
+                    HealthStatTile(
+                        value = "$verifiedTodayCount / ${activeEnrollments.size}",
+                        label = "Verified Today",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    HealthStatTile(
+                        value = "$atRiskCount",
+                        label = "Pending / At Risk",
+                        modifier = Modifier.weight(1f)
+                    )
+                    HealthStatTile(
+                        value = "$completedCount / 12",
+                        label = "14-Day Graduates",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        if (isNudging) return@Button
+                        isNudging = true
+                        nudgeFeedback = null
+                        scope.launch {
+                            enrollmentRepo.nudgePendingTesters(app.id).fold(
+                                onSuccess = { count ->
+                                    isNudging = false
+                                    val msg = if (count > 0) {
+                                        "📣 Nudged $count pending tester(s) for ${app.title}!"
+                                    } else {
+                                        "✅ All enrolled testers are already verified today!"
+                                    }
+                                    nudgeFeedback = msg
+                                    onShowMessage(msg)
+                                },
+                                onFailure = { err ->
+                                    isNudging = false
+                                    val msg = err.message ?: "Could not send nudge"
+                                    nudgeFeedback = msg
+                                    onShowMessage(msg)
+                                }
+                            )
+                        }
+                    },
+                    enabled = !isNudging && pendingTodayList.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        when {
+                            isNudging -> "Sending Nudge..."
+                            pendingTodayList.isEmpty() -> "✅ All Testers Checked In Today"
+                            else -> "📣 Nudge ${pendingTodayList.size} Pending Tester(s) (1×/24h)"
+                        }
+                    )
+                }
+
+                nudgeFeedback?.let { feedbackMsg ->
+                    Text(
+                        text = feedbackMsg,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
+
+        // 2. Latest Build Adoption Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "📲 Build Adoption (${app.currentBuildVersion} · min vCode ${app.minVersionCode})",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "$upToDateBuildCount on latest build • $outdatedBuildCount on older build • ${(activeEnrollments.size - upToDateBuildCount - outdatedBuildCount).coerceAtLeast(0)} not yet synced",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // 3. Hardware & OS Coverage Matrix Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "📱 Device & OS Coverage (${distinctModels.size} models · ${distinctOs.size} OS versions)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                if (distinctModels.isEmpty()) {
+                    Text(
+                        text = "Hardware & OS specs will populate automatically as testers submit QA reports.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        (distinctModels + distinctOs).distinct().forEach { tag ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    text = tag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Live Tester Roster Breakdown
+        if (enrollments.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "👥 Enrolled Tester Roster (${enrollments.size})",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val sortedRoster = enrollments.sortedWith(
+                        compareByDescending<dev.buildgate.app.entities.enrollment.model.Enrollment> {
+                            it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED
+                        }.thenByDescending { it.currentStreak }
+                    )
+                    sortedRoster.forEachIndexed { idx, enr ->
+                        val statusTag = when {
+                            enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED -> "🏆 14d Done"
+                            enr.lastVerifiedUtcDate == todayUtc -> "✅ Verified Today"
+                            enr.verifiedDaysCount > 0 -> "⏳ Pending Today"
+                            else -> "⚠️ Day 0"
+                        }
+                        val buildTag = enr.lastSeenVersionCode?.let { vc ->
+                            if (vc >= app.minVersionCode) "vCode $vc ✓" else "vCode $vc (old)"
+                        } ?: "Unverified build"
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Tester #${idx + 1} • Day ${enr.currentStreak}/${app.targetDays}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = statusTag,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { (enr.currentStreak.toFloat() / app.targetDays.coerceAtLeast(1)).coerceIn(0f, 1f) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                            Text(
+                                text = "$buildTag • Last check-in: ${enr.lastVerifiedUtcDate ?: "None yet"}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         RetentionTracker14Day(
             verifiedDaysCount = bestStreak,
             testerName = "$enrolledCount Enrolled Testers · ${app.title}"
@@ -1563,6 +1890,33 @@ private fun HealthTabContent(
         ) {
             Text("✏️ Edit Campaign, Build Version & Deep-Link Settings")
         }
+    }
+}
+
+@Composable
+private fun HealthStatTile(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

@@ -715,6 +715,16 @@ class SupabaseEnrollmentRepository(
             trustDelta = json["trust_delta"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 0.0
         )
     }
+
+    override suspend fun nudgePendingTesters(appId: String): Result<Int> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
+        val json = client.postgrest.rpc(
+            "nudge_pending_testers",
+            buildJsonObject { put("p_app_id", numericAppId) }
+        ).decodeAs<JsonObject>()
+        json["nudged_count"]?.jsonPrimitive?.intOrNull ?: 0
+    }
 }
 
 class SupabaseFeedbackRepository(
