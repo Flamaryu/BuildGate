@@ -26,8 +26,10 @@ import androidx.compose.ui.unit.dp
 fun RetentionTracker14Day(
     verifiedDaysCount: Int,
     testerName: String = "Active Tester",
+    targetDays: Int = 14,
     modifier: Modifier = Modifier
 ) {
+    val safeTarget = targetDays.coerceIn(14, 30)
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -50,7 +52,7 @@ fun RetentionTracker14Day(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "14-Day Tester Retention",
+                        text = "$safeTarget-Day Tester Retention",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -72,7 +74,7 @@ fun RetentionTracker14Day(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "$verifiedDaysCount / 14 Verified",
+                        text = "$verifiedDaysCount / $safeTarget Verified",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Bold,
@@ -82,22 +84,16 @@ fun RetentionTracker14Day(
                 }
             }
 
-            // Grid of 14 Days (2 rows x 7 columns, evenly spaced)
+            // Dynamic Grid of Target Days (rows of 7, evenly spaced)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    (1..7).forEach { day ->
-                        DayBadge(day = day, isVerified = day <= verifiedDaysCount)
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    (8..14).forEach { day ->
-                        DayBadge(day = day, isVerified = day <= verifiedDaysCount)
+                (1..safeTarget).chunked(7).forEach { weekDays ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = if (weekDays.size == 7) Arrangement.SpaceBetween else Arrangement.spacedBy(10.dp)
+                    ) {
+                        weekDays.forEach { day ->
+                            DayBadge(day = day, isVerified = day <= verifiedDaysCount)
+                        }
                     }
                 }
             }

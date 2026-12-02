@@ -59,13 +59,31 @@ data class AppListing(
     @SerialName("featured_until") val featuredUntilIso: String? = null,
     @SerialName("priority_bounty_remaining") val priorityBountyRemaining: Int = 0,
     @SerialName("retest_ping_until") val retestPingUntilIso: String? = null,
-    @SerialName("veteran_wave_until") val veteranWaveUntilIso: String? = null
+    @SerialName("veteran_wave_until") val veteranWaveUntilIso: String? = null,
+    @SerialName("cohort_started_at") val cohortStartedAtIso: String? = null,
+    @SerialName("cohort_ends_at") val cohortEndsAtIso: String? = null,
+    @SerialName("external_testers_count") val externalTestersCount: Int = 0
 ) {
     val hasDeepLinkHandshake: Boolean
         get() = !deepLinkScheme.isNullOrBlank()
 
     val isFeaturedSpotlight: Boolean
         get() = !featuredUntilIso.isNullOrBlank()
+
+    val isCohortClockRunning: Boolean
+        get() = !cohortStartedAtIso.isNullOrBlank()
+
+    val totalCombinedTesters: Int
+        get() = activeTestersCount + externalTestersCount
+
+    val isRosterFull: Boolean
+        get() = activeTestersCount >= targetTesters
+
+    val safeUninstallDateLabel: String?
+        get() = cohortEndsAtIso?.take(10)?.takeIf { it.length == 10 }
+
+    val cohortStartDateLabel: String?
+        get() = cohortStartedAtIso?.take(10)?.takeIf { it.length == 10 }
 
     val discoveryScore: Int
         get() = (ownerKarmaBalance * 2) + (activeTestersCount * 5) + if (isFeaturedSpotlight) 500 else 0

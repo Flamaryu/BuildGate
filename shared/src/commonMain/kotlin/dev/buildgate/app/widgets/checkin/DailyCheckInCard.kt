@@ -48,12 +48,14 @@ fun DailyCheckInCard(
     isSessionPaused: Boolean = false,
     isTargetBackgrounded: Boolean = false,
     secondsRemaining: Int,
+    isReadyToClaim: Boolean = false,
     isVerifiedToday: Boolean,
     canDrawOverlays: Boolean = false,
     hasUsageStatsPermission: Boolean = false,
     missions: List<TestMission>,
     onToggleMission: (String) -> Unit,
     onStartSessionClick: () -> Unit,
+    onClaimSessionClick: () -> Unit = onStartSessionClick,
     onOpenGoogleGroupClick: () -> Unit = {},
     onOptInClick: () -> Unit,
     onRefreshInstallClick: () -> Unit = {},
@@ -299,14 +301,57 @@ fun DailyCheckInCard(
 
             HorizontalDivider()
 
-            // 14-Day Progress Bar
+            // Play Cohort Clock & Synced Safe-to-Uninstall Banner
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        when {
+                            !app.isCohortClockRunning -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
+                            verifiedDaysCount >= app.targetDays -> MaterialTheme.colorScheme.tertiaryContainer
+                            else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                        }
+                    )
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = when {
+                            !app.isCohortClockRunning ->
+                                "🔥 Warm-Up Mode (${app.totalCombinedTesters}/12 Testers Recruiting)"
+                            verifiedDaysCount >= app.targetDays ->
+                                "✅ Check-ins Complete! Keep Installed Until ${app.safeUninstallDateLabel ?: "Cohort End"}"
+                            else ->
+                                "🛡️ Play Cohort Active • Safe to Uninstall: ${app.safeUninstallDateLabel ?: "TBD"}"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = when {
+                            !app.isCohortClockRunning ->
+                                "Your daily check-ins earn +10⚡ Karma right now. Google Play's synced ${app.targetDays}-day clock starts at 12 testers (free exit if stalled >7 days)."
+                            verifiedDaysCount >= app.targetDays ->
+                                "No more daily check-ins required, but keep ${app.title} installed until ${app.safeUninstallDateLabel ?: "cohort end"} so the developer passes Google Play's 14-day review."
+                            else ->
+                                "Started ${app.cohortStartDateLabel ?: "recently"} • Every tester shares this Safe-to-Uninstall date so nobody uninstalls early."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Continuity Progress Bar
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "14-Day Continuity Streak (1-Day Grace Active)",
+                        text = "${app.targetDays}-Day Continuity Streak (1-Day Grace Active)",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -424,17 +469,27 @@ fun DailyCheckInCard(
                     }
                 }
 
+                val blockedByFullRoster = !isEnrolled && app.isRosterFull
                 Button(
-                    onClick = onStartSessionClick,
-                    enabled = isInstalled && !isSessionRunning && !isVerifiedToday,
+                    onClick = {
+                        if (isReadyToClaim && !isVerifiedToday) onClaimSessionClick()
+                        else onStartSessionClick()
+                    },
+                    enabled = (isReadyToClaim && !isVerifiedToday) || (isInstalled && !isSessionRunning && !isVerifiedToday && !blockedByFullRoster),
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
+                        containerColor = if (isReadyToClaim && !isVerifiedToday) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
                     )
                 ) {
                     Text(
                         when {
+                            isReadyToClaim && !isVerifiedToday -> "✅ Claim Verified 60s Check-In"
+                            blockedByFullRoster -> "Roster Full (${app.activeTestersCount}/${app.targetTesters})"
                             isSessionPaused -> "Paused for Bug Log..."
                             isSessionRunning -> "Testing Active ($secondsRemaining s)..."
                             isVerifiedToday -> "Verified Today ✅"

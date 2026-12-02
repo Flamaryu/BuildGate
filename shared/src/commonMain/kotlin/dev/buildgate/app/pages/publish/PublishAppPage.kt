@@ -360,6 +360,41 @@ fun PublishAppPage(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
+
+                        // Target Test Duration Picker (Min 14d, Recommended 16d buffer)
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Closed-Test Duration (${state.targetDays} Days)",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "14 days is Google Play's minimum; 16 days adds a +2-day buffer against Play Console reporting lag.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            val dayOptions = listOf(
+                                14 to "14d Min",
+                                16 to "16d ⭐ Rec",
+                                21 to "21d Beta",
+                                30 to "30d Deep"
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                dayOptions.forEach { (days, label) ->
+                                    FilterChip(
+                                        selected = state.targetDays == days,
+                                        onClick = { viewModel.onTargetDaysChanged(days) },
+                                        label = { Text(label) }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

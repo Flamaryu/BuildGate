@@ -66,22 +66,40 @@ fun AppListingCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${listing.category} • ${listing.packageName}",
+                        text = "${listing.category} • ${listing.targetDays}d • ${listing.packageName}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = if (listing.isCohortClockRunning) {
+                            "🛡️ Play Clock Active • Safe uninstall ${listing.safeUninstallDateLabel ?: "TBD"}"
+                        } else {
+                            "🔥 Warm-Up (${listing.totalCombinedTesters}/12) • +10⚡/day right away"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (listing.isCohortClockRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .background(
+                            if (listing.isRosterFull) MaterialTheme.colorScheme.tertiaryContainer
+                            else MaterialTheme.colorScheme.secondaryContainer
+                        )
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "${listing.activeTestersCount} Testers",
+                        text = if (listing.isRosterFull) {
+                            "✅ Full (${listing.activeTestersCount}/${listing.targetTesters})"
+                        } else {
+                            "${listing.activeTestersCount}/${listing.targetTesters} Slots"
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                        fontWeight = if (listing.isRosterFull) FontWeight.Bold else FontWeight.Medium,
+                        color = if (listing.isRosterFull) MaterialTheme.colorScheme.onTertiaryContainer
+                        else MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
@@ -115,12 +133,14 @@ fun AppListingCard(
                 }
             }
 
+            val canEnrollOrOpen = isEnrolled || !listing.isRosterFull
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = onOptInClick,
+                    enabled = canEnrollOrOpen,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -129,10 +149,17 @@ fun AppListingCard(
 
                 Button(
                     onClick = onOpenSessionClick,
+                    enabled = canEnrollOrOpen,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(if (isEnrolled) "Daily Session" else "Enroll & Start")
+                    Text(
+                        when {
+                            isEnrolled -> "Daily Session"
+                            listing.isRosterFull -> "Roster Full"
+                            else -> "Enroll & Start"
+                        }
+                    )
                 }
             }
         }

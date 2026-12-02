@@ -42,6 +42,7 @@ data class SessionUiState(
     val isTargetBackgrounded: Boolean = false,
     val secondsRemaining: Int = 60,
     val sessionToken: String = "",
+    val isReadyToClaim: Boolean = false,
     val isVerifiedToday: Boolean = false,
     val supportsDeviceVerification: Boolean = true,
     val canDrawOverlays: Boolean = false,
@@ -76,6 +77,7 @@ class VerifySessionViewModel(
     private var tickerJob: Job? = null
     private var observerJob: Job? = null
     private var activeTesterId: String = "tester_1"
+    private val verifiedOrInFlightTokens = mutableSetOf<String>()
     private val localGoogleGroupJoinedAppIds = MutableStateFlow<Set<String>>(emptySet())
     private val localPlayOptInAcceptedAppIds = MutableStateFlow<Set<String>>(emptySet())
 
@@ -85,8 +87,10 @@ class VerifySessionViewModel(
             GlobalQaSession.resumeTick.collect {
                 refreshInstallStatus()
                 val snap = sessionCoordinator.evaluateProgress()
-                if (snap.phase == QaSessionPhase.READY_TO_VERIFY &&
-                    snap.activeApp?.id == _uiState.value.selectedApp?.id
+                val selectedId = _uiState.value.selectedApp?.id
+                if (snap.activeApp?.id == selectedId &&
+                    (snap.phase == QaSessionPhase.READY_TO_VERIFY ||
+                     (snap.phase == QaSessionPhase.VERIFIED && !_uiState.value.isVerifiedToday))
                 ) {
                     verifyDailySession(method = VerificationMethod.ZERO_SDK_SESSION)
                 }
@@ -141,6 +145,10 @@ class VerifySessionViewModel(
                 val acceptedOptIn = (enrollment?.hasAcceptedPlayOptIn == true) ||
                     (actualApp.id in localSteps.second)
 
+                val isReadyToClaim = coordState.activeApp?.id == actualApp.id &&
+                    coordState.phase == QaSessionPhase.READY_TO_VERIFY &&
+                    !verifiedToday
+
                 SessionUiState(
                     selectedApp = actualApp,
                     packageInfo = currentPkg,
@@ -156,6 +164,7 @@ class VerifySessionViewModel(
                     sessionToken = coordState.sessionToken.ifBlank {
                         _uiState.value.sessionToken.ifBlank { "bg_sess_${(100000..999999).random()}" }
                     },
+                    isReadyToClaim = isReadyToClaim,
                     isVerifiedToday = verifiedToday,
                     supportsDeviceVerification = platformVerifier.supportsDeviceVerification,
                     canDrawOverlays = platformVerifier.canDrawOverlays(),
@@ -244,6 +253,16 @@ class VerifySessionViewModel(
         }
         val sessionToken = _uiState.value.sessionToken.ifBlank { "bg_sess_${(100000..999999).random()}" }
         val enrollment = _uiState.value.enrollment
+        if (enrollment == null && currentApp.isRosterFull) {
+            viewModelScope.launch {
+                _eventChannel.send(
+                    SessionUiEvent.ShowMessage(
+                        "Roster is full (${currentApp.activeTestersCount}/${currentApp.targetTesters}). Check back if a slot opens up!"
+                    )
+                )
+            }
+            return
+        }
 
         viewModelScope.launch {
             val session = authRepository.getAuthSession().first()
@@ -254,9 +273,11 @@ class VerifySessionViewModel(
                 return@launch
             }
             val effectiveTesterId = session.user?.id ?: activeTesterId
+            var resolvedEnrollmentId = enrollment?.id
             if (effectiveTesterId.isNotBlank()) {
-                runCatching {
-                    enrollmentRepository.enrollInApp(currentApp.id, effectiveTesterId)
+                val enrollResult = runCatching {
+                    val ensured = enrollmentRepository.enrollInApp(currentApp.id, effectiveTesterId)
+                    resolvedEnrollmentId = ensured.id
                     enrollmentRepository.markOnboardingStep(
                         appId = currentApp.id,
                         testerId = effectiveTesterId,
@@ -269,6 +290,17 @@ class VerifySessionViewModel(
                         isInstalled = true,
                         versionCode = pkgInfo.versionCode
                     )
+                }
+                if (enrollResult.isFailure) {
+                    val errMsg = enrollResult.exceptionOrNull()?.message.orEmpty()
+                    if (errMsg.contains("full", ignoreCase = true) || errMsg.contains("roster", ignoreCase = true)) {
+                        _eventChannel.send(
+                            SessionUiEvent.ShowMessage(
+                                "Roster is full (${currentApp.activeTestersCount}/${currentApp.targetTesters}). Check back if a slot opens up!"
+                            )
+                        )
+                        return@launch
+                    }
                 }
             }
 
@@ -302,7 +334,7 @@ class VerifySessionViewModel(
 
             sessionCoordinator.startAppSession(
                 app = currentApp,
-                enrollmentId = enrollment?.id,
+                enrollmentId = resolvedEnrollmentId,
                 testerId = effectiveTesterId,
                 sessionToken = sessionToken,
                 targetDurationMs = 60_000L
@@ -366,69 +398,113 @@ class VerifySessionViewModel(
         }
     }
 
-    private fun verifyDailySession(method: VerificationMethod) {
-        val state = _uiState.value
-        val enrollment = state.enrollment ?: return
-        val app = state.selectedApp ?: return
+    fun claimCompletedSession() {
+        verifyDailySession(method = VerificationMethod.ZERO_SDK_SESSION, forceRetry = true)
+    }
 
-        sessionCoordinator.markVerified(viaDeepLink = method == VerificationMethod.VERIFIED_DEEPLINK_HANDSHAKE)
+    private fun verifyDailySession(
+        method: VerificationMethod,
+        forceRetry: Boolean = false
+    ) {
+        val state = _uiState.value
+        val app = state.selectedApp ?: return
+        val tokenKey = state.sessionToken.ifBlank { "${app.id}_${BuildGateClock.todayUtcDate()}" }
+        if (!forceRetry && tokenKey in verifiedOrInFlightTokens) return
+        verifiedOrInFlightTokens.add(tokenKey)
 
         viewModelScope.launch {
-            val outcome = enrollmentRepository.recordDailyVerification(
-                enrollmentId = enrollment.id,
-                sessionToken = state.sessionToken,
-                activeDurationSeconds = 60,
-                method = method,
-                targetDays = app.targetDays,
-                installedVersionCode = state.packageInfo.versionCode
-            )
+            val result = runCatching {
+                val session = authRepository.getAuthSession().first()
+                val effectiveTesterId = session.user?.id?.takeIf { it.isNotBlank() }
+                    ?: state.enrollment?.testerId?.takeIf { it.isNotBlank() }
+                    ?: activeTesterId
+                val ensuredEnrollment = state.enrollment
+                    ?: enrollmentRepository.getEnrollment(app.id, effectiveTesterId)
+                    ?: enrollmentRepository.enrollInApp(app.id, effectiveTesterId)
 
-            _uiState.update {
-                it.copy(
-                    isSessionRunning = false,
-                    isSessionPaused = false,
-                    secondsRemaining = 0,
-                    isVerifiedToday = true
+                val outcome = enrollmentRepository.recordDailyVerification(
+                    enrollmentId = ensuredEnrollment.id,
+                    sessionToken = state.sessionToken.ifBlank { tokenKey },
+                    activeDurationSeconds = 60,
+                    method = method,
+                    targetDays = app.targetDays,
+                    installedVersionCode = state.packageInfo.versionCode
                 )
+                Triple(ensuredEnrollment, effectiveTesterId, outcome)
             }
 
-            if (!outcome.alreadyVerifiedToday && outcome.karmaEarned > 0) {
-                authRepository.awardKarma(
-                    userId = enrollment.testerId,
-                    delta = StreakAndKarmaCalculator.BASE_DAILY_KARMA,
-                    reason = KarmaReason.DAILY_VERIFICATION,
-                    appId = app.id,
-                    note = "Day ${outcome.dayNumber}/${app.targetDays} check-in for ${app.title}"
-                )
-                if (method == VerificationMethod.VERIFIED_DEEPLINK_HANDSHAKE) {
-                    authRepository.awardKarma(
-                        userId = enrollment.testerId,
-                        delta = StreakAndKarmaCalculator.DEEPLINK_HANDSHAKE_BONUS_KARMA,
-                        reason = KarmaReason.DEEPLINK_VERIFIED_BONUS,
-                        appId = app.id,
-                        note = "Verified Deep-Link Handshake proof"
+            result.fold(
+                onSuccess = { (_, effectiveTesterId, outcome) ->
+                    sessionCoordinator.markVerified(
+                        viaDeepLink = method == VerificationMethod.VERIFIED_DEEPLINK_HANDSHAKE
                     )
-                }
-                if (outcome.campaignJustCompleted) {
-                    authRepository.awardKarma(
-                        userId = enrollment.testerId,
-                        delta = StreakAndKarmaCalculator.DAY_14_COMPLETION_BONUS_KARMA,
-                        reason = KarmaReason.DAY_14_COMPLETION_BONUS,
-                        appId = app.id,
-                        note = "14-Day Closed Test Completed for ${app.title}!"
-                    )
-                }
-            }
-
-            _eventChannel.send(SessionUiEvent.SessionCompleted)
-            _eventChannel.send(
-                SessionUiEvent.ShowMessage(
-                    if (outcome.alreadyVerifiedToday) {
-                        "Already verified today (Day ${outcome.dayNumber}/${app.targetDays})"
-                    } else {
-                        "Day ${outcome.dayNumber}/${app.targetDays} Verified! +${outcome.karmaEarned} Karma Earned!"
+                    _uiState.update {
+                        it.copy(
+                            isSessionRunning = false,
+                            isSessionPaused = false,
+                            secondsRemaining = 0,
+                            isReadyToClaim = false,
+                            isVerifiedToday = true
+                        )
                     }
-                )
+
+                    if (!outcome.alreadyVerifiedToday && outcome.karmaEarned > 0) {
+                        runCatching {
+                            authRepository.awardKarma(
+                                userId = effectiveTesterId,
+                                delta = StreakAndKarmaCalculator.BASE_DAILY_KARMA,
+                                reason = KarmaReason.DAILY_VERIFICATION,
+                                appId = app.id,
+                                note = "Day ${outcome.dayNumber}/${app.targetDays} check-in for ${app.title}"
+                            )
+                            if (method == VerificationMethod.VERIFIED_DEEPLINK_HANDSHAKE) {
+                                authRepository.awardKarma(
+                                    userId = effectiveTesterId,
+                                    delta = StreakAndKarmaCalculator.DEEPLINK_HANDSHAKE_BONUS_KARMA,
+                                    reason = KarmaReason.DEEPLINK_VERIFIED_BONUS,
+                                    appId = app.id,
+                                    note = "Verified Deep-Link Handshake proof"
+                                )
+                            }
+                            if (outcome.campaignJustCompleted) {
+                                authRepository.awardKarma(
+                                    userId = effectiveTesterId,
+                                    delta = StreakAndKarmaCalculator.DAY_14_COMPLETION_BONUS_KARMA,
+                                    reason = KarmaReason.DAY_14_COMPLETION_BONUS,
+                                    appId = app.id,
+                                    note = "${app.targetDays}-Day Closed Test Completed for ${app.title}!"
+                                )
+                            }
+                        }
+                    }
+
+                    _eventChannel.send(SessionUiEvent.SessionCompleted)
+                    _eventChannel.send(
+                        SessionUiEvent.ShowMessage(
+                            if (outcome.alreadyVerifiedToday) {
+                                "Already verified today (Day ${outcome.dayNumber}/${app.targetDays})"
+                            } else {
+                                "Day ${outcome.dayNumber}/${app.targetDays} Verified! +${outcome.karmaEarned} Karma Earned!"
+                            }
+                        )
+                    )
+                },
+                onFailure = { err ->
+                    verifiedOrInFlightTokens.remove(tokenKey)
+                    _uiState.update {
+                        it.copy(
+                            isSessionRunning = false,
+                            isSessionPaused = false,
+                            secondsRemaining = 0,
+                            isReadyToClaim = true
+                        )
+                    }
+                    _eventChannel.send(
+                        SessionUiEvent.ShowMessage(
+                            "⚠️ Couldn't log session yet (${err.message ?: "network error"}). Tap 'Claim Verified 60s Check-In' to retry."
+                        )
+                    )
+                }
             )
         }
     }

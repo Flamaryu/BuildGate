@@ -54,10 +54,20 @@ class SubmitFeedbackViewModel(
 
     fun setAppContext(appId: String, buildVersion: String? = null, sessionId: String? = null) {
         _uiState.update {
+            val appChanged = it.appId != appId
             it.copy(
                 appId = appId,
                 buildVersion = buildVersion ?: it.buildVersion,
-                sessionId = sessionId ?: it.sessionId
+                sessionId = if (appChanged) sessionId else (sessionId ?: it.sessionId),
+                title = if (appChanged) "" else it.title,
+                description = if (appChanged) "" else it.description,
+                category = if (appChanged) FeedbackCategory.BUG else it.category,
+                attachedScreenshotBytes = if (appChanged) null else it.attachedScreenshotBytes,
+                attachedScreenshotName = if (appChanged) null else it.attachedScreenshotName,
+                attachedVideoBytes = if (appChanged) null else it.attachedVideoBytes,
+                attachedVideoName = if (appChanged) null else it.attachedVideoName,
+                attachedMediaDurationMs = if (appChanged) null else it.attachedMediaDurationMs,
+                localPreviewUri = if (appChanged) null else it.localPreviewUri
             )
         }
     }
@@ -72,6 +82,9 @@ class SubmitFeedbackViewModel(
             it.copy(
                 attachedScreenshotBytes = bytes,
                 attachedScreenshotName = fileName,
+                attachedVideoBytes = null,
+                attachedVideoName = null,
+                attachedMediaDurationMs = null,
                 localPreviewUri = previewUri
             )
         }
@@ -80,6 +93,8 @@ class SubmitFeedbackViewModel(
     fun attachVideoClip(bytes: ByteArray, durationMs: Int, fileName: String = "clip.mp4", previewUri: String? = null) {
         _uiState.update {
             it.copy(
+                attachedScreenshotBytes = null,
+                attachedScreenshotName = null,
                 attachedVideoBytes = bytes,
                 attachedVideoName = fileName,
                 attachedMediaDurationMs = durationMs,
@@ -114,39 +129,52 @@ class SubmitFeedbackViewModel(
             _uiState.update { it.copy(isSubmitting = true) }
             val specs = state.capturedSpecs ?: platformVerifier.captureDeviceMetadata()
 
-            feedbackRepository.submitFeedback(
-                appId = state.appId,
-                authorId = authorId,
-                authorUsername = authorUsername,
-                sessionId = state.sessionId,
-                buildVersion = state.buildVersion,
-                category = state.category,
-                title = state.title,
-                description = state.description,
-                deviceMetadata = specs,
-                screenshotBytes = state.attachedScreenshotBytes,
-                screenshotFileName = state.attachedScreenshotName,
-                videoClipBytes = state.attachedVideoBytes,
-                videoFileName = state.attachedVideoName,
-                mediaDurationMs = state.attachedMediaDurationMs,
-                localPreviewUri = state.localPreviewUri
-            )
-
-            _uiState.update {
-                it.copy(
-                    isSubmitting = false,
-                    title = "",
-                    description = "",
-                    attachedScreenshotBytes = null,
-                    attachedScreenshotName = null,
-                    attachedVideoBytes = null,
-                    attachedVideoName = null,
-                    attachedMediaDurationMs = null,
-                    localPreviewUri = null
+            val result = runCatching {
+                feedbackRepository.submitFeedback(
+                    appId = state.appId,
+                    authorId = authorId,
+                    authorUsername = authorUsername,
+                    sessionId = state.sessionId,
+                    buildVersion = state.buildVersion,
+                    category = state.category,
+                    title = state.title,
+                    description = state.description,
+                    deviceMetadata = specs,
+                    screenshotBytes = state.attachedScreenshotBytes,
+                    screenshotFileName = state.attachedScreenshotName,
+                    videoClipBytes = state.attachedVideoBytes,
+                    videoFileName = state.attachedVideoName,
+                    mediaDurationMs = state.attachedMediaDurationMs,
+                    localPreviewUri = state.localPreviewUri
                 )
             }
-            _eventChannel.send(SubmitFeedbackEvent.ShowMessage("Feedback logged with hardware specs & media attached!"))
-            _eventChannel.send(SubmitFeedbackEvent.SubmissionSuccess)
+
+            if (result.isSuccess) {
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        sessionId = null,
+                        title = "",
+                        description = "",
+                        category = FeedbackCategory.BUG,
+                        attachedScreenshotBytes = null,
+                        attachedScreenshotName = null,
+                        attachedVideoBytes = null,
+                        attachedVideoName = null,
+                        attachedMediaDurationMs = null,
+                        localPreviewUri = null
+                    )
+                }
+                _eventChannel.send(SubmitFeedbackEvent.ShowMessage("Feedback logged with hardware specs & media attached!"))
+                _eventChannel.send(SubmitFeedbackEvent.SubmissionSuccess)
+            } else {
+                _uiState.update { it.copy(isSubmitting = false) }
+                _eventChannel.send(
+                    SubmitFeedbackEvent.ShowMessage(
+                        result.exceptionOrNull()?.message ?: "Failed to submit feedback. Please try again."
+                    )
+                )
+            }
         }
     }
 }

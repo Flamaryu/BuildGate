@@ -855,7 +855,8 @@ private fun DeveloperOverviewTab(
             // 14-Day Retention Pulse
             RetentionTracker14Day(
                 verifiedDaysCount = bestStreak,
-                testerName = "$enrolledCount Enrolled Testers · ${app.title}"
+                testerName = "$enrolledCount Enrolled Testers · ${app.title}",
+                targetDays = app.targetDays
             )
 
             // Quick Actions Bar (stacked on mobile, horizontal row on desktop)
@@ -1553,9 +1554,15 @@ private fun HealthTabContent(
     onEditCampaign: () -> Unit
 ) {
     val enrollmentRepo: dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository = koinInject()
+    val appListingRepo: dev.buildgate.app.entities.applisting.repository.AppListingRepository = koinInject()
     val scope = rememberCoroutineScope()
     var isNudging by remember(app.id) { mutableStateOf(false) }
     var nudgeFeedback by remember(app.id) { mutableStateOf<String?>(null) }
+    var externalTestersInput by remember(app.id, app.externalTestersCount) {
+        mutableStateOf(if (app.externalTestersCount > 0) app.externalTestersCount.toString() else "")
+    }
+    var isStartingClock by remember(app.id) { mutableStateOf(false) }
+    var clockFeedback by remember(app.id) { mutableStateOf<String?>(null) }
 
     val todayUtc = dev.buildgate.app.shared.time.BuildGateClock.todayUtcDate()
     val activeEnrollments = enrollments.filter {
@@ -1586,11 +1593,12 @@ private fun HealthTabContent(
     val distinctModels = feedbackItems.map { it.deviceMetadata.model }.filter { it.isNotBlank() }.distinct()
     val distinctOs = feedbackItems.map { it.deviceMetadata.osVersion }.filter { it.isNotBlank() }.distinct()
 
+    val combinedTestersCount = (enrolledCount + app.externalTestersCount).coerceAtLeast(app.totalCombinedTesters)
     val (readinessLabel, readinessSubtitle) = when {
-        completedCount >= 12 -> "🏆 Ready for Production" to "12+ testers have completed the full 14-day closed test!"
-        enrolledCount >= 16 -> "🟢 Healthy Buffer" to "+${enrolledCount - 12} testers above Google Play's 12-tester minimum."
-        enrolledCount >= 12 -> "🟡 Tight Roster" to "Meets 12-tester minimum, but recruit ${16 - enrolledCount} more for dropout safety."
-        else -> "🔴 Below 12 Testers" to "Need ${12 - enrolledCount} more active testers to start/sustain Google Play's 14-day window."
+        completedCount >= 12 -> "🏆 Ready for Production" to "12+ testers have completed the full ${app.targetDays}-day closed test!"
+        combinedTestersCount >= 16 -> "🟢 Healthy Buffer" to "+${combinedTestersCount - 12} testers above Google Play's 12-tester minimum."
+        combinedTestersCount >= 12 -> "🟡 Tight Roster" to "Meets 12-tester minimum, but recruit ${(16 - combinedTestersCount).coerceAtLeast(1)} more for dropout safety."
+        else -> "🔴 Below 12 Testers" to "Need ${12 - combinedTestersCount} more active testers (or external testers) to start Google Play's ${app.targetDays}-day clock."
     }
 
     Column(
@@ -1642,7 +1650,7 @@ private fun HealthTabContent(
                 )
 
                 LinearProgressIndicator(
-                    progress = { (enrolledCount / 16f).coerceIn(0f, 1f) },
+                    progress = { (combinedTestersCount / app.targetTesters.coerceAtLeast(12).toFloat()).coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
@@ -1653,8 +1661,12 @@ private fun HealthTabContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     HealthStatTile(
-                        value = "$enrolledCount / 12",
-                        label = "Active Roster",
+                        value = if (app.externalTestersCount > 0) {
+                            "$enrolledCount+${app.externalTestersCount} / ${app.targetTesters}"
+                        } else {
+                            "$enrolledCount / ${app.targetTesters}"
+                        },
+                        label = if (app.externalTestersCount > 0) "BuildGate + External" else "Active Roster",
                         modifier = Modifier.weight(1f)
                     )
                     HealthStatTile(
@@ -1674,9 +1686,102 @@ private fun HealthTabContent(
                     )
                     HealthStatTile(
                         value = "$completedCount / 12",
-                        label = "14-Day Graduates",
+                        label = "${app.targetDays}-Day Graduates",
                         modifier = Modifier.weight(1f)
                     )
+                }
+
+                // Play Cohort Clock Control (Warm-Up vs. Synced Safe-to-Uninstall Window)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = if (app.isCohortClockRunning) {
+                            "🟢 Play Cohort Clock Active (${app.targetDays}d)"
+                        } else {
+                            "🔥 Warm-Up Mode • Play Clock Not Started Yet"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (app.isCohortClockRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                    if (app.isCohortClockRunning) {
+                        Text(
+                            text = buildString {
+                                append("Started ${app.cohortStartDateLabel ?: "recently"} • Synced Safe-to-Uninstall Date: ${app.safeUninstallDateLabel ?: "TBD"}")
+                                if (app.externalTestersCount > 0) {
+                                    append(" • Includes ${app.externalTestersCount} external tester(s)")
+                                }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Text(
+                            text = "Early testers earn +10⚡/day right away. The synced ${app.targetDays}-day clock auto-starts at 12 testers — or start it now if you recruited external testers outside BuildGate.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = externalTestersInput,
+                                onValueChange = { raw ->
+                                    externalTestersInput = raw.filter { it.isDigit() }.take(2)
+                                },
+                                label = { Text("External testers") },
+                                placeholder = { Text("0") },
+                                singleLine = true,
+                                modifier = Modifier.weight(0.9f),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            Button(
+                                onClick = {
+                                    if (isStartingClock) return@Button
+                                    isStartingClock = true
+                                    clockFeedback = null
+                                    val extCount = externalTestersInput.toIntOrNull()?.coerceIn(0, 50) ?: 0
+                                    scope.launch {
+                                        appListingRepo.startPlayCohortClock(app.id, extCount).fold(
+                                            onSuccess = {
+                                                isStartingClock = false
+                                                val msg = "⏱️ Play Cohort Clock started! All enrolled testers have been notified of the synced Safe-to-Uninstall date."
+                                                clockFeedback = msg
+                                                onShowMessage(msg)
+                                            },
+                                            onFailure = { err ->
+                                                isStartingClock = false
+                                                val msg = err.message?.takeIf { it.isNotBlank() }
+                                                    ?: "Couldn't start the cohort clock right now. Please try again."
+                                                clockFeedback = msg
+                                                onShowMessage(msg)
+                                            }
+                                        )
+                                    }
+                                },
+                                enabled = !isStartingClock,
+                                modifier = Modifier.weight(1.2f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(if (isStartingClock) "Starting..." else "▶ Start Clock Now")
+                            }
+                        }
+                        clockFeedback?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
 
                 Button(
@@ -1885,7 +1990,8 @@ private fun HealthTabContent(
 
         RetentionTracker14Day(
             verifiedDaysCount = bestStreak,
-            testerName = "$enrolledCount Enrolled Testers · ${app.title}"
+            testerName = "$enrolledCount Enrolled Testers · ${app.title}",
+            targetDays = app.targetDays
         )
         Button(
             onClick = onOpenProductionPacket,

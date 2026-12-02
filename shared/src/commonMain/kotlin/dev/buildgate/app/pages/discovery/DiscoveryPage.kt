@@ -59,9 +59,14 @@ fun DiscoveryPage(
     val testerId = authSession.user?.id ?: "tester_1"
     val enrollments by enrollmentRepository.getEnrollmentsForTester(testerId).collectAsState(initial = emptyList())
     val todayUtc = BuildGateClock.todayUtcDate()
-    val pendingDailyCount = enrollments.count {
-        it.lastVerifiedUtcDate != todayUtc && it.currentStreak < 14
+    val pendingDailyCount = enrollments.count { enr ->
+        val target = listings.find { it.id == enr.appId }?.targetDays ?: 14
+        enr.lastVerifiedUtcDate != todayUtc && enr.currentStreak < target
     }
+    val sortedListings = remember(listings) {
+        listings.sortedBy { if (it.isRosterFull) 1 else 0 }
+    }
+    val openCount = sortedListings.count { !it.isRosterFull }
     var showKarmaSheet by remember { mutableStateOf(false) }
 
     if (showKarmaSheet) {
@@ -194,14 +199,14 @@ fun DiscoveryPage(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${listings.size} Active Campaigns",
+                        text = "$openCount Open · ${sortedListings.size} Total",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
 
-            items(listings, key = { it.id }) { app ->
+            items(sortedListings, key = { it.id }) { app ->
                 val enrollment = enrollments.find { it.appId == app.id }
                 val isEnrolled = enrollment != null
                 val streakDays = enrollment?.currentStreak ?: 0

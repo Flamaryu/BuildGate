@@ -41,6 +41,7 @@ data class PublishAppUiState(
     val playStoreOptInUrl: String = "https://play.google.com/apps/testing/",
     val currentBuildVersion: String = "v1.0.0-rc1",
     val minVersionCode: String = "1",
+    val targetDays: Int = 16,
     val targetTesters: String = "16",
     val category: String = "Productivity",
     val enableDeepLinkHandshake: Boolean = false,
@@ -248,6 +249,7 @@ class PublishAppViewModel(
                 playStoreOptInUrl = existing.playStoreOptInUrl,
                 currentBuildVersion = existing.currentBuildVersion,
                 minVersionCode = existing.minVersionCode.toString(),
+                targetDays = existing.targetDays.coerceIn(14, 30),
                 targetTesters = existing.targetTesters.toString(),
                 category = existing.category,
                 enableDeepLinkHandshake = existing.hasDeepLinkHandshake,
@@ -281,6 +283,7 @@ class PublishAppViewModel(
     fun onPlayOptInUrlChanged(v: String) { _uiState.update { it.copy(playStoreOptInUrl = v) } }
     fun onBuildVersionChanged(v: String) { _uiState.update { it.copy(currentBuildVersion = v) } }
     fun onMinVersionCodeChanged(v: String) { _uiState.update { it.copy(minVersionCode = v.filter { ch -> ch.isDigit() }) } }
+    fun onTargetDaysChanged(days: Int) { _uiState.update { it.copy(targetDays = days.coerceIn(14, 30)) } }
     fun onTargetTestersChanged(v: String) { _uiState.update { it.copy(targetTesters = v) } }
     fun onCategoryChanged(v: String) { _uiState.update { it.copy(category = v) } }
     fun onToggleDeepLinkHandshake(enabled: Boolean) { _uiState.update { it.copy(enableDeepLinkHandshake = enabled) } }
@@ -353,6 +356,7 @@ class PublishAppViewModel(
                 deepLinkScheme = if (s.enableDeepLinkHandshake) s.resolvedDeepLinkScheme else null,
                 currentBuildVersion = s.currentBuildVersion.trim().ifBlank { "v1.0.0" },
                 minVersionCode = (s.minVersionCode.toLongOrNull() ?: 1L).coerceAtLeast(1L),
+                targetDays = s.targetDays.coerceIn(14, 30),
                 targetTesters = (s.targetTesters.toIntOrNull() ?: 16).coerceAtLeast(12),
                 ownerKarmaBalance = ownerKarma,
                 category = s.category.trim().ifBlank { "Productivity" },

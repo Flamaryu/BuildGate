@@ -29,6 +29,7 @@ interface AppListingRepository {
         fileName: String,
         mimeType: String
     ): Result<String>
+    suspend fun startPlayCohortClock(appId: String, externalTestersCount: Int = 0): Result<Unit>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -260,4 +261,19 @@ class DemoAppListingRepository : AppListingRepository {
         fileName: String,
         mimeType: String
     ): Result<String> = Result.success("demo://icon/$packageName/$fileName")
+
+    override suspend fun startPlayCohortClock(appId: String, externalTestersCount: Int): Result<Unit> = runCatching {
+        val nowIso = BuildGateClock.nowIso()
+        listingsState.update { list ->
+            list.map { item ->
+                if (item.id == appId) {
+                    item.copy(
+                        cohortStartedAtIso = item.cohortStartedAtIso ?: nowIso,
+                        cohortEndsAtIso = item.cohortEndsAtIso ?: nowIso,
+                        externalTestersCount = externalTestersCount.coerceIn(0, 50)
+                    )
+                } else item
+            }
+        }
+    }
 }

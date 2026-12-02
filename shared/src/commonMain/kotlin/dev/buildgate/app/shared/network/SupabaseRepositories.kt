@@ -446,6 +446,19 @@ class SupabaseAppListingRepository(
         bucket.publicUrl(path)
     }
 
+    override suspend fun startPlayCohortClock(appId: String, externalTestersCount: Int): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
+        client.postgrest.rpc(
+            "start_play_cohort_clock",
+            buildJsonObject {
+                put("p_app_id", numericAppId)
+                put("p_external_testers", externalTestersCount.coerceIn(0, 50))
+            }
+        )
+        refreshAll()
+    }
+
     override fun getMissionsForApp(appId: String): Flow<List<TestMission>> =
         missionsState.map { list -> list.filter { it.appId == appId } }
 
@@ -666,11 +679,15 @@ class SupabaseEnrollmentRepository(
         targetDays: Int,
         installedVersionCode: Long?
     ): VerificationOutcome {
+        runCatching { client.auth.awaitInitialization() }
+        if (client.auth.currentAccessTokenOrNull().isNullOrBlank()) {
+            runCatching { client.auth.refreshCurrentSession() }
+        }
         if (enrollmentsState.value.none { it.id == enrollmentId }) {
             refresh()
         }
         val enrollment = enrollmentsState.value.find { it.id == enrollmentId }
-            ?: error("Enrollment not found")
+            ?: error("Enrollment not found — please reopen BuildGate and retry")
         val numericAppId = enrollment.appId.toLongOrNull() ?: 1L
         val startJson = client.postgrest.rpc(
             "start_test_session",

@@ -137,12 +137,14 @@ fun SessionVerificationPage(
                         isSessionPaused = state.isSessionPaused,
                         isTargetBackgrounded = state.isTargetBackgrounded,
                         secondsRemaining = state.secondsRemaining,
+                        isReadyToClaim = state.isReadyToClaim,
                         isVerifiedToday = state.isVerifiedToday,
                         canDrawOverlays = state.canDrawOverlays,
                         hasUsageStatsPermission = state.hasUsageStatsPermission,
                         missions = state.missions,
                         onToggleMission = { viewModel.toggleMission(it) },
                         onStartSessionClick = { viewModel.startDailyTestSession() },
+                        onClaimSessionClick = { viewModel.claimCompletedSession() },
                         onOpenGoogleGroupClick = { viewModel.openGoogleGroupAndMarkJoined() },
                         onOptInClick = { viewModel.openPlayOptInAndMarkAccepted() },
                         onRefreshInstallClick = { viewModel.refreshInstallStatus() },
@@ -153,7 +155,8 @@ fun SessionVerificationPage(
 
                 RetentionTracker14Day(
                     verifiedDaysCount = state.enrollment?.currentStreak ?: 0,
-                    testerName = "Your 14-Day Streak"
+                    testerName = "Your ${selectedApp.targetDays}-Day Streak",
+                    targetDays = selectedApp.targetDays
                 )
             } else {
                 Row(modifier = Modifier.fillMaxWidth()) {

@@ -134,6 +134,7 @@ class QaOverlayService : Service() {
     private var prefilledBugTitle: String = ""
     private var prefilledBugDesc: String = ""
     private var selectedFeedbackCategory: FeedbackCategory = FeedbackCategory.BUG
+    private var lastAutoVerifiedToken: String? = null
 
     private val tickerRunnable = object : Runnable {
         override fun run() {
@@ -153,6 +154,12 @@ class QaOverlayService : Service() {
                 }
             }
             val snap = GlobalQaSession.coordinator.evaluateProgress()
+            if ((snap.phase == QaSessionPhase.READY_TO_VERIFY || snap.phase == QaSessionPhase.VERIFIED) &&
+                snap.activeApp != null &&
+                snap.pendingRequiredMissionsCount == 0
+            ) {
+                dispatchOverlayVerificationOnce(snap)
+            }
             updatePillAndNotificationText(snap)
             if (snap.phase != QaSessionPhase.IDLE) {
                 mainHandler.postDelayed(this, 1000L)
@@ -230,6 +237,7 @@ class QaOverlayService : Service() {
                 }
             }
             ACTION_PAUSE_AND_OPEN_FORM -> {
+                clearPendingAttachments()
                 GlobalQaSession.coordinator.pauseForFeedback("Paused from QA Overlay")
                 if (Settings.canDrawOverlays(this)) {
                     switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
@@ -295,6 +303,7 @@ class QaOverlayService : Service() {
 
     private fun captureOneTapScreenshot() {
         val projection = mediaProjection ?: return
+        clearPendingAttachments()
         GlobalQaSession.coordinator.pauseForFeedback("Capturing QA screenshot")
 
         // Hide overlay pill for 1 frame so screenshot shows only the tested app
@@ -352,8 +361,6 @@ class QaOverlayService : Service() {
                         pendingVideoBytes = null
                         pendingMediaDurationMs = null
                         pendingPreviewPath = file.absolutePath
-
-                        publishDraftToBus()
                     }
                 }
                 vd?.release()
@@ -363,6 +370,7 @@ class QaOverlayService : Service() {
                 if (Settings.canDrawOverlays(this)) {
                     switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
                 } else {
+                    publishDraftToBus()
                     openBuildGateTriageScreen(GlobalQaSession.coordinator.state.value.activeApp?.id ?: "app_1")
                 }
             }, 180L)
@@ -372,6 +380,7 @@ class QaOverlayService : Service() {
     private fun startScreenClip15s() {
         val projection = mediaProjection ?: return
         if (isRecordingClip) return
+        clearPendingAttachments()
 
         val outFile = File(cacheDir, "bg_clip_${System.currentTimeMillis()}.mp4")
         val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -436,18 +445,19 @@ class QaOverlayService : Service() {
         releaseVirtualDisplayOnly()
 
         val clipFile = recordingOutputFile
+        recordingOutputFile = null
         if (clipFile != null && clipFile.exists() && clipFile.length() > 0L) {
             pendingVideoBytes = clipFile.readBytes()
             pendingScreenshotBytes = null
             pendingMediaDurationMs = elapsed
             pendingPreviewPath = clipFile.absolutePath
-            publishDraftToBus()
         }
 
         GlobalQaSession.coordinator.pauseForFeedback("Attaching ${elapsed / 1000}s screen clip")
         if (Settings.canDrawOverlays(this)) {
             switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
         } else {
+            publishDraftToBus()
             openBuildGateTriageScreen(GlobalQaSession.coordinator.state.value.activeApp?.id ?: "app_1")
         }
     }
@@ -652,6 +662,7 @@ class QaOverlayService : Service() {
                     else startScreenClip15s()
                 })
                 card.addView(menuButton("📝 Log Feedback / Bug (Pause)") {
+                    clearPendingAttachments()
                     GlobalQaSession.coordinator.pauseForFeedback("Quick QA Feedback")
                     switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
                 })
@@ -807,6 +818,7 @@ class QaOverlayService : Service() {
                             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                             setOnClickListener {
                                 GlobalQaSession.coordinator.pauseForFeedback("Failed Mission: ${mission.title}")
+                                clearPendingAttachments()
                                 selectedFeedbackCategory = FeedbackCategory.BUG
                                 prefilledBugTitle = "[Mission Failed] ${mission.title}"
                                 prefilledBugDesc = "Mission: ${mission.instructions}\n\nWhat went wrong: "
@@ -1010,6 +1022,7 @@ class QaOverlayService : Service() {
         pendingVideoBytes = null
         pendingMediaDurationMs = null
         pendingPreviewPath = null
+        QaMediaCaptureBus.consumeDraft()
     }
 
     private fun menuButton(label: String, onClick: () -> Unit): Button {
@@ -1077,6 +1090,26 @@ class QaOverlayService : Service() {
         else -> Color.parseColor("#1E1B4B") to Color.parseColor("#818CF8")
     }
 
+    private fun dispatchOverlayVerificationOnce(snap: ActiveQaSessionState) {
+        val currentApp = snap.activeApp ?: return
+        val token = snap.sessionToken.ifBlank { "${currentApp.id}_auto" }
+        if (lastAutoVerifiedToken == token) return
+        lastAutoVerifiedToken = token
+        val verifier = getPlatformVerifier()
+        val pkgInfo = verifier.inspectInstalledApp(currentApp.packageName)
+        QaMediaCaptureBus.requestVerifyFromOverlay(
+            OverlayVerifyRequest(
+                appId = currentApp.id,
+                appTitle = currentApp.title,
+                enrollmentId = snap.enrollmentId,
+                testerId = snap.testerId ?: "tester_1",
+                sessionToken = token,
+                targetDays = currentApp.targetDays,
+                installedVersionCode = pkgInfo.versionCode
+            )
+        )
+    }
+
     private fun verifyCurrentAndLaunchNextApp() = launchNextQueuedAppDirectly(verifyCurrent = true)
 
     private fun launchNextQueuedAppDirectly(verifyCurrent: Boolean) {
@@ -1092,19 +1125,7 @@ class QaOverlayService : Service() {
             return
         }
         if (verifyCurrent && currentApp != null) {
-            val verifier = getPlatformVerifier()
-            val pkgInfo = verifier.inspectInstalledApp(currentApp.packageName)
-            QaMediaCaptureBus.requestVerifyFromOverlay(
-                OverlayVerifyRequest(
-                    appId = currentApp.id,
-                    appTitle = currentApp.title,
-                    enrollmentId = snap.enrollmentId,
-                    testerId = snap.testerId ?: "tester_1",
-                    sessionToken = snap.sessionToken.ifBlank { "bg_sess_${(100000..999999).random()}" },
-                    targetDays = currentApp.targetDays,
-                    installedVersionCode = pkgInfo.versionCode
-                )
-            )
+            dispatchOverlayVerificationOnce(snap)
             GlobalQaSession.coordinator.markVerified(viaDeepLink = false)
         }
 

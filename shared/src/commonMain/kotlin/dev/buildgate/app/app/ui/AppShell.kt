@@ -147,9 +147,10 @@ fun AppShell() {
             LaunchedEffect(remindersEnabled, userEnrollments, allListings) {
                 val todayUtc = BuildGateClock.todayUtcDate()
                 val pendingEnrollments = userEnrollments.filter { enr ->
+                    val target = allListings.find { it.id == enr.appId }?.targetDays ?: 14
                     enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE &&
                         enr.lastVerifiedUtcDate != todayUtc &&
-                        enr.currentStreak < 14
+                        enr.currentStreak < target
                 }
                 val titles = pendingEnrollments.mapNotNull { enr ->
                     allListings.find { it.id == enr.appId }?.title
