@@ -202,11 +202,37 @@ fun AppShell() {
                 }
             }
 
+            val isWebCompanion = !platformVerifier.supportsDeviceVerification
+            val orderedTabs = remember(isWebCompanion) {
+                if (isWebCompanion) {
+                    listOf(
+                        TopLevelTab.TRIAGE_BOARD,
+                        TopLevelTab.DISCOVERY,
+                        TopLevelTab.PUBLISH_APP,
+                        TopLevelTab.DAILY_QUEUE,
+                        TopLevelTab.ACCOUNT
+                    )
+                } else {
+                    TopLevelTab.entries
+                }
+            }
+            var hasAppliedWebDefaultHub by rememberSaveable { mutableStateOf(false) }
+
             // Apply initial Web URL hash on first load
             LaunchedEffect(Unit) {
                 val initialHash = getInitialBrowserRouteHash()
                 if (!initialHash.isNullOrBlank()) {
+                    hasAppliedWebDefaultHub = true
                     DeepLinkRouter.dispatchUri(initialHash)
+                }
+            }
+
+            // On Web Dev Hub (/hub), default signed-in developers straight into Dev Hub
+            LaunchedEffect(isWebCompanion, authSession.isLoggedIn, allListings.size) {
+                if (isWebCompanion && authSession.isLoggedIn && !hasAppliedWebDefaultHub) {
+                    hasAppliedWebDefaultHub = true
+                    val defaultAppId = allListings.firstOrNull { it.ownerId == currentUserId }?.id ?: ""
+                    navigateTo(BuildGateRoute.TriageBoard(defaultAppId))
                 }
             }
 
@@ -399,6 +425,8 @@ fun AppShell() {
                     Row(modifier = Modifier.fillMaxSize()) {
                         DesktopBrandSidebar(
                             activeTab = activeTab,
+                            tabs = orderedTabs,
+                            isWebCompanion = isWebCompanion,
                             isCollapsed = isSidebarCollapsed,
                             onToggleCollapse = { isSidebarCollapsed = !isSidebarCollapsed },
                             isSignedIn = authSession.isLoggedIn,
@@ -431,12 +459,17 @@ fun AppShell() {
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             ) {
-                                TopLevelTab.entries.forEach { tab ->
+                                orderedTabs.forEach { tab ->
+                                    val tabLabel = when {
+                                        isWebCompanion && tab == TopLevelTab.TRIAGE_BOARD -> "Dev Hub"
+                                        isWebCompanion && tab == TopLevelTab.DAILY_QUEUE -> "Phone Queue"
+                                        else -> tab.title
+                                    }
                                     NavigationBarItem(
                                         selected = activeTab == tab,
                                         onClick = { onTabSelected(tab) },
                                         icon = { Text(tab.icon) },
-                                        label = { Text(tab.title) }
+                                        label = { Text(tabLabel) }
                                     )
                                 }
                             }
@@ -528,6 +561,8 @@ fun AppShell() {
 @Composable
 private fun DesktopBrandSidebar(
     activeTab: TopLevelTab,
+    tabs: List<TopLevelTab> = TopLevelTab.entries,
+    isWebCompanion: Boolean = false,
     isCollapsed: Boolean,
     onToggleCollapse: () -> Unit,
     isSignedIn: Boolean,
@@ -607,7 +642,7 @@ private fun DesktopBrandSidebar(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Closed-Testing Hub",
+                                    text = if (isWebCompanion) "Web Dev Hub" else "Closed-Testing Hub",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -641,9 +676,13 @@ private fun DesktopBrandSidebar(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 Spacer(modifier = Modifier.height(4.dp))
 
-                TopLevelTab.entries.forEach { tab ->
+                tabs.forEach { tab ->
                     val selected = activeTab == tab
-                    val label = if (tab == TopLevelTab.TRIAGE_BOARD) "Developer Hub" else tab.title
+                    val label = when {
+                        tab == TopLevelTab.TRIAGE_BOARD -> "Developer Hub"
+                        isWebCompanion && tab == TopLevelTab.DAILY_QUEUE -> "Phone Queue"
+                        else -> tab.title
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

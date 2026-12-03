@@ -288,12 +288,431 @@ function handlePrivacyPolicyPage(): Response {
   });
 }
 
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+interface PublicAppListingRow {
+  id: number;
+  title: string;
+  package_name: string;
+  category?: string | null;
+  short_summary?: string | null;
+  icon_url?: string | null;
+  google_group_url?: string | null;
+  play_store_opt_in_url?: string | null;
+  current_build_version?: string | null;
+  target_testers?: number | null;
+  target_days?: number | null;
+  active_testers_count?: number | null;
+  external_testers_count?: number | null;
+  cohort_started_at?: string | null;
+  cohort_ends_at?: string | null;
+}
+
+async function fetchPublicStats(env: Env): Promise<{ activeApps: number; activeTesters: number; openSlots: number }> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+    return { activeApps: 0, activeTesters: 0, openSlots: 0 };
+  }
+  try {
+    const res = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?select=active_testers_count,target_testers`,
+      {
+        headers: {
+          apikey: env.SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        cf: { cacheTtl: 60, cacheEverything: true } as RequestInitCfProperties,
+      }
+    );
+    if (!res.ok) return { activeApps: 0, activeTesters: 0, openSlots: 0 };
+    const rows = (await res.json()) as Array<{ active_testers_count?: number; target_testers?: number }>;
+    const activeApps = rows.length;
+    let activeTesters = 0;
+    let openSlots = 0;
+    for (const r of rows) {
+      const active = Number(r.active_testers_count ?? 0);
+      const target = Number(r.target_testers ?? 16);
+      activeTesters += active;
+      openSlots += Math.max(0, target - active);
+    }
+    return { activeApps, activeTesters, openSlots };
+  } catch {
+    return { activeApps: 0, activeTesters: 0, openSlots: 0 };
+  }
+}
+
+async function fetchPublicAppByPackage(env: Env, packageName: string): Promise<PublicAppListingRow | null> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
+  try {
+    const encodedPkg = encodeURIComponent(packageName);
+    const res = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?package_name=eq.${encodedPkg}&select=id,title,package_name,category,short_summary,icon_url,google_group_url,play_store_opt_in_url,current_build_version,target_testers,target_days,active_testers_count,external_testers_count,cohort_started_at,cohort_ends_at&limit=1`,
+      {
+        headers: {
+          apikey: env.SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        cf: { cacheTtl: 60, cacheEverything: true } as RequestInitCfProperties,
+      }
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as PublicAppListingRow[];
+    return rows.length > 0 ? rows[0] : null;
+  } catch {
+    return null;
+  }
+}
+
+async function handleLandingPage(env: Env, url: URL): Promise<Response> {
+  // Preserve OAuth PKCE callbacks (?code=...) seamlessly by forwarding to /hub
+  if (url.searchParams.has("code") || url.searchParams.has("error") || url.searchParams.has("error_description")) {
+    return Response.redirect(`${url.origin}/hub${url.search}`, 302);
+  }
+
+  const stats = await fetchPublicStats(env);
+  const publicOrigin = (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, "");
+  const statsBanner =
+    stats.activeApps > 0
+      ? `<div class="stats">
+          <div class="stat"><div class="num">${stats.activeApps}</div><div class="lbl">Active Closed Tests</div></div>
+          <div class="stat"><div class="num">${stats.activeTesters}</div><div class="lbl">Active Tester Slots</div></div>
+          <div class="stat"><div class="num">${stats.openSlots}</div><div class="lbl">Open Slots Recruiting</div></div>
+          <div class="stat"><div class="num">0</div><div class="lbl">Play Console Access Needed</div></div>
+        </div>`
+      : `<div class="stats">
+          <div class="stat"><div class="num">100%</div><div class="lbl">Free Karma-Powered</div></div>
+          <div class="stat"><div class="num">14–30d</div><div class="lbl">Synced Play Cohort Clock</div></div>
+          <div class="stat"><div class="num">60s</div><div class="lbl">Real On-Device Verification</div></div>
+          <div class="stat"><div class="num">0</div><div class="lbl">Play Console Access Needed</div></div>
+        </div>`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuildGate Hub — Android Closed Testing &amp; Developer QA Companion</title>
+  <meta name="description" content="Get 12+ real Android closed testers for 14+ days — free, zero Play Console access, verified daily check-ins, floating QA bug overlay, and desktop Dev Hub." />
+  <meta property="og:title" content="BuildGate Hub — Android Closed Testing & Developer QA Companion" />
+  <meta property="og:description" content="Get 12+ real Android closed testers for 14+ days — free, zero Play Console access, verified daily check-ins, and a full desktop Dev Hub." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="${publicOrigin}/" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>
+    // Preserve implicit OAuth tokens (#access_token=...) and legacy #/ deep links by forwarding to /hub
+    if (window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash.startsWith('#/'))) {
+      window.location.replace('/hub' + window.location.search + window.location.hash);
+    }
+  </script>
+  <style>
+    :root { --bg:#0b1120; --surface:#111a2e; --card:#17223a; --text:#f8fafc; --muted:#94a3b8; --accent:#818cf8; --accent-strong:#6366f1; --mint:#34d399; --border:rgba(148,163,184,0.18); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif; background:radial-gradient(circle at top center, #1e1b4b 0%, var(--bg) 48%); color:var(--text); line-height:1.6; }
+    .wrap { max-width:1040px; margin:0 auto; padding:28px 20px 72px; }
+    nav { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:48px; }
+    .brand { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--text); font-weight:800; font-size:20px; letter-spacing:-0.02em; }
+    .brand img { width:36px; height:36px; }
+    .nav-links { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .nav-links a { color:#cbd5e1; text-decoration:none; font-size:14px; font-weight:600; }
+    .nav-links a:hover { color:#fff; }
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; border-radius:12px; font-weight:700; font-size:15px; text-decoration:none; transition:transform .12s ease, opacity .12s ease; cursor:pointer; }
+    .btn:hover { transform:translateY(-1px); }
+    .btn-primary { background:linear-gradient(135deg, #6366f1, #4f46e5); color:#fff; box-shadow:0 10px 26px rgba(99,102,241,0.35); }
+    .btn-mint { background:rgba(52,211,153,0.15); color:var(--mint); border:1px solid rgba(52,211,153,0.4); }
+    .btn-ghost { background:rgba(148,163,184,0.1); color:#e2e8f0; border:1px solid var(--border); }
+    .hero { text-align:center; max-width:780px; margin:0 auto 44px; }
+    .pill { display:inline-block; padding:6px 12px; border-radius:999px; background:rgba(129,140,248,0.14); border:1px solid rgba(129,140,248,0.35); color:#c7d2fe; font-size:12.5px; font-weight:700; margin-bottom:18px; }
+    h1 { font-size:clamp(32px, 5vw, 52px); line-height:1.1; letter-spacing:-0.03em; margin:0 0 18px; }
+    .hero p { font-size:18px; color:var(--muted); margin:0 0 28px; }
+    .cta-row { display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin:40px 0; }
+    .stat { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; text-align:center; }
+    .stat .num { font-size:28px; font-weight:800; color:var(--mint); letter-spacing:-0.02em; }
+    .stat .lbl { font-size:13px; color:var(--muted); margin-top:4px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:16px; margin:28px 0 44px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:22px; }
+    .card h3 { margin:0 0 8px; font-size:17px; }
+    .card p { margin:0; color:#cbd5e1; font-size:14.5px; }
+    .split { display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:18px; margin-bottom:44px; }
+    .split ul { margin:10px 0 0; padding-left:18px; color:#cbd5e1; font-size:14.5px; }
+    .split li { margin-bottom:6px; }
+    .badge-tag { display:inline-block; font-size:12px; font-weight:700; padding:4px 10px; border-radius:8px; margin-bottom:10px; }
+    .tag-web { background:rgba(129,140,248,0.18); color:#c7d2fe; }
+    .tag-android { background:rgba(52,211,153,0.16); color:var(--mint); }
+    footer { text-align:center; color:var(--muted); font-size:13px; padding-top:26px; border-top:1px solid var(--border); }
+    footer a { color:var(--accent); text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="BuildGate Logo" />
+        <span>BuildGate Hub</span>
+      </a>
+      <div class="nav-links">
+        <a href="/hub">Web Dev Hub</a>
+        <a href="https://groups.google.com/g/mkd-interactive" target="_blank" rel="noopener">Google Group</a>
+        <a href="https://play.google.com/apps/testing/com.buildgatehub.app" target="_blank" rel="noopener">Play Opt-In</a>
+        <a href="/privacy">Privacy</a>
+        <a class="btn btn-primary" style="padding:8px 14px;font-size:13.5px;" href="/hub">Open Dev Hub →</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <div class="pill">🚀 Built for Indie Android Developers • 100% Free • Zero Play Console Access</div>
+      <h1>Pass Google Play’s 14-Day Closed Test Without Chasing DMs</h1>
+      <p>Recruit 12+ real Android testers through a fair Karma economy, verify real 60-second daily sessions on-device, capture 1-tap screenshots &amp; 15s bug clips, and manage everything from your Desktop Dev Hub.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/hub">💻 Open Web Dev Hub</a>
+        <a class="btn btn-mint" href="https://play.google.com/apps/testing/com.buildgatehub.app" target="_blank" rel="noopener">📲 Join Android Beta</a>
+        <a class="btn btn-ghost" href="https://groups.google.com/g/mkd-interactive" target="_blank" rel="noopener">👥 Join Google Group First</a>
+      </div>
+    </section>
+
+    ${statsBanner}
+
+    <section class="split">
+      <div class="card">
+        <span class="badge-tag tag-web">💻 Desktop Web Companion (/hub)</span>
+        <h3>Built for Your Developer Desk</h3>
+        <ul>
+          <li><strong>Triage Kanban + Inline Media Lightbox:</strong> Watch 15s MP4 bug clips and zoom screenshots right inside the browser.</li>
+          <li><strong>1-Click GitHub Issue Markdown:</strong> Copy bug repro steps, device/OS specs, and media links straight into GitHub or Linear.</li>
+          <li><strong>Play Console Production Packet:</strong> Auto-draft all 6 Play Console answers (&le;300 chars) and download <code>.md</code> / <code>.csv</code> reports.</li>
+          <li><strong>Synced Play Cohort Clock:</strong> Set 14d–30d targets, count external testers, and share rich campaign links on Reddit &amp; Discord.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge-tag tag-android">📱 Android App (com.buildgatehub.app)</span>
+        <h3>Built for Real On-Device Testing</h3>
+        <ul>
+          <li><strong>Guided 3-Step Opt-In:</strong> Google Group → Play Web Opt-In → automatic <code>PackageManager</code> install verification.</li>
+          <li><strong>Floating QA Overlay Pill:</strong> Pause-safe 60s check-in timer, 1-tap screenshots, 15s screen clips, and in-overlay QA missions.</li>
+          <li><strong>Daily Queue Playlist:</strong> Step smoothly from one enrolled app to the next with 1-day streak grace and instant Karma rewards.</li>
+          <li><strong>Zero SDK &amp; Zero Play Console Access:</strong> Just paste your public Group &amp; Play Opt-In links—no credentials ever shared.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <h3>1. Publish in 60 Seconds</h3>
+        <p>Paste your Google Group URL, Play Web Opt-In link, and package name. Pick a 14d, 16d (recommended), 21d, or 30d target.</p>
+      </div>
+      <div class="card">
+        <h3>2. Earn Karma by Testing</h3>
+        <p>Test fellow indie devs’ apps for 60s/day (+10⚡) and file real bugs (+25⚡) to boost your own app to the top of Discover.</p>
+      </div>
+      <div class="card">
+        <h3>3. Graduate to Production</h3>
+        <p>Track all 12+ testers on the synced Safe-to-Uninstall date, nudge pending testers, and export your Play Console answers in 1 click.</p>
+      </div>
+    </section>
+
+    <footer>
+      © 2026 BuildGate Hub (MKD Interactive) &nbsp;•&nbsp; <a href="/hub">Web Dev Hub</a> &nbsp;•&nbsp; <a href="/privacy">Privacy Policy</a> &nbsp;•&nbsp; <a href="https://play.google.com/store/apps/details?id=com.buildgatehub.app" target="_blank" rel="noopener">Google Play</a>
+    </footer>
+  </div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=60",
+    },
+  });
+}
+
+async function handleCampaignSharePage(env: Env, url: URL, rawPackageName: string): Promise<Response> {
+  const packageName = decodeURIComponent(rawPackageName).trim();
+  const publicOrigin = (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, "");
+  const shareUrl = `${publicOrigin}/app/${encodeURIComponent(packageName)}`;
+  const hubUrl = `${publicOrigin}/hub#/app/${encodeURIComponent(packageName)}`;
+  const deepLinkUrl = `buildgate://app/${encodeURIComponent(packageName)}`;
+
+  const app = await fetchPublicAppByPackage(env, packageName);
+  if (!app) {
+    const fallbackHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuildGate Closed Test — ${escapeHtml(packageName)}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:#0b1120; color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; }
+    .card { max-width:520px; width:100%; background:#17223a; border:1px solid rgba(148,163,184,0.2); border-radius:20px; padding:28px; text-align:center; }
+    a.btn { display:inline-block; margin-top:16px; padding:12px 20px; border-radius:12px; background:#6366f1; color:#fff; text-decoration:none; font-weight:700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Open in BuildGate Hub</h2>
+    <p style="color:#94a3b8;">We couldn’t find an active public listing for <code>${escapeHtml(packageName)}</code>, or it may have already graduated.</p>
+    <a class="btn" href="${hubUrl}">Open BuildGate Web Dev Hub →</a>
+  </div>
+</body>
+</html>`;
+    return new Response(fallbackHtml, {
+      status: 200,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=30" },
+    });
+  }
+
+  const title = app.title || packageName;
+  const activeCount = Number(app.active_testers_count ?? 0);
+  const externalCount = Number(app.external_testers_count ?? 0);
+  const targetTesters = Number(app.target_testers ?? 16);
+  const targetDays = Number(app.target_days ?? 16);
+  const isFull = activeCount >= targetTesters;
+  const slotsOpen = Math.max(0, targetTesters - activeCount);
+  const combinedCount = activeCount + externalCount;
+  const cohortActive = Boolean(app.cohort_started_at && app.cohort_ends_at);
+  const safeUninstallDate = app.cohort_ends_at ? app.cohort_ends_at.slice(0, 10) : null;
+  const statusLine = cohortActive
+    ? `🛡️ Play Clock Active • Safe Uninstall: ${safeUninstallDate}`
+    : `🔥 Warm-Up (${combinedCount}/12 Recruiting) • Earn +10⚡/day right away`;
+  const ogDesc = app.short_summary?.trim()
+    ? `${app.short_summary.trim()} — ${isFull ? "Roster Full" : `${slotsOpen} of ${targetTesters} tester slots open`} (${targetDays}-day Android closed test on BuildGate Hub).`
+    : `Join the ${targetDays}-day Android closed test for ${title} on BuildGate Hub (${isFull ? "Roster Full" : `${slotsOpen}/${targetTesters} slots open`}).`;
+  const ogImage = app.icon_url?.trim() || `${publicOrigin}/favicon.svg`;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(title)} — Android Closed Test on BuildGate Hub</title>
+  <meta name="description" content="${escapeHtml(ogDesc)}" />
+  <meta property="og:title" content="${escapeHtml(title)} — Android Closed Test (${targetDays}d)" />
+  <meta property="og:description" content="${escapeHtml(ogDesc)}" />
+  <meta property="og:image" content="${escapeHtml(ogImage)}" />
+  <meta property="og:url" content="${escapeHtml(shareUrl)}" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="${escapeHtml(title)} — Android Closed Test (${targetDays}d)" />
+  <meta name="twitter:description" content="${escapeHtml(ogDesc)}" />
+  <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root { --bg:#0b1120; --card:#17223a; --text:#f8fafc; --muted:#94a3b8; --accent:#6366f1; --mint:#34d399; --border:rgba(148,163,184,0.2); }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:radial-gradient(circle at top center, #1e1b4b 0%, var(--bg) 52%); color:var(--text); min-height:100vh; padding:28px 16px 56px; }
+    .wrap { max-width:640px; margin:0 auto; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; }
+    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; font-size:17px; }
+    .brand img { width:30px; height:30px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:22px; padding:24px; box-shadow:0 20px 50px rgba(0,0,0,0.35); }
+    .head { display:flex; align-items:center; gap:16px; margin-bottom:16px; }
+    .icon { width:64px; height:64px; border-radius:16px; object-fit:cover; background:#1e293b; border:1px solid var(--border); flex-shrink:0; }
+    .icon-fallback { width:64px; height:64px; border-radius:16px; background:linear-gradient(135deg,#6366f1,#4f46e5); display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800; color:#fff; flex-shrink:0; }
+    h1 { margin:0 0 4px; font-size:24px; line-height:1.2; }
+    .meta { font-size:13px; color:var(--muted); }
+    .badges { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 18px; }
+    .badge { padding:6px 11px; border-radius:10px; font-size:12.5px; font-weight:700; background:rgba(129,140,248,0.16); color:#c7d2fe; }
+    .badge.open { background:rgba(52,211,153,0.16); color:var(--mint); }
+    .badge.full { background:rgba(248,113,113,0.16); color:#fca5a5; }
+    .summary { color:#cbd5e1; font-size:15px; margin:0 0 18px; }
+    .status-box { background:rgba(15,23,42,0.65); border:1px solid var(--border); border-radius:14px; padding:12px 14px; font-size:13.5px; color:#e2e8f0; margin-bottom:20px; }
+    .actions { display:flex; flex-direction:column; gap:10px; }
+    .btn { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:13px 16px; border-radius:12px; font-weight:700; font-size:15px; text-decoration:none; border:none; cursor:pointer; }
+    .btn-primary { background:linear-gradient(135deg,#6366f1,#4f46e5); color:#fff; }
+    .btn-mint { background:rgba(52,211,153,0.16); color:var(--mint); border:1px solid rgba(52,211,153,0.4); }
+    .btn-outline { background:rgba(148,163,184,0.1); color:#e2e8f0; border:1px solid var(--border); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media (max-width:480px) { .row { grid-template-columns:1fr; } }
+    .foot { text-align:center; margin-top:18px; font-size:12.5px; color:var(--muted); }
+    .foot a { color:#818cf8; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="BuildGate" /><span>BuildGate Hub</span></a>
+      <a href="/hub" style="color:#818cf8;text-decoration:none;font-size:13.5px;font-weight:700;">Open Web Dev Hub →</a>
+    </div>
+
+    <div class="card">
+      <div class="head">
+        ${
+          app.icon_url
+            ? `<img class="icon" src="${escapeHtml(app.icon_url)}" alt="${escapeHtml(title)}" />`
+            : `<div class="icon-fallback">${escapeHtml(title.slice(0, 1).toUpperCase())}</div>`
+        }
+        <div>
+          <h1>${escapeHtml(title)}</h1>
+          <div class="meta">${escapeHtml(app.category || "Android App")} • <code>${escapeHtml(packageName)}</code> • ${escapeHtml(app.current_build_version || "Beta")}</div>
+        </div>
+      </div>
+
+      <div class="badges">
+        <span class="badge ${isFull ? "full" : "open"}">${isFull ? `✅ Roster Full (${activeCount}/${targetTesters})` : `🟢 ${slotsOpen} of ${targetTesters} Slots Open`}</span>
+        <span class="badge">📅 ${targetDays}-Day Target</span>
+        <span class="badge">⚡ +10 Karma/Day</span>
+      </div>
+
+      ${app.short_summary ? `<p class="summary">${escapeHtml(app.short_summary)}</p>` : ""}
+
+      <div class="status-box">${escapeHtml(statusLine)}</div>
+
+      <div class="actions">
+        <a class="btn btn-primary" href="${escapeHtml(deepLinkUrl)}">📲 Open in BuildGate Android App</a>
+        <div class="row">
+          ${app.google_group_url ? `<a class="btn btn-outline" href="${escapeHtml(app.google_group_url)}" target="_blank" rel="noopener">1. Join Google Group ↗</a>` : ""}
+          ${app.play_store_opt_in_url ? `<a class="btn btn-mint" href="${escapeHtml(app.play_store_opt_in_url)}" target="_blank" rel="noopener">2. Play Web Opt-In ↗</a>` : ""}
+        </div>
+        <a class="btn btn-outline" href="${escapeHtml(hubUrl)}">💻 Inspect &amp; Triage in Web Dev Hub</a>
+      </div>
+    </div>
+
+    <div class="foot">
+      Don’t have the BuildGate Android app yet? <a href="https://play.google.com/apps/testing/com.buildgatehub.app" target="_blank" rel="noopener">Join the BuildGate Beta on Google Play</a> · <a href="/">Learn how BuildGate works</a>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=60",
+    },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
+    }
+
+    if (url.pathname === "/" && request.method === "GET") {
+      return handleLandingPage(env, url);
+    }
+
+    if ((url.pathname === "/hub" || url.pathname === "/hub/") && request.method === "GET") {
+      // Static Assets serves index.html directly at "/" (fetching "/index.html" triggers a 307 to "/")
+      const assetUrl = new URL("/", url.origin);
+      return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+    }
+
+    if (url.pathname.startsWith("/app/") && request.method === "GET") {
+      const pkg = url.pathname.replace(/^\/app\//, "").replace(/\/+$/, "");
+      if (pkg.length > 0 && !pkg.includes("/")) {
+        return handleCampaignSharePage(env, url, pkg);
+      }
     }
 
     if ((url.pathname === "/privacy" || url.pathname === "/privacy-policy") && request.method === "GET") {

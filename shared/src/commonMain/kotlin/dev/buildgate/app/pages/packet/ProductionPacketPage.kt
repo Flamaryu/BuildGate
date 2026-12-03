@@ -249,26 +249,97 @@ fun ProductionPacketPage(
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Play Console Questionnaire (1-Tap Copy)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Button(
-                        onClick = {
-                            platformVerifier.copyToClipboard("Play Production Packet", packetMarkdown)
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Copied all 6 Play Console answers!")
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp)
+                val safePkgSlug = (app?.packageName ?: "buildgate_app").replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                val qaCsv = remember(feedback) {
+                    fun csvCell(raw: String?): String = "\"${(raw ?: "").replace("\"", "\"\"").replace("\n", " ")}\""
+                    buildString {
+                        appendLine("id,category,status,build_version,author,device_model,os_version,title,description,screenshot_url,video_url")
+                        feedback.forEach { fb ->
+                            appendLine(
+                                listOf(
+                                    csvCell(fb.id),
+                                    csvCell(fb.category.name),
+                                    csvCell(fb.status.name),
+                                    csvCell(fb.buildVersion),
+                                    csvCell(fb.authorUsername),
+                                    csvCell(fb.deviceMetadata.model),
+                                    csvCell(fb.deviceMetadata.osVersion),
+                                    csvCell(fb.title),
+                                    csvCell(fb.description),
+                                    csvCell(fb.screenshotUrl),
+                                    csvCell(fb.videoClipUrl)
+                                ).joinToString(",")
+                            )
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Copy All")
+                        Text(
+                            text = "Play Console Questionnaire (1-Tap Copy)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                platformVerifier.copyToClipboard("Play Production Packet", packetMarkdown)
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Copied all 6 Play Console answers!")
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Copy All")
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                val fileName = "${safePkgSlug}_play_production_packet.md"
+                                val downloaded = platformVerifier.downloadTextFile(fileName, "text/markdown", packetMarkdown)
+                                if (!downloaded) {
+                                    platformVerifier.copyToClipboard("Play Production Packet (.md)", packetMarkdown)
+                                }
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (downloaded) "⬇️ Downloaded $fileName"
+                                        else "Copied Markdown report to clipboard!"
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("⬇️ Download Packet (.md)")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val fileName = "${safePkgSlug}_qa_bug_log.csv"
+                                val downloaded = platformVerifier.downloadTextFile(fileName, "text/csv", qaCsv)
+                                if (!downloaded) {
+                                    platformVerifier.copyToClipboard("QA Bug Log (.csv)", qaCsv)
+                                }
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (downloaded) "⬇️ Downloaded $fileName (${feedback.size} rows)"
+                                        else "Copied QA CSV log (${feedback.size} rows) to clipboard!"
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("⬇️ Export Bug Log (.csv)")
+                        }
                     }
                 }
             }

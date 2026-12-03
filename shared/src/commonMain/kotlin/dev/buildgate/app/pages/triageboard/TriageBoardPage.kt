@@ -915,6 +915,79 @@ private fun DeveloperOverviewTab(
                 }
             }
 
+            // Share & Recruit Testers Card (Rich OpenGraph Link + Reddit/Discord Post Template)
+            val overviewPlatformVerifier: dev.buildgate.app.shared.platform.PlatformVerifier = koinInject()
+            var shareCopyNotice by remember(app.id) { mutableStateOf<String?>(null) }
+            val shareUrl = "https://buildgatehub.com/app/${app.packageName}"
+            val slotsOpen = (app.targetTesters - enrolledCount).coerceAtLeast(0)
+            val redditDiscordTemplate = buildString {
+                appendLine("Looking for Android closed testers for **${app.title}** (${app.targetDays}-day test — $slotsOpen/${app.targetTesters} slots open)!")
+                if (app.shortSummary.isNotBlank()) {
+                    appendLine()
+                    appendLine(app.shortSummary.trim())
+                }
+                appendLine()
+                appendLine("1. Google Group: ${app.googleGroupUrl}")
+                appendLine("2. Play Web Opt-In: ${app.playStoreOptInUrl}")
+                appendLine("3. Track & earn Karma on BuildGate Hub: $shareUrl")
+                appendLine()
+                append("Happy to test your app back for 14+ days — drop your links!")
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "📣 Share & Recruit Testers",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Share your rich OpenGraph link on Reddit, Discord, or X: $shareUrl",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                overviewPlatformVerifier.copyToClipboard("Campaign Share Link", shareUrl)
+                                shareCopyNotice = "✅ Copied share link: $shareUrl"
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("🔗 Copy Share Link")
+                        }
+                        Button(
+                            onClick = {
+                                overviewPlatformVerifier.copyToClipboard("Reddit / Discord Post", redditDiscordTemplate)
+                                shareCopyNotice = "✅ Copied ready-to-paste Reddit / Discord recruitment post!"
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("📝 Copy Post Template")
+                        }
+                    }
+                    shareCopyNotice?.let { notice ->
+                        Text(
+                            text = notice,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
             // Karma Boosts Store (Spend Karma for High-Impact App Boosts)
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -2300,6 +2373,9 @@ private fun SelectedFeedbackDetailContent(
     onStatusChange: (FeedbackStatus) -> Unit,
     onClose: () -> Unit
 ) {
+    val detailPlatformVerifier: dev.buildgate.app.shared.platform.PlatformVerifier = koinInject()
+    var copiedGithubNotice by remember(item.id) { mutableStateOf(false) }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2322,18 +2398,62 @@ private fun SelectedFeedbackDetailContent(
 
     Text(text = item.description, style = MaterialTheme.typography.bodyMedium)
 
-    if (item.screenshotUrl != null || item.videoClipUrl != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item.screenshotUrl?.let { url ->
-                OutlinedButton(onClick = { onOpenMediaUrl(url) }, shape = RoundedCornerShape(10.dp)) {
-                    Text("📸 Open Screenshot")
-                }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item.screenshotUrl?.let { url ->
+            OutlinedButton(
+                onClick = {
+                    if (!detailPlatformVerifier.showInlineMediaLightbox(url, isVideo = false, title = item.title)) {
+                        onOpenMediaUrl(url)
+                    }
+                },
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("📸 Preview Screenshot")
             }
-            item.videoClipUrl?.let { url ->
-                OutlinedButton(onClick = { onOpenMediaUrl(url) }, shape = RoundedCornerShape(10.dp)) {
-                    Text("🎥 Play Screen Clip")
-                }
+        }
+        item.videoClipUrl?.let { url ->
+            OutlinedButton(
+                onClick = {
+                    if (!detailPlatformVerifier.showInlineMediaLightbox(url, isVideo = true, title = item.title)) {
+                        onOpenMediaUrl(url)
+                    }
+                },
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("🎥 Play 15s Clip")
             }
+        }
+        OutlinedButton(
+            onClick = {
+                val md = buildString {
+                    appendLine("### [${item.category.name}] ${item.title}")
+                    appendLine()
+                    appendLine(item.description)
+                    appendLine()
+                    appendLine("| Field | Value |")
+                    appendLine("| :--- | :--- |")
+                    appendLine("| **Build Version** | `${item.buildVersion}` |")
+                    appendLine("| **Status** | `${item.status.name}` |")
+                    appendLine("| **Reporter** | ${item.authorUsername} |")
+                    appendLine("| **Device** | ${item.deviceMetadata.model} |")
+                    appendLine("| **Android / OS** | ${item.deviceMetadata.osVersion} |")
+                    appendLine("| **Screen** | ${item.deviceMetadata.screenResolution} (${item.deviceMetadata.aspectRatio}) |")
+                    item.screenshotUrl?.let { appendLine("| **Screenshot** | [View Screenshot]($it) |") }
+                    item.videoClipUrl?.let { appendLine("| **15s Screen Clip** | [Watch Clip]($it) |") }
+                    appendLine()
+                    append("_Captured via BuildGate Hub QA Pipeline_")
+                }
+                detailPlatformVerifier.copyToClipboard("GitHub Issue Markdown", md)
+                copiedGithubNotice = true
+            },
+            shape = RoundedCornerShape(10.dp)
+        ) {
+            Text(if (copiedGithubNotice) "✅ Copied Issue MD" else "📋 Copy as GitHub Issue")
         }
     }
 

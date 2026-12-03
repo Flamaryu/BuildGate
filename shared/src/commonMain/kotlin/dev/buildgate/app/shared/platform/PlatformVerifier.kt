@@ -22,6 +22,16 @@ interface PlatformVerifier {
     fun openExternalUrl(url: String)
     fun copyToClipboard(label: String, text: String)
 
+    /**
+     * Triggers a browser file download on Web; returns false on platforms that should fall back to clipboard copy.
+     */
+    fun downloadTextFile(filename: String, mimeType: String, content: String): Boolean = false
+
+    /**
+     * Opens an inline media lightbox (HTML5 <video> / zoomable <img>) on Web; returns false on Android to fall back to external viewer.
+     */
+    fun showInlineMediaLightbox(url: String, isVideo: Boolean, title: String = "QA Evidence"): Boolean = false
+
     fun canDrawOverlays(): Boolean = false
     fun requestOverlayPermission() {}
 

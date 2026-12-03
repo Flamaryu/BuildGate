@@ -44,6 +44,7 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-022` | Atomic Bug Upvote Toggle (`▲`) & Verified App Links | QA / Infra | 0 | 1 | Persistent `toggle_feedback_upvote` RPC + live Play App Signing `/.well-known/assetlinks.json` |
 | `BG-023` | Release R8 Shrinking (`mapping.txt`) & Native Debug Symbols | Android Release | 0 | 1 | Enabled R8 minification/resource shrinking + `SYMBOL_TABLE` debug symbols (4 MB release APK) |
 | `BG-025` | Configurable Test Duration (`14d–30d`), Play Cohort Clock & Roster Slot Cap | Developer / Tester | 0 | 1 | Owner-configurable `14d/16d/21d/30d` targets, Warm-Up + Synced Safe-to-Uninstall date (auto-starts at 12 testers or manual owner start with external tester count), 7-day anti-trap free exit, and hard `target_testers` roster cap (`16/16 Full`) |
+| `BG-027` | Web Companion & Developer Hub v2 (`/`, `/app/<pkg>`, `/hub`) | Web / Developer | 0 | 1 | Instant HTML landing page with live stats, dynamic OpenGraph shareable campaign pages, Developer-first `/hub` nav, inline HTML5 video/screenshot lightbox, 1-click Copy as GitHub Issue, downloadable `.md`/`.csv` Play Packets, Share/Reddit post templates, and Phone Queue Launchpad |
 
 ---
 

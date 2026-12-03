@@ -134,7 +134,11 @@ fun DailyQueuePage(
                 title = {
                     Column {
                         Text(
-                            text = "Daily Testing Queue Playlist",
+                            text = if (!sessionState.supportsDeviceVerification) {
+                                "📱 Phone Queue Launchpad"
+                            } else {
+                                "Daily Testing Queue Playlist"
+                            },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -188,79 +192,127 @@ fun DailyQueuePage(
                     }
                 }
             } else {
-                // Queue Playlist Strip
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                // Queue Playlist Strip (Android) or Phone Queue Launchpad (Web)
+                if (sessionState.supportsDeviceVerification) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                            )
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = "Queue Step ${safeIndex + 1} of ${enrolledApps.size}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            currentQueueApp?.let {
-                                                verifySessionViewModel.pauseSessionForFeedback("Paused from Queue to log bug")
-                                                onOpenTriageForApp(it.id)
-                                            }
-                                        },
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("⏸️ Log Bug")
-                                    }
-                                    Button(
-                                        onClick = {
-                                            val skipped = coordinator.skipCurrentQueuedApp()
-                                            if (enrolledApps.size > 1) {
-                                                val nextIdx = if (skipped != null) {
-                                                    enrolledApps.indexOfFirst { it.id == skipped.id }.takeIf { it >= 0 }
-                                                        ?: ((safeIndex + 1) % enrolledApps.size)
-                                                } else {
-                                                    (safeIndex + 1) % enrolledApps.size
-                                                }
-                                                currentIndex = nextIdx
-                                            }
-                                        },
-                                        enabled = enrolledApps.size > 1,
-                                        shape = RoundedCornerShape(10.dp)
-                                    ) {
-                                        Text("⏭️ Skip")
-                                    }
-                                }
-                            }
-                            if (currentQueueApp != null) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = currentQueueApp.title,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        text = "Queue Step ${safeIndex + 1} of ${enrolledApps.size}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
                                     )
-                                    TextButton(
-                                        onClick = { pendingUnenrollApp = currentQueueApp },
-                                        colors = ButtonDefaults.textButtonColors(
-                                            contentColor = MaterialTheme.colorScheme.error
-                                        )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                currentQueueApp?.let {
+                                                    verifySessionViewModel.pauseSessionForFeedback("Paused from Queue to log bug")
+                                                    onOpenTriageForApp(it.id)
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Text("⏸️ Log Bug")
+                                        }
+                                        Button(
+                                            onClick = {
+                                                val skipped = coordinator.skipCurrentQueuedApp()
+                                                if (enrolledApps.size > 1) {
+                                                    val nextIdx = if (skipped != null) {
+                                                        enrolledApps.indexOfFirst { it.id == skipped.id }.takeIf { it >= 0 }
+                                                            ?: ((safeIndex + 1) % enrolledApps.size)
+                                                    } else {
+                                                        (safeIndex + 1) % enrolledApps.size
+                                                    }
+                                                    currentIndex = nextIdx
+                                                }
+                                            },
+                                            enabled = enrolledApps.size > 1,
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Text("⏭️ Skip")
+                                        }
+                                    }
+                                }
+                                if (currentQueueApp != null) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("Leave Test")
+                                        Text(
+                                            text = currentQueueApp.title,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        TextButton(
+                                            onClick = { pendingUnenrollApp = currentQueueApp },
+                                            colors = ButtonDefaults.textButtonColors(
+                                                contentColor = MaterialTheme.colorScheme.error
+                                            )
+                                        ) {
+                                            Text("Leave Test")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "📱 Scan on Android to Run Today’s Queue ($remainingUnverifiedCount/${enrolledApps.size} Pending)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Text(
+                                    text = "60-second foreground check-ins run on your Android phone with the Floating QA Overlay. Scan the QR code below or jump straight into your Android queue.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            platformVerifier.copyToClipboard("BuildGate Queue Link", "buildgate://queue")
+                                            scope.launch { snackbarHostState.showSnackbar("Copied buildgate://queue — open on your Android phone!") }
+                                        },
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text("📋 Copy Phone Queue Link")
+                                    }
+                                    currentQueueApp?.let { activeApp ->
+                                        Button(
+                                            onClick = { onOpenTriageForApp(activeApp.id) },
+                                            shape = RoundedCornerShape(10.dp)
+                                        ) {
+                                            Text("🐞 Open QA Hub")
+                                        }
                                     }
                                 }
                             }
