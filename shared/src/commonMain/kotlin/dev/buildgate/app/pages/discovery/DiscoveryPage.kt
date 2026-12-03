@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -149,51 +150,109 @@ fun DiscoveryPage(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     )
                 ) {
-                    Row(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(16.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (pendingDailyCount > 0) {
-                                    "$pendingDailyCount Enrolled App(s) Waiting Today"
-                                } else {
-                                    "All Daily Check-Ins Complete!"
-                                },
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "Earn +10 Karma/day, +25/bug, and +100 Day-14 bonus to boost your own app.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "⚡ Ranked by Karma — How it works ⓘ",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .padding(top = 6.dp)
-                                    .clickable { showKarmaSheet = true }
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = onOpenPublishWizard,
-                                shape = RoundedCornerShape(12.dp)
+                        val isCompactHero = maxWidth < 520.dp
+                        if (isCompactHero) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text("Publish App")
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(
+                                        text = if (pendingDailyCount > 0) {
+                                            "$pendingDailyCount Enrolled App(s) Waiting Today"
+                                        } else {
+                                            "All Daily Check-Ins Complete!"
+                                        },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "Earn +10 Karma/day, +25/bug, and +100 Day-14 bonus to boost your own app.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "⚡ Ranked by Karma — How it works ⓘ",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .padding(top = 4.dp)
+                                            .clickable { showKarmaSheet = true }
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = onOpenPublishWizard,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text("Publish App", maxLines = 1, softWrap = false)
+                                    }
+                                    Button(
+                                        onClick = onOpenDailyQueue,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text("Run Queue", maxLines = 1, softWrap = false)
+                                    }
+                                }
                             }
-                            Button(
-                                onClick = onOpenDailyQueue,
-                                shape = RoundedCornerShape(12.dp)
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Run Queue")
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (pendingDailyCount > 0) {
+                                            "$pendingDailyCount Enrolled App(s) Waiting Today"
+                                        } else {
+                                            "All Daily Check-Ins Complete!"
+                                        },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "Earn +10 Karma/day, +25/bug, and +100 Day-14 bonus to boost your own app.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = "⚡ Ranked by Karma — How it works ⓘ",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .padding(top = 6.dp)
+                                            .clickable { showKarmaSheet = true }
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = onOpenPublishWizard,
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text("Publish App", maxLines = 1, softWrap = false)
+                                    }
+                                    Button(
+                                        onClick = onOpenDailyQueue,
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text("Run Queue", maxLines = 1, softWrap = false)
+                                    }
+                                }
                             }
                         }
                     }
@@ -219,7 +278,7 @@ fun DiscoveryPage(
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -230,7 +289,9 @@ fun DiscoveryPage(
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = if (showGraduatedTab) {
@@ -239,7 +300,9 @@ fun DiscoveryPage(
                                 "$openCount Open · ${closedTestListings.size} Total"
                             },
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

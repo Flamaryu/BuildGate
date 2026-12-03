@@ -462,16 +462,25 @@ fun AppShell() {
                                 contentColor = MaterialTheme.colorScheme.onSurface
                             ) {
                                 orderedTabs.forEach { tab ->
-                                    val tabLabel = when {
-                                        isWebCompanion && tab == TopLevelTab.TRIAGE_BOARD -> "Dev Hub"
-                                        isWebCompanion && tab == TopLevelTab.DAILY_QUEUE -> "Phone Queue"
-                                        else -> tab.title
+                                    val tabLabel = when (tab) {
+                                        TopLevelTab.DISCOVERY -> "Discover"
+                                        TopLevelTab.DAILY_QUEUE -> "Queue"
+                                        TopLevelTab.TRIAGE_BOARD -> if (isWebCompanion) "Dev Hub" else "QA Hub"
+                                        TopLevelTab.PUBLISH_APP -> "Publish"
+                                        TopLevelTab.ACCOUNT -> "Account"
                                     }
                                     NavigationBarItem(
                                         selected = activeTab == tab,
                                         onClick = { onTabSelected(tab) },
                                         icon = { Text(tab.icon) },
-                                        label = { Text(tabLabel) }
+                                        label = {
+                                            Text(
+                                                text = tabLabel,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                            )
+                                        }
                                     )
                                 }
                             }
