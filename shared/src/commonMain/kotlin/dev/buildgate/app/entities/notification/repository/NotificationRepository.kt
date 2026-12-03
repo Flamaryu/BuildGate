@@ -6,7 +6,10 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -19,12 +22,31 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/**
+ * Process-wide bridge allowing Android's FirebaseMessagingService to publish FCM tokens
+ * before or after Supabase Auth initializes; [SupabaseNotificationRepository] auto-registers
+ * any received token once a user is authenticated.
+ */
+object PushTokenBridge {
+    private val _token = MutableStateFlow<String?>(null)
+    val tokenFlow: Flow<String?> = _token.asStateFlow()
+    val currentToken: String? get() = _token.value
+
+    fun onTokenReceived(token: String) {
+        val cleaned = token.trim()
+        if (cleaned.length >= 20) {
+            _token.value = cleaned
+        }
+    }
+}
+
 interface NotificationRepository {
     fun getNotifications(): Flow<List<AppNotification>>
     suspend fun refresh()
     suspend fun markRead(notificationId: String)
     suspend fun markAllRead()
     suspend fun deleteNotification(notificationId: String)
+    suspend fun registerPushToken(token: String, platform: String = "android"): Result<Unit>
 }
 
 class DemoNotificationRepository : NotificationRepository {
@@ -66,6 +88,7 @@ class DemoNotificationRepository : NotificationRepository {
     override suspend fun deleteNotification(notificationId: String) {
         state.update { list -> list.filterNot { it.id == notificationId } }
     }
+    override suspend fun registerPushToken(token: String, platform: String): Result<Unit> = Result.success(Unit)
 }
 
 class SupabaseNotificationRepository(
@@ -82,6 +105,9 @@ class SupabaseNotificationRepository(
                     is SessionStatus.Authenticated -> {
                         refresh()
                         startPolling()
+                        PushTokenBridge.currentToken?.let { token ->
+                            registerPushToken(token, "android")
+                        }
                     }
                     is SessionStatus.NotAuthenticated -> {
                         pollJob?.cancel()
@@ -95,6 +121,13 @@ class SupabaseNotificationRepository(
         scope.launch {
             GlobalQaSession.resumeTick.collect {
                 refresh()
+            }
+        }
+        scope.launch {
+            PushTokenBridge.tokenFlow.collect { token ->
+                if (!token.isNullOrBlank()) {
+                    registerPushToken(token, "android")
+                }
             }
         }
     }
@@ -159,5 +192,17 @@ class SupabaseNotificationRepository(
                 filter { eq("id", numericId) }
             }
         }
+    }
+
+    override suspend fun registerPushToken(token: String, platform: String): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        if (client.auth.currentUserOrNull() == null) return@runCatching
+        client.postgrest.rpc(
+            "register_push_token",
+            buildJsonObject {
+                put("p_token", token.trim())
+                put("p_platform", platform)
+            }
+        )
     }
 }

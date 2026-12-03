@@ -93,6 +93,19 @@
             android:name="dev.buildgate.app.shared.notifications.DailyQueueReminderReceiver"
             android:exported="false" />
 
+        <!-- Firebase Cloud Messaging (FCM) Lock-Screen Push Service (auto-activates with google-services.json) -->
+        <service
+            android:name=".notifications.BuildGateFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="buildgate_push_alerts" />
+
     </application>
 
 </manifest>

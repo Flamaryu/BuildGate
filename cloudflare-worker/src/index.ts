@@ -315,13 +315,13 @@ interface PublicAppListingRow {
   cohort_ends_at?: string | null;
 }
 
-async function fetchPublicStats(env: Env): Promise<{ activeApps: number; activeTesters: number; openSlots: number }> {
+async function fetchPublicStats(env: Env): Promise<{ activeApps: number; graduatedApps: number; activeTesters: number; openSlots: number }> {
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
-    return { activeApps: 0, activeTesters: 0, openSlots: 0 };
+    return { activeApps: 0, graduatedApps: 0, activeTesters: 0, openSlots: 0 };
   }
   try {
     const res = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?select=active_testers_count,target_testers`,
+      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?select=active_testers_count,target_testers,graduated_at`,
       {
         headers: {
           apikey: env.SUPABASE_PUBLISHABLE_KEY,
@@ -330,20 +330,26 @@ async function fetchPublicStats(env: Env): Promise<{ activeApps: number; activeT
         cf: { cacheTtl: 60, cacheEverything: true } as RequestInitCfProperties,
       }
     );
-    if (!res.ok) return { activeApps: 0, activeTesters: 0, openSlots: 0 };
-    const rows = (await res.json()) as Array<{ active_testers_count?: number; target_testers?: number }>;
-    const activeApps = rows.length;
+    if (!res.ok) return { activeApps: 0, graduatedApps: 0, activeTesters: 0, openSlots: 0 };
+    const rows = (await res.json()) as Array<{ active_testers_count?: number; target_testers?: number; graduated_at?: string | null }>;
+    let activeApps = 0;
+    let graduatedApps = 0;
     let activeTesters = 0;
     let openSlots = 0;
     for (const r of rows) {
       const active = Number(r.active_testers_count ?? 0);
       const target = Number(r.target_testers ?? 16);
-      activeTesters += active;
-      openSlots += Math.max(0, target - active);
+      if (r.graduated_at) {
+        graduatedApps += 1;
+      } else {
+        activeApps += 1;
+        activeTesters += active;
+        openSlots += Math.max(0, target - active);
+      }
     }
-    return { activeApps, activeTesters, openSlots };
+    return { activeApps, graduatedApps, activeTesters, openSlots };
   } catch {
-    return { activeApps: 0, activeTesters: 0, openSlots: 0 };
+    return { activeApps: 0, graduatedApps: 0, activeTesters: 0, openSlots: 0 };
   }
 }
 
@@ -378,12 +384,12 @@ async function handleLandingPage(env: Env, url: URL): Promise<Response> {
   const stats = await fetchPublicStats(env);
   const publicOrigin = (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, "");
   const statsBanner =
-    stats.activeApps > 0
+    stats.activeApps > 0 || stats.graduatedApps > 0
       ? `<div class="stats">
           <div class="stat"><div class="num">${stats.activeApps}</div><div class="lbl">Active Closed Tests</div></div>
           <div class="stat"><div class="num">${stats.activeTesters}</div><div class="lbl">Active Tester Slots</div></div>
           <div class="stat"><div class="num">${stats.openSlots}</div><div class="lbl">Open Slots Recruiting</div></div>
-          <div class="stat"><div class="num">0</div><div class="lbl">Play Console Access Needed</div></div>
+          <div class="stat"><div class="num">${stats.graduatedApps > 0 ? stats.graduatedApps : "0"}</div><div class="lbl">${stats.graduatedApps > 0 ? "🏆 Shipped to Play" : "Play Console Access Needed"}</div></div>
         </div>`
       : `<div class="stats">
           <div class="stat"><div class="num">100%</div><div class="lbl">Free Karma-Powered</div></div>

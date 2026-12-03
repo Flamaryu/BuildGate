@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
 import dev.buildgate.app.app.navigation.DeepLinkRouter
+import dev.buildgate.app.notifications.BuildGateFirebaseMessagingService
 import dev.buildgate.app.overlay.QaOverlayService
 import dev.buildgate.app.shared.platform.initAndroidPlatformVerifier
 import dev.buildgate.app.shared.session.GlobalQaSession
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
         initAndroidPlatformVerifier(this)
         GlobalQaSession.coordinator.attachOverlayController(QaOverlayService.createBridge(this))
         requestPostNotificationsIfNeeded()
+        BuildGateFirebaseMessagingService.syncFirebasePushTokenIfConfigured()
         handleIncomingIntent(intent)
 
         setContent {

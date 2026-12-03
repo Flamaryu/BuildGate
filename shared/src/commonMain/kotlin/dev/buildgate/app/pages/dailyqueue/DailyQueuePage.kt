@@ -84,7 +84,7 @@ fun DailyQueuePage(
         enrollments
             .filter { it.status != EnrollmentStatus.COMPLETED }
             .sortedWith(compareBy({ it.enrolledAtIso }, { it.id }))
-            .mapNotNull { enr -> allListings.find { it.id == enr.appId } }
+            .mapNotNull { enr -> allListings.find { it.id == enr.appId && !it.isGraduated } }
     }
 
     val coordinatorState by coordinator.state.collectAsState()

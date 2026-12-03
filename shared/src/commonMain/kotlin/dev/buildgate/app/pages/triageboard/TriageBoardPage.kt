@@ -21,7 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -1636,6 +1638,80 @@ private fun HealthTabContent(
     }
     var isStartingClock by remember(app.id) { mutableStateOf(false) }
     var clockFeedback by remember(app.id) { mutableStateOf<String?>(null) }
+    var showGraduateDialog by remember(app.id) { mutableStateOf(false) }
+    var graduatePlayUrl by remember(app.id, app.productionPlayUrl) {
+        mutableStateOf(app.resolvedPlayStoreUrl)
+    }
+    var graduateNote by remember(app.id, app.graduationNote) {
+        mutableStateOf(app.graduationNote ?: "")
+    }
+    var isGraduating by remember(app.id) { mutableStateOf(false) }
+
+    if (showGraduateDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isGraduating) showGraduateDialog = false },
+            title = { Text("🏆 Mark Approved for Production?", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Congrats! Marking ${app.title} as approved will remove it from active testing queues, notify all testers who helped, and spotlight it in Discover → Live on Play.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = graduatePlayUrl,
+                        onValueChange = { graduatePlayUrl = it },
+                        label = { Text("Public Google Play URL") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = graduateNote,
+                        onValueChange = { graduateNote = it.take(200) },
+                        label = { Text("Optional 1-line launch note") },
+                        placeholder = { Text("Now live on Google Play — thanks for testing!") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (isGraduating) return@Button
+                        isGraduating = true
+                        scope.launch {
+                            appListingRepo.markAppGraduated(
+                                appId = app.id,
+                                productionPlayUrl = graduatePlayUrl.trim(),
+                                graduationNote = graduateNote.trim()
+                            ).fold(
+                                onSuccess = {
+                                    isGraduating = false
+                                    showGraduateDialog = false
+                                    onShowMessage("🏆 ${app.title} is now spotlighted in Live on Play and removed from active queues!")
+                                },
+                                onFailure = { err ->
+                                    isGraduating = false
+                                    onShowMessage(err.message ?: "Couldn't mark app graduated right now.")
+                                }
+                            )
+                        }
+                    },
+                    enabled = !isGraduating
+                ) {
+                    Text(if (isGraduating) "Graduating..." else "Confirm Graduation 🏆")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showGraduateDialog = false },
+                    enabled = !isGraduating
+                ) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
 
     val todayUtc = dev.buildgate.app.shared.time.BuildGateClock.todayUtcDate()
     val activeEnrollments = enrollments.filter {
@@ -2066,6 +2142,39 @@ private fun HealthTabContent(
             testerName = "$enrolledCount Enrolled Testers · ${app.title}",
             targetDays = app.targetDays
         )
+        if (app.isGraduated) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "🏆 Approved & Live on Google Play (${app.graduatedDateLabel ?: "Graduated"})",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    Text(
+                        text = "Removed from active testing queues and spotlighted in Discover → Live on Play.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)
+                    )
+                }
+            }
+        } else {
+            Button(
+                onClick = { showGraduateDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
+            ) {
+                Text("🏆 Mark Approved for Production (Remove from Queue)")
+            }
+        }
         Button(
             onClick = onOpenProductionPacket,
             modifier = Modifier.fillMaxWidth(),

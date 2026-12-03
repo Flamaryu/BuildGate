@@ -30,6 +30,11 @@ interface AppListingRepository {
         mimeType: String
     ): Result<String>
     suspend fun startPlayCohortClock(appId: String, externalTestersCount: Int = 0): Result<Unit>
+    suspend fun markAppGraduated(
+        appId: String,
+        productionPlayUrl: String? = null,
+        graduationNote: String? = null
+    ): Result<Unit>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -271,6 +276,26 @@ class DemoAppListingRepository : AppListingRepository {
                         cohortStartedAtIso = item.cohortStartedAtIso ?: nowIso,
                         cohortEndsAtIso = item.cohortEndsAtIso ?: nowIso,
                         externalTestersCount = externalTestersCount.coerceIn(0, 50)
+                    )
+                } else item
+            }
+        }
+    }
+
+    override suspend fun markAppGraduated(
+        appId: String,
+        productionPlayUrl: String?,
+        graduationNote: String?
+    ): Result<Unit> = runCatching {
+        val nowIso = BuildGateClock.nowIso()
+        listingsState.update { list ->
+            list.map { item ->
+                if (item.id == appId) {
+                    item.copy(
+                        graduatedAtIso = item.graduatedAtIso ?: nowIso,
+                        productionPlayUrl = productionPlayUrl?.takeIf { it.isNotBlank() }
+                            ?: "https://play.google.com/store/apps/details?id=${item.packageName}",
+                        graduationNote = graduationNote?.takeIf { it.isNotBlank() }
                     )
                 } else item
             }

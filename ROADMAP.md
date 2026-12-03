@@ -45,6 +45,7 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-023` | Release R8 Shrinking (`mapping.txt`) & Native Debug Symbols | Android Release | 0 | 1 | Enabled R8 minification/resource shrinking + `SYMBOL_TABLE` debug symbols (4 MB release APK) |
 | `BG-025` | Configurable Test Duration (`14d–30d`), Play Cohort Clock & Roster Slot Cap | Developer / Tester | 0 | 1 | Owner-configurable `14d/16d/21d/30d` targets, Warm-Up + Synced Safe-to-Uninstall date (auto-starts at 12 testers or manual owner start with external tester count), 7-day anti-trap free exit, and hard `target_testers` roster cap (`16/16 Full`) |
 | `BG-027` | Web Companion & Developer Hub v2 (`/`, `/app/<pkg>`, `/hub`) | Web / Developer | 0 | 1 | Instant HTML landing page with live stats, dynamic OpenGraph shareable campaign pages, Developer-first `/hub` nav, inline HTML5 video/screenshot lightbox, 1-click Copy as GitHub Issue, downloadable `.md`/`.csv` Play Packets, Share/Reddit post templates, and Phone Queue Launchpad |
+| `BG-026` | Graduated to Production Showcase & Organic Play Review Links | Developer / Community | 0 | 1 | Owner `🏆 Mark Approved for Production` RPC removes app from active testing queues, notifies testers, and spotlights it in Discover `🏆 Live on Play` with policy-safe, zero-Karma Play Store & honest review links |
 
 ---
 
@@ -54,6 +55,7 @@ Features working in local/closed builds awaiting live testing and polish.
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Preview Status |
 | :--- | :--- | :--- | :---: | :---: | :--- |
 | `BG-001` | Live Supabase Edge Function (`verify-deeplink-heartbeat`) | Anti-Cheat | 0 | 1 | Deployed to Supabase; needs live end-to-end test in one of the closed-test apps |
+| `BG-014` | Firebase Push Notifications (FCM) + Crashlytics | Retention / Ops | 0 | 1 | Supabase `device_push_tokens` + `register_push_token` live; Android FCM service, conditional Crashlytics Gradle wiring & `send-push-notification` Edge Function ready — drop `androidApp/google-services.json` + Firebase Service Account secret to activate |
 
 ---
 
@@ -71,8 +73,6 @@ High-priority features approved for upcoming milestones.
 
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Priority | Summary |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `BG-014` | **Firebase Push Notifications (FCM) + Crashlytics** | Retention / Ops | 0 | 1 | P0 | Lock-screen push alerts for bug replies, bounties & daily nudges even when closed + Crashlytics stack traces |
-| `BG-026` | **Graduated to Production Showcase & Organic Play Review Links** | Developer / Community | 0 | 1 | P1 | Let owners mark an app approved for Google Play Production (auto-removing it from active testing queues, notifying testers, and spotlighting it in a `🏆 Live on Play` Discover tab with policy-safe, zero-Karma Play Store & honest review links) |
 | `BG-011` | **AI QA Mission Generator (Gemini)** | AI / Developer | 0 | 1 | P1 | Paste app description or release notes ➔ AI generates concrete, testable QA missions |
 | `BG-012` | **Randomized / Stratified Mission Assignment** | AI / QA | 0 | 1 | P1 | Randomly assigns different missions across your 16+ testers so every screen/flow gets coverage instead of everyone testing screen 1 |
 | `BG-024` | **Passkeys (WebAuthn Biometric Sign-In)** | Auth | 0 | 1 | P2 | Passwordless Face/Fingerprint sign-in via Android Credential Manager + WebAuthn (`assetlinks.json` prepped) |

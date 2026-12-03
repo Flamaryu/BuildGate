@@ -1,7 +1,9 @@
 package dev.buildgate.app.pages.discovery
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -29,17 +32,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.applisting.ui.AppListingCard
 import dev.buildgate.app.entities.auth.model.AuthSession
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.testerprofile.ui.TesterProfileBadge
+import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.time.BuildGateClock
+import dev.buildgate.app.shared.ui.AppIconView
 import dev.buildgate.app.shared.ui.BuildGateLogo
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
 import dev.buildgate.app.widgets.notifications.NotificationBellButton
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,14 +67,20 @@ fun DiscoveryPage(
     val testerId = authSession.user?.id ?: "tester_1"
     val enrollments by enrollmentRepository.getEnrollmentsForTester(testerId).collectAsState(initial = emptyList())
     val todayUtc = BuildGateClock.todayUtcDate()
+    val platformVerifier: PlatformVerifier = koinInject()
     val pendingDailyCount = enrollments.count { enr ->
-        val target = listings.find { it.id == enr.appId }?.targetDays ?: 14
-        enr.lastVerifiedUtcDate != todayUtc && enr.currentStreak < target
+        val listing = listings.find { it.id == enr.appId }
+        val target = listing?.targetDays ?: 14
+        listing != null && !listing.isGraduated && enr.lastVerifiedUtcDate != todayUtc && enr.currentStreak < target
     }
-    val sortedListings = remember(listings) {
-        listings.sortedBy { if (it.isRosterFull) 1 else 0 }
+    val closedTestListings = remember(listings) {
+        listings.filter { !it.isGraduated }.sortedBy { if (it.isRosterFull) 1 else 0 }
     }
-    val openCount = sortedListings.count { !it.isRosterFull }
+    val graduatedListings = remember(listings) {
+        listings.filter { it.isGraduated }.sortedByDescending { it.graduatedAtIso ?: "" }
+    }
+    val openCount = closedTestListings.count { !it.isRosterFull }
+    var showGraduatedTab by remember { mutableStateOf(false) }
     var showKarmaSheet by remember { mutableStateOf(false) }
 
     if (showKarmaSheet) {
@@ -187,42 +201,193 @@ fun DiscoveryPage(
             }
 
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = !showGraduatedTab,
+                            onClick = { showGraduatedTab = false },
+                            label = { Text("🧪 Closed Tests (${closedTestListings.size})") }
+                        )
+                        FilterChip(
+                            selected = showGraduatedTab,
+                            onClick = { showGraduatedTab = true },
+                            label = { Text("🏆 Live on Play (${graduatedListings.size})") }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (showGraduatedTab) {
+                                "🏆 Shipped to Production with BuildGate"
+                            } else {
+                                "Karma-Boosted Apps Needing Closed Testers"
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = if (showGraduatedTab) {
+                                "${graduatedListings.size} Graduated"
+                            } else {
+                                "$openCount Open · ${closedTestListings.size} Total"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            if (showGraduatedTab) {
+                if (graduatedListings.isEmpty()) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "🏆 First Graduates Coming Soon!",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Once an app passes Google Play's 14-day review and its developer marks it Approved for Production in 14-Day Health, it will be spotlighted here so the community can check out the live release.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    items(graduatedListings, key = { it.id }) { app ->
+                        GraduatedShowcaseCard(
+                            listing = app,
+                            onOpenPlayStore = { platformVerifier.openExternalUrl(app.resolvedPlayStoreUrl) }
+                        )
+                    }
+                }
+            } else {
+                items(closedTestListings, key = { it.id }) { app ->
+                    val enrollment = enrollments.find { it.appId == app.id }
+                    val isEnrolled = enrollment != null
+                    val streakDays = enrollment?.currentStreak ?: 0
+
+                    AppListingCard(
+                        listing = app,
+                        isEnrolled = isEnrolled,
+                        verifiedDaysCount = streakDays,
+                        onOptInClick = {
+                            onOpenCampaign(app.packageName)
+                        },
+                        onOpenSessionClick = {
+                            onOpenCampaign(app.packageName)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GraduatedShowcaseCard(
+    listing: AppListing,
+    onOpenPlayStore: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppIconView(
+                    iconUrl = listing.iconUrl,
+                    title = listing.title,
+                    size = 48.dp,
+                    cornerRadius = 12.dp
+                )
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Karma-Boosted Apps Needing 14-Day Testers",
+                        text = listing.title,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "$openCount Open · ${sortedListings.size} Total",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "${listing.category} • Tested by ${listing.totalCombinedTesters} testers" +
+                            (listing.graduatedDateLabel?.let { " • Live $it" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.tertiaryContainer)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "🏆 Live on Play",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 }
             }
 
-            items(sortedListings, key = { it.id }) { app ->
-                val enrollment = enrollments.find { it.appId == app.id }
-                val isEnrolled = enrollment != null
-                val streakDays = enrollment?.currentStreak ?: 0
-
-                AppListingCard(
-                    listing = app,
-                    isEnrolled = isEnrolled,
-                    verifiedDaysCount = streakDays,
-                    onOptInClick = {
-                        onOpenCampaign(app.packageName)
-                    },
-                    onOpenSessionClick = {
-                        onOpenCampaign(app.packageName)
-                    }
+            val blurb = listing.graduationNote?.takeIf { it.isNotBlank() } ?: listing.shortSummary
+            if (blurb.isNotBlank()) {
+                Text(
+                    text = blurb,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onOpenPlayStore,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("📲 View on Google Play")
+                }
+                OutlinedButton(
+                    onClick = onOpenPlayStore,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("💬 Honest Review")
+                }
+            }
+            Text(
+                text = "Organic indie community support — Play Store reviews are optional and never tied to Karma.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

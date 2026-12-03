@@ -62,7 +62,10 @@ data class AppListing(
     @SerialName("veteran_wave_until") val veteranWaveUntilIso: String? = null,
     @SerialName("cohort_started_at") val cohortStartedAtIso: String? = null,
     @SerialName("cohort_ends_at") val cohortEndsAtIso: String? = null,
-    @SerialName("external_testers_count") val externalTestersCount: Int = 0
+    @SerialName("external_testers_count") val externalTestersCount: Int = 0,
+    @SerialName("graduated_at") val graduatedAtIso: String? = null,
+    @SerialName("production_play_url") val productionPlayUrl: String? = null,
+    @SerialName("graduation_note") val graduationNote: String? = null
 ) {
     val hasDeepLinkHandshake: Boolean
         get() = !deepLinkScheme.isNullOrBlank()
@@ -72,6 +75,16 @@ data class AppListing(
 
     val isCohortClockRunning: Boolean
         get() = !cohortStartedAtIso.isNullOrBlank()
+
+    val isGraduated: Boolean
+        get() = !graduatedAtIso.isNullOrBlank()
+
+    val graduatedDateLabel: String?
+        get() = graduatedAtIso?.take(10)?.takeIf { it.length == 10 }
+
+    val resolvedPlayStoreUrl: String
+        get() = productionPlayUrl?.takeIf { it.isNotBlank() }
+            ?: "https://play.google.com/store/apps/details?id=$packageName"
 
     val totalCombinedTesters: Int
         get() = activeTestersCount + externalTestersCount

@@ -459,6 +459,24 @@ class SupabaseAppListingRepository(
         refreshAll()
     }
 
+    override suspend fun markAppGraduated(
+        appId: String,
+        productionPlayUrl: String?,
+        graduationNote: String?
+    ): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
+        client.postgrest.rpc(
+            "mark_app_graduated",
+            buildJsonObject {
+                put("p_app_id", numericAppId)
+                productionPlayUrl?.takeIf { it.isNotBlank() }?.let { put("p_production_play_url", it.trim()) }
+                graduationNote?.takeIf { it.isNotBlank() }?.let { put("p_graduation_note", it.trim()) }
+            }
+        )
+        refreshAll()
+    }
+
     override fun getMissionsForApp(appId: String): Flow<List<TestMission>> =
         missionsState.map { list -> list.filter { it.appId == appId } }
 
