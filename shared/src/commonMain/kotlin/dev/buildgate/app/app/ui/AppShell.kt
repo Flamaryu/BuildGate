@@ -118,8 +118,10 @@ fun AppShell() {
                 mutableStateOf<dev.buildgate.app.entities.notification.model.AppNotification?>(null)
             }
 
-            // Show a live in-app banner whenever a brand-new unread notification arrives on ANY tab
+            // On Web (which does not receive Android FCM pushes), show a live top banner for new unread notifications.
+            // On Android, FCM handles heads-up/lock-screen alerts so we avoid duplicate pop-ups while keeping the 🔔 bell inbox.
             LaunchedEffect(notifications) {
+                if (platformVerifier.supportsDeviceVerification) return@LaunchedEffect
                 val currentIds = notifications.map { it.id }.toSet()
                 val prev = seenNotificationIds
                 if (prev == null) {

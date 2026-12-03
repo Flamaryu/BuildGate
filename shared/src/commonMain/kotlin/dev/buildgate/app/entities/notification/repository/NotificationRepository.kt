@@ -121,6 +121,9 @@ class SupabaseNotificationRepository(
         scope.launch {
             GlobalQaSession.resumeTick.collect {
                 refresh()
+                PushTokenBridge.currentToken?.let { token ->
+                    registerPushToken(token, "android")
+                }
             }
         }
         scope.launch {
@@ -196,7 +199,13 @@ class SupabaseNotificationRepository(
 
     override suspend fun registerPushToken(token: String, platform: String): Result<Unit> = runCatching {
         runCatching { client.auth.awaitInitialization() }
-        if (client.auth.currentUserOrNull() == null) return@runCatching
+        if (client.auth.currentAccessTokenOrNull().isNullOrBlank()) {
+            runCatching { client.auth.refreshCurrentSession() }
+        }
+        if (client.auth.currentUserOrNull() == null) {
+            println("BuildGate FCM: skipping token registration (user not signed in yet)")
+            return@runCatching
+        }
         client.postgrest.rpc(
             "register_push_token",
             buildJsonObject {
@@ -204,5 +213,8 @@ class SupabaseNotificationRepository(
                 put("p_platform", platform)
             }
         )
+        println("BuildGate FCM: registered push token in Supabase ($platform)")
+    }.onFailure { err ->
+        println("BuildGate FCM: register_push_token failed: ${err.message}")
     }
 }

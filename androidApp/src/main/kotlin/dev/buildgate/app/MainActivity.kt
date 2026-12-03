@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         GlobalQaSession.notifyHostResumed()
+        BuildGateFirebaseMessagingService.syncFirebasePushTokenIfConfigured()
     }
 
     override fun onStop() {

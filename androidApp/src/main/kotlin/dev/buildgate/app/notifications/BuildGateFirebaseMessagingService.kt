@@ -51,11 +51,18 @@ class BuildGateFirebaseMessagingService : FirebaseMessagingService() {
         fun syncFirebasePushTokenIfConfigured() {
             // Safely no-ops until androidApp/google-services.json initializes FirebaseApp
             runCatching {
-                FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-                    if (!token.isNullOrBlank()) {
-                        PushTokenBridge.onTokenReceived(token)
+                FirebaseMessaging.getInstance().token
+                    .addOnSuccessListener { token ->
+                        if (!token.isNullOrBlank()) {
+                            android.util.Log.d("BuildGateFCM", "Fetched FCM token (${token.take(12)}...)")
+                            PushTokenBridge.onTokenReceived(token)
+                        }
                     }
-                }
+                    .addOnFailureListener { err ->
+                        android.util.Log.w("BuildGateFCM", "Failed to fetch FCM token: ${err.message}")
+                    }
+            }.onFailure { err ->
+                android.util.Log.w("BuildGateFCM", "FirebaseMessaging unavailable: ${err.message}")
             }
         }
 
