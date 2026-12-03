@@ -77,9 +77,13 @@ fun ProductionPacketPage(
     val scope = rememberCoroutineScope()
     val platformVerifier: PlatformVerifier = koinInject()
 
-    val activeOrDoneCount = enrollments.count {
+    val buildGateActiveCount = enrollments.count {
         it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.COMPLETED
     }.coerceAtLeast(app?.activeTestersCount ?: 0)
+    val externalTestersCount = (app?.externalTestersCount ?: 0).coerceAtLeast(0)
+    val combinedActiveCount = buildGateActiveCount + externalTestersCount
+    val targetDays = app?.targetDays ?: 14
+    val targetTesters = (app?.targetTesters ?: 16).coerceAtLeast(12)
 
     val completed14Count = enrollments.count { it.status == EnrollmentStatus.COMPLETED }
         .coerceAtLeast(app?.completedTestersCount ?: 0)
@@ -92,7 +96,7 @@ fun ProductionPacketPage(
     val ideaCount = feedback.count { it.category == FeedbackCategory.IDEA }
 
     val questionDrafts = remember(
-        app, activeOrDoneCount, completed14Count, totalVerifiedDays, missions, feedback, distinctDevices, fixedIssues
+        app, buildGateActiveCount, externalTestersCount, combinedActiveCount, targetDays, completed14Count, totalVerifiedDays, missions, feedback, distinctDevices, fixedIssues
     ) {
         val title = app?.title ?: "this app"
         val buildVer = app?.currentBuildVersion ?: "v1.0.0"
@@ -101,20 +105,25 @@ fun ProductionPacketPage(
         val deviceSummary = distinctDevices.take(3).joinToString(", ").ifBlank { "multiple Android phone models & OS versions" }
         val topFixes = fixedIssues.take(2).joinToString("; ") { it.title }
             .ifBlank { "resolved UI layout polish, stability edge cases, and onboarding clarity on $buildVer" }
+        val cohortBreakdown = if (externalTestersCount > 0) {
+            "$combinedActiveCount real Android testers ($buildGateActiveCount via BuildGate Hub + $externalTestersCount external testers)"
+        } else {
+            "$combinedActiveCount real Android testers through BuildGate Hub and Android developer communities"
+        }
 
         listOf(
             PlayQuestionDraft(
                 number = 1,
                 question = "How did you recruit testers for your closed test?",
                 answer = fitLimit(
-                    "Recruited $activeOrDoneCount real Android testers through BuildGate Hub and Android developer communities using our Google Group and Play Web Opt-In link, prioritizing diverse devices and active daily participation across the 14-day window."
+                    "Recruited $cohortBreakdown using our Google Group and Play Web Opt-In link, prioritizing diverse devices and active daily participation across the ${targetDays}-day window."
                 )
             ),
             PlayQuestionDraft(
                 number = 2,
                 question = "Describe the engagement you received from testers during your closed test.",
                 answer = fitLimit(
-                    "$activeOrDoneCount testers opted in ($completed14Count completed 14 days; $totalVerifiedDays total verified daily sessions). Testers completed ${missions.size.coerceAtLeast(1)} guided QA mission(s) with active foreground sessions and submitted ${feedback.size} structured report(s)."
+                    "$combinedActiveCount testers opted in ($completed14Count completed ${targetDays}d on BuildGate; $totalVerifiedDays verified daily sessions). Testers completed ${missions.size.coerceAtLeast(1)} guided QA mission(s) with active foreground sessions and submitted ${feedback.size} structured report(s)."
                 )
             ),
             PlayQuestionDraft(
@@ -142,21 +151,26 @@ fun ProductionPacketPage(
                 number = 6,
                 question = "How did you decide that your app is ready for production?",
                 answer = fitLimit(
-                    "All critical bugs and UX blockers reported during the 14-day closed test are resolved on build $buildVer, core QA missions pass across tested Android devices ($deviceSummary), and daily tester retention remained stable."
+                    "All critical bugs and UX blockers reported during the ${targetDays}-day closed test are resolved on build $buildVer, core QA missions pass across tested Android devices ($deviceSummary), and daily tester retention remained stable."
                 )
             )
         )
     }
 
-    val packetMarkdown = remember(app, questionDrafts) {
+    val packetMarkdown = remember(app, questionDrafts, combinedActiveCount, buildGateActiveCount, externalTestersCount, targetDays) {
         val title = app?.title ?: "Android Application"
         val pkg = app?.packageName ?: appId
         val buildVer = app?.currentBuildVersion ?: "v1.0.0"
+        val testerSummary = if (externalTestersCount > 0) {
+            "$combinedActiveCount Total ($buildGateActiveCount BuildGate + $externalTestersCount External; $completed14Count @ ${targetDays}d)"
+        } else {
+            "$combinedActiveCount Active ($completed14Count @ ${targetDays}d)"
+        }
 
         buildString {
             appendLine("# Google Play Console — Production Access Readiness Packet")
-            appendLine("App: $title ($pkg) • Build: $buildVer")
-            appendLine("Testers: $activeOrDoneCount Active ($completed14Count @ 14d) • Feedback: ${feedback.size} (${fixedIssues.size} Triaged/Fixed)")
+            appendLine("App: $title ($pkg) • Build: $buildVer • Target: ${targetDays}d")
+            appendLine("Testers: $testerSummary • Feedback: ${feedback.size} (${fixedIssues.size} Triaged/Fixed)")
             appendLine()
             questionDrafts.forEach { q ->
                 appendLine("## ${q.number}. ${q.question}")
@@ -223,23 +237,31 @@ fun ProductionPacketPage(
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "$activeOrDoneCount Active ($completed14Count @ 14d)",
+                                text = if (externalTestersCount > 0) {
+                                    "$buildGateActiveCount+$externalTestersCount Total ($completed14Count @ ${targetDays}d)"
+                                } else {
+                                    "$combinedActiveCount Active ($completed14Count @ ${targetDays}d)"
+                                },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                         LinearProgressIndicator(
-                            progress = { (activeOrDoneCount / 16f).coerceIn(0f, 1f) },
+                            progress = { (combinedActiveCount / targetTesters.toFloat()).coerceIn(0f, 1f) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
                         )
                         Text(
-                            text = if (activeOrDoneCount >= 16) {
-                                "✅ Healthy +${activeOrDoneCount - 12} tester safety buffer above Google Play's 12-tester requirement."
-                            } else {
-                                "⚠️ Recruit ${16 - activeOrDoneCount} more testers to maintain a +4 dropout safety buffer above Play's 12-tester minimum."
+                            text = when {
+                                combinedActiveCount >= targetTesters ->
+                                    "✅ Healthy +${combinedActiveCount - 12} tester safety buffer above Google Play's 12-tester requirement" +
+                                        if (externalTestersCount > 0) " (includes $externalTestersCount external tester(s))." else "."
+                                combinedActiveCount >= 12 ->
+                                    "🟡 Meets Google Play's 12-tester minimum ($combinedActiveCount total); recruit ${targetTesters - combinedActiveCount} more for extra dropout buffer."
+                                else ->
+                                    "⚠️ Need ${12 - combinedActiveCount} more testers (or external testers) to meet Play's 12-tester minimum (${targetTesters - combinedActiveCount} to hit full safety buffer)."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
