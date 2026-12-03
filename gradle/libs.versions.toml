@@ -22,8 +22,8 @@ kotlinx-datetime = "0.8.0"
 ktor = "3.6.0"
 koin = "4.0.2"
 supabase = "3.9.0"
-firebase-bom = "33.10.0"
-google-services = "4.4.2"
+firebase-bom = "35.2.0"
+google-services = "4.6.0"
 firebase-crashlytics-plugin = "3.0.3"
 
 [libraries]
