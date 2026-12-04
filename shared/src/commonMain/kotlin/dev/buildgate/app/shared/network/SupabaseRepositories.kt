@@ -558,6 +558,14 @@ class SupabaseAppListingRepository(
     }
 }
 
+@Serializable
+private data class RosterProfileRow(
+    val id: String,
+    val username: String = "",
+    @SerialName("trusted_score") val trustedScore: Double = 5.0,
+    @SerialName("completed_campaigns_count") val completedCampaignsCount: Int = 0
+)
+
 class SupabaseEnrollmentRepository(
     private val client: SupabaseClient
 ) : EnrollmentRepository {
@@ -582,9 +590,40 @@ class SupabaseEnrollmentRepository(
 
     private suspend fun refresh() {
         runCatching {
-            enrollmentsState.value = client.from("enrollments").select {
+            val rawEnrollments = client.from("enrollments").select {
                 order("id", Order.ASCENDING)
             }.decodeList<Enrollment>()
+
+            val testerIds = rawEnrollments.map { it.testerId }.distinct().filter { it.isNotBlank() }
+            val profileMap: Map<String, RosterProfileRow> = if (testerIds.isNotEmpty()) {
+                runCatching {
+                    client.from("profiles").select(
+                        columns = io.github.jan.supabase.postgrest.query.Columns.list(
+                            "id",
+                            "username",
+                            "trusted_score",
+                            "completed_campaigns_count"
+                        )
+                    ) {
+                        filter { isIn("id", testerIds) }
+                    }.decodeList<RosterProfileRow>().associateBy { it.id.lowercase() }
+                }.getOrDefault(emptyMap())
+            } else {
+                emptyMap()
+            }
+
+            enrollmentsState.value = rawEnrollments.map { enr ->
+                val prof = profileMap[enr.testerId.lowercase()]
+                if (prof != null) {
+                    enr.copy(
+                        testerUsername = prof.username,
+                        testerTrustScore = prof.trustedScore,
+                        testerCompletedCampaigns = prof.completedCampaignsCount
+                    )
+                } else {
+                    enr
+                }
+            }
         }
         runCatching {
             verificationsState.value = client.from("daily_verifications").select {

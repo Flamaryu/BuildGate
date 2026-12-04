@@ -2109,9 +2109,10 @@ private fun HealthTabContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Tester #${idx + 1} • Day ${enr.currentStreak}/${app.targetDays}",
+                                    text = "${enr.testerDisplayHandle ?: "Tester #${idx + 1}"} • Day ${enr.currentStreak}/${app.targetDays}",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
                                 )
                                 Text(
                                     text = statusTag,
@@ -2120,6 +2121,16 @@ private fun HealthTabContent(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             }
+                            Text(
+                                text = buildString {
+                                    append(enr.testerTrustLabel)
+                                    if (enr.testerCompletedCampaigns > 0) {
+                                        append(" • ${enr.testerCompletedCampaigns} closed test(s) completed")
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                             LinearProgressIndicator(
                                 progress = { (enr.currentStreak.toFloat() / app.targetDays.coerceAtLeast(1)).coerceIn(0f, 1f) },
                                 modifier = Modifier

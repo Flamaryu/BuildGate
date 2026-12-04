@@ -47,6 +47,7 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-027` | Web Companion & Developer Hub v2 (`/`, `/app/<pkg>`, `/hub`) | Web / Developer | 0 | 1 | Instant HTML landing page with live stats, dynamic OpenGraph shareable campaign pages, Developer-first `/hub` nav, inline HTML5 video/screenshot lightbox, 1-click Copy as GitHub Issue, downloadable `.md`/`.csv` Play Packets, Share/Reddit post templates, and Phone Queue Launchpad |
 | `BG-026` | Graduated to Production Showcase & Organic Play Review Links | Developer / Community | 0 | 1 | Owner `🏆 Mark Approved for Production` RPC removes app from active testing queues, notifies testers, and spotlights it in Discover `🏆 Live on Play` with policy-safe, zero-Karma Play Store & honest review links |
 | `BG-014` | Firebase Push Notifications (FCM) + Crashlytics | Retention / Ops | 0 | 1 | Live Firebase BoM `35.2.0` + Crashlytics + `BuildGateFirebaseMessagingService` + Supabase `device_push_tokens` + `send-push-notification` FCM v1 Edge Function |
+| `BG-029` | Tester `@handle` & Trust Score on Developer Roster | Developer / Trust | 0 | 1 | Shows each enrolled tester's public BuildGate `@handle`, `★` trust rating, reliability badge (`⭐ Veteran` / `🛡️ Reliable` / `🟡 Watch`), and completed test count in `📈 14-Day Health` (never exposing personal email) |
 
 ---
 
