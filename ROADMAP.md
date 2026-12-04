@@ -90,6 +90,7 @@ Strong ideas under evaluation — move to **Planned** once scoped or **Rejected*
 | `BG-007` | **GitHub Issues / Linear / Discord Webhook Sync** | Integrations | 0 | 0 | Push triaged bugs (with screenshot, video clip, device specs) directly to a developer's repo or Discord channel |
 | `BG-008` | **Tester Reliability Tiers & Anti-Churn Score** | Anti-Cheat | 0 | 0 | Surface 14-day completion rate & accepted bug ratio; prioritize reliable testers' apps and throttle Day-2 uninstallers |
 | `BG-009` | **Optional Logcat / Crash Stack-Trace Attachment** | Android QA | 0 | 0 | Lightweight optional helper to attach recent crash logs alongside screenshots and 15s clips |
+| `BG-028` | **On-Demand `🌐 Translate` for Bugs, Replies & Missions** | Global / UX | 0 | 1 | Free inline translation of user-generated bug reports, replies, and QA missions into the reader's device language (Google ML Kit on-device for Android + Cloudflare Workers AI / cached `/api/translate` for Web) |
 
 ---
 
