@@ -35,6 +35,11 @@ interface AppListingRepository {
         productionPlayUrl: String? = null,
         graduationNote: String? = null
     ): Result<Unit>
+    suspend fun reopenAppForBetaTesting(
+        appId: String,
+        newBuildVersion: String? = null,
+        targetDays: Int? = null
+    ): Result<Unit>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -296,6 +301,27 @@ class DemoAppListingRepository : AppListingRepository {
                         productionPlayUrl = productionPlayUrl?.takeIf { it.isNotBlank() }
                             ?: "https://play.google.com/store/apps/details?id=${item.packageName}",
                         graduationNote = graduationNote?.takeIf { it.isNotBlank() }
+                    )
+                } else item
+            }
+        }
+    }
+
+    override suspend fun reopenAppForBetaTesting(
+        appId: String,
+        newBuildVersion: String?,
+        targetDays: Int?
+    ): Result<Unit> = runCatching {
+        listingsState.update { list ->
+            list.map { item ->
+                if (item.id == appId) {
+                    item.copy(
+                        graduatedAtIso = null,
+                        graduationNote = null,
+                        cohortStartedAtIso = null,
+                        cohortEndsAtIso = null,
+                        currentBuildVersion = newBuildVersion?.takeIf { it.isNotBlank() } ?: item.currentBuildVersion,
+                        targetDays = targetDays?.coerceIn(14, 30) ?: item.targetDays
                     )
                 } else item
             }

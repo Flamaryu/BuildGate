@@ -46,23 +46,29 @@ fun FeedbackItemCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     CategoryTag(category = item.category)
                     if (item.bountyAwarded) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(MaterialTheme.colorScheme.tertiaryContainer)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
-                                text = "+25⚡ Bounty",
+                                text = "+25⚡",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -122,7 +128,9 @@ fun FeedbackItemCard(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (item.hasUserUpvoted) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -161,7 +169,7 @@ fun CategoryTag(category: FeedbackCategory) {
             .background(bg)
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = fg)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = fg, maxLines = 1, softWrap = false)
     }
 }
 
@@ -181,6 +189,6 @@ fun StatusTag(status: FeedbackStatus) {
             .background(bg)
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = fg, fontWeight = FontWeight.Bold)
+        Text(text = label, style = MaterialTheme.typography.labelSmall, color = fg, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
     }
 }

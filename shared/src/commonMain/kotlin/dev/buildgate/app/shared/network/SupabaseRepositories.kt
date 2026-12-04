@@ -477,6 +477,24 @@ class SupabaseAppListingRepository(
         refreshAll()
     }
 
+    override suspend fun reopenAppForBetaTesting(
+        appId: String,
+        newBuildVersion: String?,
+        targetDays: Int?
+    ): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
+        client.postgrest.rpc(
+            "reopen_app_for_beta_testing",
+            buildJsonObject {
+                put("p_app_id", numericAppId)
+                newBuildVersion?.takeIf { it.isNotBlank() }?.let { put("p_new_build_version", it.trim()) }
+                targetDays?.let { put("p_target_days", it.coerceIn(14, 30)) }
+            }
+        )
+        refreshAll()
+    }
+
     override fun getMissionsForApp(appId: String): Flow<List<TestMission>> =
         missionsState.map { list -> list.filter { it.appId == appId } }
 

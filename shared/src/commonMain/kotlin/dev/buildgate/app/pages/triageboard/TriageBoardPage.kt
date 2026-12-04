@@ -488,68 +488,178 @@ private fun DesktopAppSwitcherPanel(
     onSelectApp: (String) -> Unit,
     onPublishNewApp: () -> Unit
 ) {
+    var isCollapsed by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var publishedExpanded by remember { mutableStateOf(true) }
+    var testingExpanded by remember { mutableStateOf(true) }
+    var graduatedExpanded by remember { mutableStateOf(false) }
+
+    val activeOwned = remember(ownedApps) { ownedApps.filter { !it.isGraduated } }
+    val graduatedOwned = remember(ownedApps) { ownedApps.filter { it.isGraduated } }
+    val activeEnrolled = remember(enrolledApps) { enrolledApps.filter { !it.isGraduated } }
+    val totalCount = ownedApps.size + activeEnrolled.size
+
+    val q = searchQuery.trim().lowercase()
+    val filteredActiveOwned = activeOwned.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
+    val filteredGraduatedOwned = graduatedOwned.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
+    val filteredTesting = activeEnrolled.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
+
+    if (isCollapsed) {
+        Surface(
+            modifier = Modifier
+                .width(46.dp)
+                .fillMaxHeight(),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                        .clickable { isCollapsed = false }
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "»",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = "${activeOwned.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+        return
+    }
+
     Surface(
         modifier = Modifier
-            .width(264.dp)
+            .width(236.dp)
             .fillMaxHeight(),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "APP WORKSPACE",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp)
-                )
-
-                if (ownedApps.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = "MY PUBLISHED APPS (${ownedApps.size})",
+                        text = "APP WORKSPACE",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 6.dp)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    ownedApps.forEach { app ->
-                        AppSwitcherTile(
-                            app = app,
-                            isSelected = app.id == selectedApp.id,
-                            roleBadge = "Owner",
-                            onClick = { onSelectApp(app.id) }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .clickable { isCollapsed = true }
+                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "«",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
 
-                if (enrolledApps.isNotEmpty()) {
-                    if (ownedApps.isNotEmpty()) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                    }
-                    Text(
-                        text = "APPS I'M TESTING (${enrolledApps.size})",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 6.dp)
+                if (totalCount > 4) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("🔍 Filter apps...", style = MaterialTheme.typography.labelSmall) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp)
                     )
-                    enrolledApps.forEach { app ->
-                        AppSwitcherTile(
-                            app = app,
-                            isSelected = app.id == selectedApp.id,
-                            roleBadge = "Tester",
-                            onClick = { onSelectApp(app.id) }
-                        )
+                }
+
+                if (filteredActiveOwned.isNotEmpty()) {
+                    WorkspaceGroupHeader(
+                        label = "MY PUBLISHED (${filteredActiveOwned.size})",
+                        expanded = publishedExpanded || q.isNotBlank(),
+                        accent = MaterialTheme.colorScheme.primary,
+                        onToggle = { publishedExpanded = !publishedExpanded }
+                    )
+                    if (publishedExpanded || q.isNotBlank()) {
+                        filteredActiveOwned.forEach { app ->
+                            AppSwitcherTile(
+                                app = app,
+                                isSelected = app.id == selectedApp.id,
+                                roleBadge = "Owner",
+                                onClick = { onSelectApp(app.id) }
+                            )
+                        }
+                    }
+                }
+
+                if (filteredTesting.isNotEmpty()) {
+                    if (filteredActiveOwned.isNotEmpty()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    }
+                    WorkspaceGroupHeader(
+                        label = "TESTING (${filteredTesting.size})",
+                        expanded = testingExpanded || q.isNotBlank(),
+                        accent = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onToggle = { testingExpanded = !testingExpanded }
+                    )
+                    if (testingExpanded || q.isNotBlank()) {
+                        filteredTesting.forEach { app ->
+                            AppSwitcherTile(
+                                app = app,
+                                isSelected = app.id == selectedApp.id,
+                                roleBadge = "Tester",
+                                onClick = { onSelectApp(app.id) }
+                            )
+                        }
+                    }
+                }
+
+                if (filteredGraduatedOwned.isNotEmpty()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    WorkspaceGroupHeader(
+                        label = "🏆 LIVE ON PLAY (${filteredGraduatedOwned.size})",
+                        expanded = graduatedExpanded || q.isNotBlank() || graduatedOwned.any { it.id == selectedApp.id },
+                        accent = MaterialTheme.colorScheme.tertiary,
+                        onToggle = { graduatedExpanded = !graduatedExpanded }
+                    )
+                    if (graduatedExpanded || q.isNotBlank() || graduatedOwned.any { it.id == selectedApp.id }) {
+                        filteredGraduatedOwned.forEach { app ->
+                            AppSwitcherTile(
+                                app = app,
+                                isSelected = app.id == selectedApp.id,
+                                roleBadge = "Live",
+                                onClick = { onSelectApp(app.id) }
+                            )
+                        }
                     }
                 }
             }
@@ -561,10 +671,42 @@ private fun DesktopAppSwitcherPanel(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("+ Publish New App")
+                    Text("+ Publish New App", maxLines = 1, softWrap = false)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WorkspaceGroupHeader(
+    label: String,
+    expanded: Boolean,
+    accent: androidx.compose.ui.graphics.Color,
+    onToggle: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = accent,
+            maxLines = 1,
+            softWrap = false
+        )
+        Text(
+            text = if (expanded) "▾" else "▸",
+            style = MaterialTheme.typography.labelSmall,
+            color = accent
+        )
     }
 }
 
@@ -578,65 +720,80 @@ private fun AppSwitcherTile(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+        shape = RoundedCornerShape(12.dp),
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
         else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
             color = if (isSelected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         )
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = app.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = app.currentBuildVersion,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Text(
-                text = app.packageName,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            dev.buildgate.app.shared.ui.AppIconView(
+                iconUrl = app.iconUrl,
+                title = app.title,
+                size = 28.dp,
+                cornerRadius = 7.dp
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(
-                    text = "${app.activeTestersCount}/${app.targetTesters} testers",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = roleBadge,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (roleBadge == "Owner") MaterialTheme.colorScheme.tertiary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = app.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = app.currentBuildVersion,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (app.isGraduated) "🏆 Live on Play" else "${app.activeTestersCount}/${app.targetTesters} slots",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    Text(
+                        text = roleBadge,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = when (roleBadge) {
+                            "Owner" -> MaterialTheme.colorScheme.tertiary
+                            "Live" -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }
@@ -2154,6 +2311,82 @@ private fun HealthTabContent(
             targetDays = app.targetDays
         )
         if (app.isGraduated) {
+            var showReopenDialog by remember(app.id) { mutableStateOf(false) }
+            var reopenBuildVersion by remember(app.id, app.currentBuildVersion) { mutableStateOf(app.currentBuildVersion) }
+            var reopenDays by remember(app.id, app.targetDays) { mutableStateOf(app.targetDays) }
+            var isReopening by remember(app.id) { mutableStateOf(false) }
+
+            if (showReopenDialog) {
+                AlertDialog(
+                    onDismissRequest = { if (!isReopening) showReopenDialog = false },
+                    title = { Text("🔄 Start New Beta / Update Test?", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Re-opening ${app.title} puts it back into Discover → Closed Tests so testers can test your new update while keeping all past bugs & QA missions.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            OutlinedTextField(
+                                value = reopenBuildVersion,
+                                onValueChange = { reopenBuildVersion = it },
+                                label = { Text("New Beta Build Version") },
+                                placeholder = { Text("e.g. v2.0.0-beta") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(14, 16, 21, 30).forEach { days ->
+                                    FilterChip(
+                                        selected = reopenDays == days,
+                                        onClick = { reopenDays = days },
+                                        label = { Text("${days}d") }
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                if (isReopening) return@Button
+                                isReopening = true
+                                scope.launch {
+                                    appListingRepo.reopenAppForBetaTesting(
+                                        appId = app.id,
+                                        newBuildVersion = reopenBuildVersion.trim(),
+                                        targetDays = reopenDays
+                                    ).fold(
+                                        onSuccess = {
+                                            isReopening = false
+                                            showReopenDialog = false
+                                            onShowMessage("🔄 ${app.title} (${reopenBuildVersion.trim()}) is back open for ${reopenDays}d beta testing!")
+                                        },
+                                        onFailure = { err ->
+                                            isReopening = false
+                                            onShowMessage(err.message ?: "Couldn't reopen beta testing right now.")
+                                        }
+                                    )
+                                }
+                            },
+                            enabled = !isReopening
+                        ) {
+                            Text(if (isReopening) "Re-opening..." else "Re-open Beta 🔄")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = { showReopenDialog = false },
+                            enabled = !isReopening
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
+                )
+            }
+
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -2161,7 +2394,7 @@ private fun HealthTabContent(
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = "🏆 Approved & Live on Google Play (${app.graduatedDateLabel ?: "Graduated"})",
@@ -2174,6 +2407,13 @@ private fun HealthTabContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)
                     )
+                    OutlinedButton(
+                        onClick = { showReopenDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("🔄 Re-open for Update / Beta Testing")
+                    }
                 }
             }
         } else {
