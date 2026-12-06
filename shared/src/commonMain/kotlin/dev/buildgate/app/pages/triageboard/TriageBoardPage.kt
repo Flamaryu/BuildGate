@@ -1076,6 +1076,72 @@ private fun DeveloperOverviewTab(
 
             // Share & Recruit Testers Card (Rich OpenGraph Link + Reddit/Discord Post Template)
             val overviewPlatformVerifier: dev.buildgate.app.shared.platform.PlatformVerifier = koinInject()
+            var showDesktopHubTip by remember { mutableStateOf(true) }
+            var desktopHubCopyNotice by remember { mutableStateOf(false) }
+
+            if (overviewPlatformVerifier.supportsDeviceVerification && showDesktopHubTip) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "💻 Manage Faster on Desktop",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { showDesktopHubTip = false }) {
+                                Text("✕", maxLines = 1, softWrap = false)
+                            }
+                        }
+                        Text(
+                            text = "Open buildgatehub.com/hub on your computer to watch 15s bug clips inline, copy bugs as GitHub Issues, and edit QA missions on a full keyboard.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    overviewPlatformVerifier.copyToClipboard("Web Dev Hub URL", "https://buildgatehub.com/hub")
+                                    desktopHubCopyNotice = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    if (desktopHubCopyNotice) "✅ Copied!" else "🔗 Copy Link",
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            Button(
+                                onClick = { overviewPlatformVerifier.openExternalUrl("https://buildgatehub.com/hub") },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("↗ Open Hub", maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                }
+            }
+
             var shareCopyNotice by remember(app.id) { mutableStateOf<String?>(null) }
             val shareUrl = "https://buildgatehub.com/app/${app.packageName}"
             val slotsOpen = (app.targetTesters - enrolledCount).coerceAtLeast(0)
