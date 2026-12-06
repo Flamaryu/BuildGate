@@ -23,6 +23,7 @@ data class ActiveQaSessionState(
     val testerId: String? = null,
     val sessionToken: String = "",
     val queueApps: List<AppListing> = emptyList(),
+    val completedAppIdsToday: Set<String> = emptySet(),
     val missionsByAppId: Map<String, List<TestMission>> = emptyMap(),
     val currentQueueIndex: Int = 0,
     val targetDurationMs: Long = 60_000L,
@@ -47,11 +48,26 @@ data class ActiveQaSessionState(
         return ((remMs + 999L) / 1000L).toInt()
     }
 
+    val nextQueuedAppIndex: Int?
+        get() {
+            if (queueApps.isEmpty()) return null
+            val activeId = activeApp?.id
+            // Prefer the next uncompleted app after currentQueueIndex, then wrap once to catch skipped uncompleted apps
+            for (offset in 1 until queueApps.size) {
+                val idx = (currentQueueIndex + offset) % queueApps.size
+                val candidate = queueApps[idx]
+                if (candidate.id != activeId && candidate.id !in completedAppIdsToday) {
+                    return idx
+                }
+            }
+            return null
+        }
+
     val hasNextQueuedApp: Boolean
-        get() = queueApps.isNotEmpty() && currentQueueIndex + 1 < queueApps.size
+        get() = nextQueuedAppIndex != null
 
     val nextQueuedApp: AppListing?
-        get() = queueApps.getOrNull(currentQueueIndex + 1)
+        get() = nextQueuedAppIndex?.let { queueApps.getOrNull(it) }
 
     val activeAppMissions: List<TestMission>
         get() = activeApp?.let { missionsByAppId[it.id] }.orEmpty()
@@ -84,19 +100,23 @@ class QaSessionCoordinator(
     fun startQueue(
         apps: List<AppListing>,
         testerId: String,
-        missionsByAppId: Map<String, List<TestMission>> = emptyMap()
+        missionsByAppId: Map<String, List<TestMission>> = emptyMap(),
+        alreadyVerifiedAppIds: Set<String> = emptySet()
     ) {
         if (apps.isEmpty()) return
         _state.update { prev ->
+            val mergedCompleted = prev.completedAppIdsToday + alreadyVerifiedAppIds
             val preservedIdx = prev.activeApp?.id
                 ?.let { activeId -> apps.indexOfFirst { it.id == activeId } }
                 ?.takeIf { it >= 0 }
+                ?: apps.indexOfFirst { it.id !in mergedCompleted }.takeIf { it >= 0 }
                 ?: 0
             val preservedApp = apps[preservedIdx]
             if (prev.phase != QaSessionPhase.IDLE && prev.activeApp?.id == preservedApp.id) {
                 prev.copy(
                     testerId = testerId,
                     queueApps = apps,
+                    completedAppIdsToday = mergedCompleted,
                     missionsByAppId = if (missionsByAppId.isNotEmpty()) missionsByAppId else prev.missionsByAppId,
                     currentQueueIndex = preservedIdx
                 )
@@ -106,6 +126,7 @@ class QaSessionCoordinator(
                     activeApp = preservedApp,
                     testerId = testerId,
                     queueApps = apps,
+                    completedAppIdsToday = mergedCompleted,
                     missionsByAppId = missionsByAppId,
                     currentQueueIndex = preservedIdx
                 )
@@ -261,8 +282,10 @@ class QaSessionCoordinator(
         val now = clockRealtimeMs()
         _state.update { prev ->
             val banked = prev.currentElapsedMs(now)
+            val completedIds = prev.activeApp?.id?.let { prev.completedAppIdsToday + it } ?: prev.completedAppIdsToday
             val next = prev.copy(
                 phase = QaSessionPhase.VERIFIED,
+                completedAppIdsToday = completedIds,
                 accumulatedActiveMs = banked.coerceAtLeast(prev.accumulatedActiveMs),
                 segmentStartedRealtimeMs = null,
                 pauseReason = null,
@@ -297,8 +320,7 @@ class QaSessionCoordinator(
     fun skipCurrentQueuedApp(): AppListing? {
         var nextApp: AppListing? = null
         _state.update { prev ->
-            if (prev.queueApps.size <= 1) return@update prev
-            val nextIdx = (prev.currentQueueIndex + 1) % prev.queueApps.size
+            val nextIdx = prev.nextQueuedAppIndex ?: return@update prev
             nextApp = prev.queueApps[nextIdx]
             val updated = prev.copy(
                 phase = QaSessionPhase.IDLE,
@@ -319,10 +341,10 @@ class QaSessionCoordinator(
     fun advanceToNextQueuedApp(): AppListing? {
         var nextApp: AppListing? = null
         _state.update { prev ->
-            if (prev.phase == QaSessionPhase.PAUSED_FOR_FEEDBACK || !prev.hasNextQueuedApp) {
+            if (prev.phase == QaSessionPhase.PAUSED_FOR_FEEDBACK) {
                 return@update prev
             }
-            val nextIdx = prev.currentQueueIndex + 1
+            val nextIdx = prev.nextQueuedAppIndex ?: return@update prev
             nextApp = prev.queueApps[nextIdx]
             val updated = prev.copy(
                 phase = QaSessionPhase.IDLE,
@@ -346,10 +368,10 @@ class QaSessionCoordinator(
         val now = clockRealtimeMs()
         var nextApp: AppListing? = null
         _state.update { prev ->
-            if (prev.phase == QaSessionPhase.PAUSED_FOR_FEEDBACK || !prev.hasNextQueuedApp) {
+            if (prev.phase == QaSessionPhase.PAUSED_FOR_FEEDBACK) {
                 return@update prev
             }
-            val nextIdx = prev.currentQueueIndex + 1
+            val nextIdx = prev.nextQueuedAppIndex ?: return@update prev
             nextApp = prev.queueApps[nextIdx]
             val updated = prev.copy(
                 phase = QaSessionPhase.RUNNING_IN_TARGET_APP,

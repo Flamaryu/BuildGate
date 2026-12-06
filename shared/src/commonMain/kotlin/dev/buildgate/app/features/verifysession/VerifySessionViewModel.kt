@@ -311,20 +311,25 @@ class VerifySessionViewModel(
                 val allListings = appListingRepository.getListings().first()
                 val testerEnrollments = enrollmentRepository.getEnrollmentsForTester(effectiveTesterId).first()
                 val todayUtc = BuildGateClock.todayUtcDate()
+                val alreadyVerifiedTodayIds = testerEnrollments
+                    .filter { it.lastVerifiedUtcDate == todayUtc }
+                    .map { it.appId }
+                    .toSet()
                 val remainingEnrolled = testerEnrollments
                     .filter {
-                        it.status != dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED &&
+                        (it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE ||
+                            it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.PENDING_INSTALL) &&
                             it.lastVerifiedUtcDate != todayUtc &&
                             it.appId != currentApp.id
                     }
-                    .mapNotNull { enr -> allListings.find { it.id == enr.appId } }
+                    .mapNotNull { enr -> allListings.find { it.id == enr.appId && !it.isGraduated } }
                 val orderedQueue = listOf(currentApp) + remainingEnrolled
                 val missionsMap = orderedQueue.associate { queuedApp ->
                     queuedApp.id to runCatching {
                         appListingRepository.getMissionsForApp(queuedApp.id).first()
                     }.getOrDefault(emptyList())
                 }
-                sessionCoordinator.startQueue(orderedQueue, effectiveTesterId, missionsMap)
+                sessionCoordinator.startQueue(orderedQueue, effectiveTesterId, missionsMap, alreadyVerifiedTodayIds)
             } else {
                 val currentMissions = runCatching {
                     appListingRepository.getMissionsForApp(currentApp.id).first()

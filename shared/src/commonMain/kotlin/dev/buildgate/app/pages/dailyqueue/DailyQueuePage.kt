@@ -103,9 +103,17 @@ fun DailyQueuePage(
         }
     }
 
-    LaunchedEffect(enrolledApps) {
-        if (enrolledApps.isNotEmpty() && coordinator.state.value.queueApps.map { it.id } != enrolledApps.map { it.id }) {
-            coordinator.startQueue(enrolledApps, testerId)
+    val alreadyVerifiedTodayIds = remember(enrollments, todayUtc) {
+        enrollments.filter { it.lastVerifiedUtcDate == todayUtc }.map { it.appId }.toSet()
+    }
+
+    LaunchedEffect(enrolledApps, alreadyVerifiedTodayIds) {
+        if (enrolledApps.isNotEmpty()) {
+            coordinator.startQueue(
+                apps = enrolledApps,
+                testerId = testerId,
+                alreadyVerifiedAppIds = alreadyVerifiedTodayIds
+            )
         }
     }
 

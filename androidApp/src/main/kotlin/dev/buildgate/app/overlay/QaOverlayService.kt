@@ -610,7 +610,7 @@ class QaOverlayService : Service() {
                     card.addView(nextBtn)
                 } else if (isReadyForNext && nextQueued == null) {
                     val finishBtn = Button(this).apply {
-                        text = "✅ Finish Queue & Close Pill"
+                        text = "🎉 All Done Today • Close Pill"
                         isAllCaps = false
                         setTextColor(Color.WHITE)
                         typeface = Typeface.DEFAULT_BOLD
@@ -666,7 +666,7 @@ class QaOverlayService : Service() {
                     GlobalQaSession.coordinator.pauseForFeedback("Quick QA Feedback")
                     switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
                 })
-                if (snap.queueApps.size > 1) {
+                if (snap.hasNextQueuedApp) {
                     card.addView(menuButton("⏭️ Skip to Next App in Queue") {
                         val skippedTo = GlobalQaSession.coordinator.skipCurrentQueuedApp()
                         if (skippedTo != null) {
@@ -1145,6 +1145,11 @@ class QaOverlayService : Service() {
                 openBuildGateQueueScreen()
             }
         } else {
+            android.widget.Toast.makeText(
+                this,
+                "🎉 All daily check-ins complete for today!",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
             openBuildGateQueueScreen()
             // Keep overlay/FGS alive briefly so Android 14-17 BAL allows MainActivity to come to foreground
             mainHandler.postDelayed({ dismissOverlayCompletely() }, 350L)
