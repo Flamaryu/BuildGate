@@ -75,6 +75,7 @@ High-priority features approved for upcoming milestones.
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Priority | Summary |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | `BG-011` | **AI QA Mission Generator (Gemini)** | AI / Developer | 0 | 1 | P1 | Paste app description or release notes ➔ AI generates concrete, testable QA missions |
+| `BG-030` | **Launch Day Spotlight (`-150⚡` Karma Ping for Graduated Apps)** | Economy / Growth | 0 | 1 | P1 | Let owners of `🏆 Live on Play` graduated apps spend `-150⚡` (1×/30d cooldown) to pin their app for 72h and send a policy-safe, zero-Karma-for-reviewers launch announcement push (with an Account opt-out toggle) |
 | `BG-012` | **Randomized / Stratified Mission Assignment** | AI / QA | 0 | 1 | P1 | Randomly assigns different missions across your 16+ testers so every screen/flow gets coverage instead of everyone testing screen 1 |
 | `BG-024` | **Passkeys (WebAuthn Biometric Sign-In)** | Auth | 0 | 1 | P2 | Passwordless Face/Fingerprint sign-in via Android Credential Manager + WebAuthn (`assetlinks.json` prepped) |
 
