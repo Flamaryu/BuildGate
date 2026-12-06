@@ -1856,6 +1856,16 @@ private fun HealthTabContent(
     val scope = rememberCoroutineScope()
     var isNudging by remember(app.id) { mutableStateOf(false) }
     var nudgeFeedback by remember(app.id) { mutableStateOf<String?>(null) }
+    var isSweepingInactive by remember(app.id) { mutableStateOf(false) }
+
+    // Auto-sweep 3+ day ghost testers whenever owner opens 14-Day Health
+    LaunchedEffect(app.id) {
+        enrollmentRepo.sweepInactiveEnrollments(app.id).onSuccess { dropped ->
+            if (dropped > 0) {
+                onShowMessage("🧹 Auto-removed $dropped inactive ghost tester(s) (3+ days silent) and freed their roster slot(s).")
+            }
+        }
+    }
     var externalTestersInput by remember(app.id, app.externalTestersCount) {
         mutableStateOf(if (app.externalTestersCount > 0) app.externalTestersCount.toString() else "")
     }
@@ -2213,6 +2223,36 @@ private fun HealthTabContent(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+
+                OutlinedButton(
+                    onClick = {
+                        if (isSweepingInactive) return@OutlinedButton
+                        isSweepingInactive = true
+                        scope.launch {
+                            enrollmentRepo.sweepInactiveEnrollments(app.id).fold(
+                                onSuccess = { dropped ->
+                                    isSweepingInactive = false
+                                    val msg = if (dropped > 0) {
+                                        "🧹 Removed $dropped inactive tester(s) (3+ days silent), applied -10⚡ / -0.25★, and freed their slot(s)!"
+                                    } else {
+                                        "✅ No inactive ghost testers (3+ days silent) to remove."
+                                    }
+                                    nudgeFeedback = msg
+                                    onShowMessage(msg)
+                                },
+                                onFailure = { err ->
+                                    isSweepingInactive = false
+                                    onShowMessage(err.message ?: "Couldn't run inactive sweep right now.")
+                                }
+                            )
+                        }
+                    },
+                    enabled = !isSweepingInactive,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(if (isSweepingInactive) "Sweeping Inactive Testers..." else "🧹 Sweep Inactive Ghost Testers (3+ Days Silent)")
+                }
             }
         }
 
@@ -2309,7 +2349,9 @@ private fun HealthTabContent(
                     )
                     sortedRoster.forEachIndexed { idx, enr ->
                         val statusTag = when {
-                            enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED -> "🏆 14d Done"
+                            enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED -> "🏆 ${app.targetDays}d Done"
+                            enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.DROPPED_INACTIVE -> "❌ Removed (Inactive)"
+                            enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.DROPPED_UNINSTALLED -> "❌ Uninstalled Early"
                             enr.lastVerifiedUtcDate == todayUtc -> "✅ Verified Today"
                             enr.verifiedDaysCount > 0 -> "⏳ Pending Today"
                             else -> "⚠️ Day 0"

@@ -74,6 +74,7 @@ interface EnrollmentRepository {
         reason: UnenrollReason = UnenrollReason.STEPPING_AWAY
     ): Result<UnenrollOutcome>
     suspend fun nudgePendingTesters(appId: String): Result<Int>
+    suspend fun sweepInactiveEnrollments(appId: String? = null): Result<Int> = Result.success(0)
 }
 
 class DemoEnrollmentRepository : EnrollmentRepository {

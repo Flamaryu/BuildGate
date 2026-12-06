@@ -264,6 +264,15 @@ class SupabaseAuthRepository(
         }
     }
 
+    override suspend fun refreshProfile() {
+        val uid = sessionState.value.user?.id ?: client.auth.currentUserOrNull()?.id ?: return
+        val refreshed = fetchProfile(uid)
+        refreshLedger(uid)
+        if (refreshed != null && sessionState.value.user?.id == uid) {
+            sessionState.value = sessionState.value.copy(profile = refreshed)
+        }
+    }
+
     override suspend fun handleAuthCallbackUri(uri: String): Boolean = runCatching {
         val query = uri.substringAfter("?", "").substringBefore("#")
         val code = query.split("&").firstOrNull { it.startsWith("code=") }?.substringAfter("code=")
@@ -733,7 +742,16 @@ class SupabaseEnrollmentRepository(
         versionCode: Long?
     ): Enrollment? {
         val existing = getEnrollment(appId, testerId) ?: return null
-        if (versionCode != null) {
+        if (!isInstalled && existing.status == EnrollmentStatus.ACTIVE && existing.verifiedDaysCount > 0) {
+            existing.id.toLongOrNull()?.let { numericEnrollmentId ->
+                runCatching {
+                    client.postgrest.rpc(
+                        "record_early_uninstall_penalty",
+                        buildJsonObject { put("p_enrollment_id", numericEnrollmentId) }
+                    )
+                }
+            }
+        } else if (versionCode != null) {
             runCatching {
                 client.from("enrollments").update({
                     set("last_seen_version_code", versionCode)
@@ -836,6 +854,21 @@ class SupabaseEnrollmentRepository(
             buildJsonObject { put("p_app_id", numericAppId) }
         ).decodeAs<JsonObject>()
         json["nudged_count"]?.jsonPrimitive?.intOrNull ?: 0
+    }
+
+    override suspend fun sweepInactiveEnrollments(appId: String?): Result<Int> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val json = client.postgrest.rpc(
+            "sweep_inactive_enrollments",
+            buildJsonObject {
+                appId?.toLongOrNull()?.let { put("p_app_id", it) }
+            }
+        ).decodeAs<JsonObject>()
+        val dropped = json["dropped_count"]?.jsonPrimitive?.intOrNull ?: 0
+        if (dropped > 0) {
+            refresh()
+        }
+        dropped
     }
 }
 

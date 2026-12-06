@@ -82,7 +82,7 @@ fun DailyQueuePage(
 
     val enrolledApps = remember(allListings, enrollments) {
         enrollments
-            .filter { it.status != EnrollmentStatus.COMPLETED }
+            .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.PENDING_INSTALL }
             .sortedWith(compareBy({ it.enrolledAtIso }, { it.id }))
             .mapNotNull { enr -> allListings.find { it.id == enr.appId && !it.isGraduated } }
     }

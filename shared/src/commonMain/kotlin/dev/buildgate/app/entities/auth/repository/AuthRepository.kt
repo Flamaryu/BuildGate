@@ -29,6 +29,7 @@ interface AuthRepository {
     suspend fun signUpWithEmail(email: String, pass: String, username: String): Result<AuthSession>
     suspend fun registerCurrentDevice(device: DeviceMetadata)
     suspend fun awardKarma(userId: String, delta: Int, reason: KarmaReason, appId: String? = null, note: String = "")
+    suspend fun refreshProfile() {}
     suspend fun handleAuthCallbackUri(uri: String): Boolean
     suspend fun signOut()
     suspend fun deleteAccount(): Result<Unit>
