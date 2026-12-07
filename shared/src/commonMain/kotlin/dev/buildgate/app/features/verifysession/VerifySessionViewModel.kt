@@ -274,10 +274,14 @@ class VerifySessionViewModel(
             }
             val effectiveTesterId = session.user?.id ?: activeTesterId
             var resolvedEnrollmentId = enrollment?.id
+            var resolvedTesterToken = enrollment?.deeplinkTesterToken
             if (effectiveTesterId.isNotBlank()) {
                 val enrollResult = runCatching {
                     val ensured = enrollmentRepository.enrollInApp(currentApp.id, effectiveTesterId)
                     resolvedEnrollmentId = ensured.id
+                    if (!ensured.deeplinkTesterToken.isNullOrBlank()) {
+                        resolvedTesterToken = ensured.deeplinkTesterToken
+                    }
                     enrollmentRepository.markOnboardingStep(
                         appId = currentApp.id,
                         testerId = effectiveTesterId,
@@ -329,7 +333,16 @@ class VerifySessionViewModel(
                         appListingRepository.getMissionsForApp(queuedApp.id).first()
                     }.getOrDefault(emptyList())
                 }
-                sessionCoordinator.startQueue(orderedQueue, effectiveTesterId, missionsMap, alreadyVerifiedTodayIds)
+                val testerTokensMap = testerEnrollments
+                    .mapNotNull { enr -> enr.deeplinkTesterToken?.takeIf { it.isNotBlank() }?.let { enr.appId to it } }
+                    .toMap() + (resolvedTesterToken?.takeIf { it.isNotBlank() }?.let { mapOf(currentApp.id to it) } ?: emptyMap())
+                sessionCoordinator.startQueue(
+                    apps = orderedQueue,
+                    testerId = effectiveTesterId,
+                    missionsByAppId = missionsMap,
+                    alreadyVerifiedAppIds = alreadyVerifiedTodayIds,
+                    testerTokensByAppId = testerTokensMap
+                )
             } else {
                 val currentMissions = runCatching {
                     appListingRepository.getMissionsForApp(currentApp.id).first()
@@ -348,7 +361,8 @@ class VerifySessionViewModel(
             val launched = platformVerifier.launchTargetApp(
                 packageName = currentApp.packageName,
                 sessionToken = sessionToken,
-                deepLinkScheme = currentApp.deepLinkScheme
+                deepLinkScheme = currentApp.deepLinkScheme,
+                testerToken = resolvedTesterToken
             )
             if (!launched) {
                 sessionCoordinator.stopSession()

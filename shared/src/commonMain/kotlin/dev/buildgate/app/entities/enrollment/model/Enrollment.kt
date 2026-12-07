@@ -25,6 +25,7 @@ data class Enrollment(
     @SerialName("extra_grace_days") val extraGraceDays: Int = 0,
     @SerialName("last_verified_utc_date") val lastVerifiedUtcDate: String? = null,
     @SerialName("last_seen_version_code") val lastSeenVersionCode: Long? = null,
+    @SerialName("deeplink_tester_token") val deeplinkTesterToken: String? = null,
     val status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     @SerialName("enrolled_at") val enrolledAtIso: String = "",
     @kotlinx.serialization.Transient val testerUsername: String? = null,
@@ -47,3 +48,11 @@ data class Enrollment(
             return "★ $rounded · $badge"
         }
 }
+
+@Serializable
+data class ExternalTelemetrySummary(
+    @SerialName("opened_today") val openedToday: Int = 0,
+    @SerialName("active_10s_today") val active10sToday: Int = 0,
+    @SerialName("verified_60s_today") val verified60sToday: Int = 0,
+    @SerialName("unique_14d_installs") val unique14dInstalls: Int = 0
+)

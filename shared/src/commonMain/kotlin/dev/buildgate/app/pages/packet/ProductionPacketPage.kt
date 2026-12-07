@@ -26,10 +26,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,11 +79,20 @@ fun ProductionPacketPage(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val platformVerifier: PlatformVerifier = koinInject()
+    var extTelemetry by remember(appId) {
+        mutableStateOf(dev.buildgate.app.entities.enrollment.model.ExternalTelemetrySummary())
+    }
+    LaunchedEffect(appId) {
+        extTelemetry = enrollmentRepository.getExternalTelemetry(appId)
+    }
 
     val buildGateActiveCount = enrollments.count {
         it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.COMPLETED
     }.coerceAtLeast(app?.activeTestersCount ?: 0)
-    val externalTestersCount = (app?.externalTestersCount ?: 0).coerceAtLeast(0)
+    val externalTestersCount = maxOf(
+        (app?.externalTestersCount ?: 0).coerceAtLeast(0),
+        extTelemetry.unique14dInstalls
+    )
     val combinedActiveCount = buildGateActiveCount + externalTestersCount
     val targetDays = app?.targetDays ?: 14
     val targetTesters = (app?.targetTesters ?: 16).coerceAtLeast(12)

@@ -12,6 +12,7 @@ import dev.buildgate.app.entities.dailyverification.model.VerificationMethod
 import dev.buildgate.app.entities.enrollment.domain.VerificationOutcome
 import dev.buildgate.app.entities.enrollment.model.Enrollment
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
+import dev.buildgate.app.entities.enrollment.model.ExternalTelemetrySummary
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.enrollment.repository.UnenrollOutcome
 import dev.buildgate.app.entities.enrollment.repository.UnenrollReason
@@ -869,6 +870,23 @@ class SupabaseEnrollmentRepository(
             refresh()
         }
         dropped
+    }
+
+    override suspend fun getExternalTelemetry(appId: String): ExternalTelemetrySummary {
+        val numericAppId = appId.toLongOrNull() ?: return ExternalTelemetrySummary()
+        return runCatching {
+            runCatching { client.auth.awaitInitialization() }
+            val json = client.postgrest.rpc(
+                "get_external_telemetry_summary",
+                buildJsonObject { put("p_app_id", numericAppId) }
+            ).decodeAs<JsonObject>()
+            ExternalTelemetrySummary(
+                openedToday = json["opened_today"]?.jsonPrimitive?.intOrNull ?: 0,
+                active10sToday = json["active_10s_today"]?.jsonPrimitive?.intOrNull ?: 0,
+                verified60sToday = json["verified_60s_today"]?.jsonPrimitive?.intOrNull ?: 0,
+                unique14dInstalls = json["unique_14d_installs"]?.jsonPrimitive?.intOrNull ?: 0
+            )
+        }.getOrDefault(ExternalTelemetrySummary())
     }
 }
 

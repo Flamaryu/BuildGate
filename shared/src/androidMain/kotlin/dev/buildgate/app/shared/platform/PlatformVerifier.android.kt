@@ -56,7 +56,8 @@ class AndroidPlatformVerifier(
     override fun launchTargetApp(
         packageName: String,
         sessionToken: String,
-        deepLinkScheme: String?
+        deepLinkScheme: String?,
+        testerToken: String?
     ): Boolean {
         val context = contextProvider() ?: return false
         if (!inspectInstalledApp(packageName).isInstalled) return false
@@ -65,8 +66,13 @@ class AndroidPlatformVerifier(
             // Tier 2: Attempt custom deep-link handshake URI first if configured by developer
             if (!deepLinkScheme.isNullOrBlank()) {
                 val callbackParam = Uri.encode("buildgate://verify-callback")
+                val tokenSuffix = if (!testerToken.isNullOrBlank()) {
+                    "&bg_tester_token=${Uri.encode(testerToken)}"
+                } else {
+                    ""
+                }
                 val deepUri = Uri.parse(
-                    "${deepLinkScheme.trim()}://buildgate-verify?nonce=$sessionToken&callback=$callbackParam"
+                    "${deepLinkScheme.trim()}://buildgate-verify?nonce=$sessionToken&callback=$callbackParam$tokenSuffix"
                 )
                 val deepIntent = Intent(Intent.ACTION_VIEW, deepUri).apply {
                     setPackage(packageName)

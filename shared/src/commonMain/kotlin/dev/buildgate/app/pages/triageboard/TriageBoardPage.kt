@@ -1857,9 +1857,13 @@ private fun HealthTabContent(
     var isNudging by remember(app.id) { mutableStateOf(false) }
     var nudgeFeedback by remember(app.id) { mutableStateOf<String?>(null) }
     var isSweepingInactive by remember(app.id) { mutableStateOf(false) }
+    var extTelemetry by remember(app.id) {
+        mutableStateOf(dev.buildgate.app.entities.enrollment.model.ExternalTelemetrySummary())
+    }
 
-    // Auto-sweep 3+ day ghost testers whenever owner opens 14-Day Health
+    // Auto-sweep 3+ day ghost testers + load anonymous external Deep-Link telemetry
     LaunchedEffect(app.id) {
+        extTelemetry = enrollmentRepo.getExternalTelemetry(app.id)
         enrollmentRepo.sweepInactiveEnrollments(app.id).onSuccess { dropped ->
             if (dropped > 0) {
                 onShowMessage("🧹 Auto-removed $dropped inactive ghost tester(s) (3+ days silent) and freed their roster slot(s).")
@@ -1975,7 +1979,8 @@ private fun HealthTabContent(
     val distinctModels = feedbackItems.map { it.deviceMetadata.model }.filter { it.isNotBlank() }.distinct()
     val distinctOs = feedbackItems.map { it.deviceMetadata.osVersion }.filter { it.isNotBlank() }.distinct()
 
-    val combinedTestersCount = (enrolledCount + app.externalTestersCount).coerceAtLeast(app.totalCombinedTesters)
+    val effectiveExternalCount = maxOf(app.externalTestersCount, extTelemetry.unique14dInstalls)
+    val combinedTestersCount = (enrolledCount + effectiveExternalCount).coerceAtLeast(app.totalCombinedTesters)
     val (readinessLabel, readinessSubtitle) = when {
         completedCount >= 12 -> "🏆 Ready for Production" to "12+ testers have completed the full ${app.targetDays}-day closed test!"
         combinedTestersCount >= 16 -> "🟢 Healthy Buffer" to "+${combinedTestersCount - 12} testers above Google Play's 12-tester minimum."
@@ -2043,12 +2048,12 @@ private fun HealthTabContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     HealthStatTile(
-                        value = if (app.externalTestersCount > 0) {
-                            "$enrolledCount+${app.externalTestersCount} / ${app.targetTesters}"
+                        value = if (effectiveExternalCount > 0) {
+                            "$enrolledCount+$effectiveExternalCount / ${app.targetTesters}"
                         } else {
                             "$enrolledCount / ${app.targetTesters}"
                         },
-                        label = if (app.externalTestersCount > 0) "BuildGate + External" else "Active Roster",
+                        label = if (effectiveExternalCount > 0) "BuildGate + External" else "Active Roster",
                         modifier = Modifier.weight(1f)
                     )
                     HealthStatTile(
@@ -2096,8 +2101,8 @@ private fun HealthTabContent(
                         Text(
                             text = buildString {
                                 append("Started ${app.cohortStartDateLabel ?: "recently"} • Synced Safe-to-Uninstall Date: ${app.safeUninstallDateLabel ?: "TBD"}")
-                                if (app.externalTestersCount > 0) {
-                                    append(" • Includes ${app.externalTestersCount} external tester(s)")
+                                if (effectiveExternalCount > 0) {
+                                    append(" • Includes $effectiveExternalCount external tester(s)")
                                 }
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -2252,6 +2257,100 @@ private fun HealthTabContent(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(if (isSweepingInactive) "Sweeping Inactive Testers..." else "🧹 Sweep Inactive Ghost Testers (3+ Days Silent)")
+                }
+            }
+        }
+
+        // 1b. 🌍 External Tester Telemetry & Home-Screen Auto-Credit (Deep-Link v2)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "🌍 External Tester Telemetry",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (app.hasDeepLinkHandshake) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceVariant
+                            )
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = if (app.hasDeepLinkHandshake) "Deep-Link Active" else "Optional",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (app.hasDeepLinkHandshake) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+                if (app.hasDeepLinkHandshake || extTelemetry.unique14dInstalls > 0) {
+                    Text(
+                        text = "Anonymous daily pings from non-BuildGate testers (zero PII). BuildGate testers who open your app from their home screen also auto-verify at 60s.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HealthStatTile(
+                            value = "${extTelemetry.openedToday}",
+                            label = "Opened Today",
+                            modifier = Modifier.weight(1f)
+                        )
+                        HealthStatTile(
+                            value = "${extTelemetry.active10sToday}",
+                            label = "10s+ Active",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        HealthStatTile(
+                            value = "${extTelemetry.verified60sToday}",
+                            label = "60s+ Verified",
+                            modifier = Modifier.weight(1f)
+                        )
+                        HealthStatTile(
+                            value = "${extTelemetry.unique14dInstalls}",
+                            label = "14d Unique External",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "Enable the optional Deep-Link Handshake in Edit Campaign to track anonymous external tester opens (0s / 10s+ / 60s+) and auto-verify BuildGate testers when they open your app from their home screen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(
+                        onClick = onEditCampaign,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("🔗 Enable Deep-Link Handshake")
+                    }
                 }
             }
         }

@@ -124,7 +124,8 @@ class WasmJsPlatformVerifier : PlatformVerifier {
     override fun launchTargetApp(
         packageName: String,
         sessionToken: String,
-        deepLinkScheme: String?
+        deepLinkScheme: String?,
+        testerToken: String?
     ): Boolean = false
 
     override fun openExternalUrl(url: String) {

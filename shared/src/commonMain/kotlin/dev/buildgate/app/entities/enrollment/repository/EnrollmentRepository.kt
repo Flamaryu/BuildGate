@@ -6,6 +6,7 @@ import dev.buildgate.app.entities.enrollment.domain.StreakAndKarmaCalculator
 import dev.buildgate.app.entities.enrollment.domain.VerificationOutcome
 import dev.buildgate.app.entities.enrollment.model.Enrollment
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
+import dev.buildgate.app.entities.enrollment.model.ExternalTelemetrySummary
 import dev.buildgate.app.shared.time.BuildGateClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,6 +76,7 @@ interface EnrollmentRepository {
     ): Result<UnenrollOutcome>
     suspend fun nudgePendingTesters(appId: String): Result<Int>
     suspend fun sweepInactiveEnrollments(appId: String? = null): Result<Int> = Result.success(0)
+    suspend fun getExternalTelemetry(appId: String): ExternalTelemetrySummary = ExternalTelemetrySummary()
 }
 
 class DemoEnrollmentRepository : EnrollmentRepository {

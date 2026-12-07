@@ -16,7 +16,8 @@ interface PlatformVerifier {
     fun launchTargetApp(
         packageName: String,
         sessionToken: String,
-        deepLinkScheme: String? = null
+        deepLinkScheme: String? = null,
+        testerToken: String? = null
     ): Boolean
 
     fun openExternalUrl(url: String)

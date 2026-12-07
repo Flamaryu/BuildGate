@@ -25,6 +25,7 @@ data class ActiveQaSessionState(
     val queueApps: List<AppListing> = emptyList(),
     val completedAppIdsToday: Set<String> = emptySet(),
     val missionsByAppId: Map<String, List<TestMission>> = emptyMap(),
+    val testerTokensByAppId: Map<String, String> = emptyMap(),
     val currentQueueIndex: Int = 0,
     val targetDurationMs: Long = 60_000L,
     val accumulatedActiveMs: Long = 0L,
@@ -101,11 +102,13 @@ class QaSessionCoordinator(
         apps: List<AppListing>,
         testerId: String,
         missionsByAppId: Map<String, List<TestMission>> = emptyMap(),
-        alreadyVerifiedAppIds: Set<String> = emptySet()
+        alreadyVerifiedAppIds: Set<String> = emptySet(),
+        testerTokensByAppId: Map<String, String> = emptyMap()
     ) {
         if (apps.isEmpty()) return
         _state.update { prev ->
             val mergedCompleted = prev.completedAppIdsToday + alreadyVerifiedAppIds
+            val mergedTokens = prev.testerTokensByAppId + testerTokensByAppId
             val preservedIdx = prev.activeApp?.id
                 ?.let { activeId -> apps.indexOfFirst { it.id == activeId } }
                 ?.takeIf { it >= 0 }
@@ -118,6 +121,7 @@ class QaSessionCoordinator(
                     queueApps = apps,
                     completedAppIdsToday = mergedCompleted,
                     missionsByAppId = if (missionsByAppId.isNotEmpty()) missionsByAppId else prev.missionsByAppId,
+                    testerTokensByAppId = mergedTokens,
                     currentQueueIndex = preservedIdx
                 )
             } else {
@@ -128,6 +132,7 @@ class QaSessionCoordinator(
                     queueApps = apps,
                     completedAppIdsToday = mergedCompleted,
                     missionsByAppId = missionsByAppId,
+                    testerTokensByAppId = mergedTokens,
                     currentQueueIndex = preservedIdx
                 )
             }

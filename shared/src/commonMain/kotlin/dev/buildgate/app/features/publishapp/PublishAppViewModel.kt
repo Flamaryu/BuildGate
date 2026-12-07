@@ -98,19 +98,42 @@ data class PublishAppUiState(
             DeepLinkSnippetLanguage.KOTLIN -> SplitDeepLinkSnippet(
                 manifestPath = "app/src/main/AndroidManifest.xml (inside main <activity>)",
                 manifestXml = manifestXml,
-                handlerPath = "MainActivity.kt (call from onCreate & onNewIntent)",
+                handlerPath = "MainActivity.kt (call from onCreate & onNewIntent; handles both BuildGate & External testers)",
                 handlerCode = """
-intent?.data?.takeIf { it.scheme == "$scheme" && it.host == "buildgate-verify" }?.let { uri ->
-    val nonce = uri.getQueryParameter("nonce") ?: return@let
-    lifecycleScope.launch(Dispatchers.IO) {
+// 1. Save BuildGate tester token & confirm deep-link launch
+val prefs = getSharedPreferences("buildgate_prefs", MODE_PRIVATE)
+val installId = prefs.getString("bg_install_id", null)
+    ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("bg_install_id", it).apply() }
+
+fun postBg(json: String) = lifecycleScope.launch(Dispatchers.IO) {
+    runCatching {
         (URL("$endpoint").openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            doOutput = true
+            requestMethod = "POST"; doOutput = true
             setRequestProperty("Content-Type", "application/json")
-            outputStream.write("{\"nonce\":\"${'$'}nonce\",\"package_name\":\"$pkg\"}".toByteArray())
-            inputStream.close()
+            outputStream.write(json.toByteArray()); inputStream.close()
         }
     }
+}
+
+intent?.data?.takeIf { it.scheme == "$scheme" && it.host == "buildgate-verify" }?.let { uri ->
+    uri.getQueryParameter("bg_tester_token")?.let { tok ->
+        prefs.edit().putString("bg_tester_token", tok).apply()
+        postBg("{\"package_name\":\"$pkg\",\"bg_tester_token\":\"${'$'}tok\",\"install_id\":\"${'$'}installId\",\"active_seconds\":0}")
+    }
+    uri.getQueryParameter("nonce")?.let { nonce ->
+        postBg("{\"nonce\":\"${'$'}nonce\",\"package_name\":\"$pkg\"}")
+    }
+}
+
+// 2. Home-screen auto-credit (BuildGate testers) + anonymous 0s / 10s / 60s telemetry (External testers)
+lifecycleScope.launch {
+    val tok = prefs.getString("bg_tester_token", null)
+    val idField = if (tok != null) "\"bg_tester_token\":\"${'$'}tok\",\"install_id\":\"${'$'}installId\"" else "\"install_id\":\"${'$'}installId\""
+    postBg("{\"package_name\":\"$pkg\",${'$'}idField,\"active_seconds\":0}")
+    kotlinx.coroutines.delay(10_000L)
+    postBg("{\"package_name\":\"$pkg\",${'$'}idField,\"active_seconds\":10}")
+    kotlinx.coroutines.delay(50_000L)
+    postBg("{\"package_name\":\"$pkg\",${'$'}idField,\"active_seconds\":60}")
 }
                 """.trimIndent()
             )
@@ -118,64 +141,126 @@ intent?.data?.takeIf { it.scheme == "$scheme" && it.host == "buildgate-verify" }
             DeepLinkSnippetLanguage.JAVA -> SplitDeepLinkSnippet(
                 manifestPath = "app/src/main/AndroidManifest.xml (inside main <activity>)",
                 manifestXml = manifestXml,
-                handlerPath = "MainActivity.java (call from onCreate & onNewIntent)",
+                handlerPath = "MainActivity.java (call from onCreate & onNewIntent; handles BuildGate & External testers)",
                 handlerCode = """
+SharedPreferences prefs = getSharedPreferences("buildgate_prefs", MODE_PRIVATE);
+String installId = prefs.getString("bg_install_id", null);
+if (installId == null) {
+    installId = java.util.UUID.randomUUID().toString();
+    prefs.edit().putString("bg_install_id", installId).apply();
+}
+final String fInstallId = installId;
+ExecutorService bgExec = Executors.newSingleThreadExecutor();
+java.util.function.Consumer<String> postBg = json -> bgExec.execute(() -> {
+    try {
+        HttpURLConnection c = (HttpURLConnection) new URL("$endpoint").openConnection();
+        c.setRequestMethod("POST"); c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.getOutputStream().write(json.getBytes()); c.getInputStream().close();
+    } catch (Exception ignored) {}
+});
+
 Uri uri = getIntent() != null ? getIntent().getData() : null;
 if (uri != null && "$scheme".equals(uri.getScheme()) && "buildgate-verify".equals(uri.getHost())) {
+    String tok = uri.getQueryParameter("bg_tester_token");
+    if (tok != null) prefs.edit().putString("bg_tester_token", tok).apply();
     String nonce = uri.getQueryParameter("nonce");
-    if (nonce != null) {
-        Executors.newSingleThreadExecutor().execute(() -> {
-            try {
-                HttpURLConnection c = (HttpURLConnection) new URL("$endpoint").openConnection();
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json");
-                c.getOutputStream().write(("{\"nonce\":\"" + nonce + "\",\"package_name\":\"$pkg\"}").getBytes());
-                c.getInputStream().close();
-            } catch (Exception ignored) {}
-        });
-    }
+    if (nonce != null) postBg.accept("{\"nonce\":\"" + nonce + "\",\"package_name\":\"$pkg\"}");
 }
+
+String tok = prefs.getString("bg_tester_token", null);
+String idField = tok != null
+    ? "\"bg_tester_token\":\"" + tok + "\",\"install_id\":\"" + fInstallId + "\""
+    : "\"install_id\":\"" + fInstallId + "\"";
+Handler h = new Handler(Looper.getMainLooper());
+postBg.accept("{\"package_name\":\"$pkg\"," + idField + ",\"active_seconds\":0}");
+h.postDelayed(() -> postBg.accept("{\"package_name\":\"$pkg\"," + idField + ",\"active_seconds\":10}"), 10000);
+h.postDelayed(() -> postBg.accept("{\"package_name\":\"$pkg\"," + idField + ",\"active_seconds\":60}"), 60000);
                 """.trimIndent()
             )
 
             DeepLinkSnippetLanguage.FLUTTER -> SplitDeepLinkSnippet(
                 manifestPath = "android/app/src/main/AndroidManifest.xml (inside MainActivity)",
                 manifestXml = manifestXml,
-                handlerPath = "lib/main.dart (pubspec: app_links; built-in dart:io HttpClient)",
+                handlerPath = "lib/main.dart (pubspec: app_links, shared_preferences; built-in dart:io HttpClient)",
                 handlerCode = """
-AppLinks().uriLinkStream.listen((uri) async {
-  if (uri.scheme == '$scheme' && uri.host == 'buildgate-verify') {
-    final nonce = uri.queryParameters['nonce'];
-    if (nonce == null) return;
+Future<void> postBg(Map<String, dynamic> body) async {
+  try {
     final req = await HttpClient().postUrl(Uri.parse('$endpoint'));
     req.headers.contentType = ContentType.json;
-    req.write(jsonEncode({'nonce': nonce, 'package_name': '$pkg'}));
+    req.write(jsonEncode(body));
     await (await req.close()).drain();
+  } catch (_) {}
+}
+
+Future<void> initBuildGate() async {
+  final prefs = await SharedPreferences.getInstance();
+  final installId = prefs.getString('bg_install_id') ??
+      '${'$'}{DateTime.now().microsecondsSinceEpoch}-${'$'}{Random().nextInt(999999)}';
+  await prefs.setString('bg_install_id', installId);
+
+  AppLinks().uriLinkStream.listen((uri) async {
+    if (uri.scheme == '$scheme' && uri.host == 'buildgate-verify') {
+      final tok = uri.queryParameters['bg_tester_token'];
+      if (tok != null) await prefs.setString('bg_tester_token', tok);
+      final nonce = uri.queryParameters['nonce'];
+      if (nonce != null) await postBg({'nonce': nonce, 'package_name': '$pkg'});
+    }
+  });
+
+  final tok = prefs.getString('bg_tester_token');
+  for (final sec in [0, 10, 60]) {
+    Future.delayed(Duration(seconds: sec), () => postBg({
+      'package_name': '$pkg',
+      if (tok != null) 'bg_tester_token': tok,
+      'install_id': installId,
+      'active_seconds': sec,
+    }));
   }
-});
+}
                 """.trimIndent()
             )
 
             DeepLinkSnippetLanguage.REACT_NATIVE -> SplitDeepLinkSnippet(
                 manifestPath = "android/app/src/main/AndroidManifest.xml (or Expo app.json \"scheme\": \"$scheme\")",
                 manifestXml = manifestXml,
-                handlerPath = "App.tsx (React Native / Expo Linking API)",
+                handlerPath = "App.tsx (React Native / Expo Linking + AsyncStorage)",
                 handlerCode = """
 import { Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const handleUrl = ({ url }: { url: string }) => {
-  if (!url.startsWith('$scheme://buildgate-verify')) return;
-  const nonce = new URL(url).searchParams.get('nonce');
-  if (!nonce) return;
+const postBg = (body: Record<string, unknown>) =>
   fetch('$endpoint', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ nonce, package_name: '$pkg' }),
-  });
+    body: JSON.stringify(body),
+  }).catch(() => {});
+
+const handleUrl = async ({ url }: { url: string }) => {
+  if (!url.startsWith('$scheme://buildgate-verify')) return;
+  const params = new URL(url).searchParams;
+  const tok = params.get('bg_tester_token');
+  if (tok) await AsyncStorage.setItem('bg_tester_token', tok);
+  const nonce = params.get('nonce');
+  if (nonce) postBg({ nonce, package_name: '$pkg' });
 };
-Linking.getInitialURL().then(url => url && handleUrl({ url }));
-Linking.addEventListener('url', handleUrl);
+
+(async () => {
+  let installId = await AsyncStorage.getItem('bg_install_id');
+  if (!installId) {
+    installId = `${'$'}{Date.now()}-${'$'}{Math.random().toString(36).slice(2)}`;
+    await AsyncStorage.setItem('bg_install_id', installId);
+  }
+  const initial = await Linking.getInitialURL();
+  if (initial) await handleUrl({ url: initial });
+  Linking.addEventListener('url', handleUrl);
+
+  const tok = await AsyncStorage.getItem('bg_tester_token');
+  const base = { package_name: '$pkg', install_id: installId, ...(tok ? { bg_tester_token: tok } : {}) };
+  postBg({ ...base, active_seconds: 0 });
+  setTimeout(() => postBg({ ...base, active_seconds: 10 }), 10_000);
+  setTimeout(() => postBg({ ...base, active_seconds: 60 }), 60_000);
+})();
                 """.trimIndent()
             )
 
@@ -185,16 +270,35 @@ Linking.addEventListener('url', handleUrl);
                 handlerPath = "BuildGateVerifier.cs (attach to a GameObject in your first scene)",
                 handlerCode = """
 void Awake() {
+    if (!PlayerPrefs.HasKey("bg_install_id"))
+        PlayerPrefs.SetString("bg_install_id", System.Guid.NewGuid().ToString());
     Application.deepLinkActivated += OnDeepLink;
     if (!string.IsNullOrEmpty(Application.absoluteURL)) OnDeepLink(Application.absoluteURL);
+    StartCoroutine(HeartbeatLoop());
 }
 void OnDeepLink(string url) {
     if (!url.StartsWith("$scheme://buildgate-verify")) return;
-    var nonce = new Uri(url).Query.Split("nonce=")[1].Split('&')[0];
-    StartCoroutine(PostHeartbeat(nonce));
+    var q = new Uri(url).Query;
+    if (q.Contains("bg_tester_token=")) {
+        var tok = q.Split("bg_tester_token=")[1].Split('&')[0];
+        PlayerPrefs.SetString("bg_tester_token", Uri.UnescapeDataString(tok));
+    }
+    if (q.Contains("nonce=")) {
+        var nonce = q.Split("nonce=")[1].Split('&')[0];
+        StartCoroutine(PostJson($"{{\"nonce\":\"{nonce}\",\"package_name\":\"$pkg\"}}"));
+    }
 }
-IEnumerator PostHeartbeat(string nonce) {
-    var json = $"{{\"nonce\":\"{nonce}\",\"package_name\":\"$pkg\"}}";
+IEnumerator HeartbeatLoop() {
+    string id = PlayerPrefs.GetString("bg_install_id");
+    string tok = PlayerPrefs.GetString("bg_tester_token", "");
+    string idField = string.IsNullOrEmpty(tok) ? $"\"install_id\":\"{id}\"" : $"\"bg_tester_token\":\"{tok}\",\"install_id\":\"{id}\"";
+    yield return PostJson($"{{\"package_name\":\"$pkg\",{idField},\"active_seconds\":0}}");
+    yield return new WaitForSecondsRealtime(10f);
+    yield return PostJson($"{{\"package_name\":\"$pkg\",{idField},\"active_seconds\":10}}");
+    yield return new WaitForSecondsRealtime(50f);
+    yield return PostJson($"{{\"package_name\":\"$pkg\",{idField},\"active_seconds\":60}}");
+}
+IEnumerator PostJson(string json) {
     using var req = UnityWebRequest.Post("$endpoint", json, "application/json");
     yield return req.SendWebRequest();
 }
@@ -206,14 +310,33 @@ IEnumerator PostHeartbeat(string nonce) {
                 manifestXml = manifestXml,
                 handlerPath = "buildgate_verify.gd (Autoload script in Godot 4)",
                 handlerCode = """
+const CFG = "user://buildgate.cfg"
 func _ready() -> void:
+    var cfg = ConfigFile.new(); cfg.load(CFG)
+    var install_id = cfg.get_value("bg", "install_id", "")
+    if install_id == "":
+        install_id = "%d-%d" % [Time.get_unix_time_from_system(), randi()]
+        cfg.set_value("bg", "install_id", install_id); cfg.save(CFG)
     for arg in OS.get_cmdline_args():
         if arg.begins_with("$scheme://buildgate-verify"):
-            var nonce = arg.get_slice("nonce=", 1).get_slice("&", 0)
-            var http = HTTPRequest.new()
-            add_child(http)
-            var body = JSON.stringify({"nonce": nonce, "package_name": "$pkg"})
-            http.request("$endpoint", ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)
+            if "bg_tester_token=" in arg:
+                cfg.set_value("bg", "tok", arg.get_slice("bg_tester_token=", 1).get_slice("&", 0).uri_decode())
+                cfg.save(CFG)
+            if "nonce=" in arg:
+                _post({"nonce": arg.get_slice("nonce=", 1).get_slice("&", 0), "package_name": "$pkg"})
+    var tok = cfg.get_value("bg", "tok", "")
+    _ping(tok, install_id, 0)
+    await get_tree().create_timer(10.0).timeout; _ping(tok, install_id, 10)
+    await get_tree().create_timer(50.0).timeout; _ping(tok, install_id, 60)
+
+func _ping(tok: String, iid: String, sec: int) -> void:
+    var d = {"package_name": "$pkg", "install_id": iid, "active_seconds": sec}
+    if tok != "": d["bg_tester_token"] = tok
+    _post(d)
+
+func _post(payload: Dictionary) -> void:
+    var http = HTTPRequest.new(); add_child(http)
+    http.request("$endpoint", ["Content-Type: application/json"], HTTPClient.METHOD_POST, JSON.stringify(payload))
                 """.trimIndent()
             )
         }

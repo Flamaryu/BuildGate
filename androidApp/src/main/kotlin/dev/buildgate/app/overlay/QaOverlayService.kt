@@ -639,7 +639,12 @@ class QaOverlayService : Service() {
                         ).apply { bottomMargin = dp(8) }
                         setOnClickListener {
                             val active = snap.activeApp ?: return@setOnClickListener
-                            getPlatformVerifier().launchTargetApp(active.packageName, snap.sessionToken, active.deepLinkScheme)
+                            getPlatformVerifier().launchTargetApp(
+                                packageName = active.packageName,
+                                sessionToken = snap.sessionToken,
+                                deepLinkScheme = active.deepLinkScheme,
+                                testerToken = snap.testerTokensByAppId[active.id]
+                            )
                             switchOverlayMode(OverlayMode.COLLAPSED_PILL)
                         }
                     }
@@ -681,7 +686,8 @@ class QaOverlayService : Service() {
                             val launched = getPlatformVerifier().launchTargetApp(
                                 packageName = skippedTo.packageName,
                                 sessionToken = nextToken,
-                                deepLinkScheme = skippedTo.deepLinkScheme
+                                deepLinkScheme = skippedTo.deepLinkScheme,
+                                testerToken = snap.testerTokensByAppId[skippedTo.id]
                             )
                             switchOverlayMode(OverlayMode.COLLAPSED_PILL)
                             if (!launched) openBuildGateQueueScreen()
@@ -1138,7 +1144,8 @@ class QaOverlayService : Service() {
             val launched = getPlatformVerifier().launchTargetApp(
                 packageName = nextApp.packageName,
                 sessionToken = newToken,
-                deepLinkScheme = nextApp.deepLinkScheme
+                deepLinkScheme = nextApp.deepLinkScheme,
+                testerToken = snap.testerTokensByAppId[nextApp.id]
             )
             switchOverlayMode(OverlayMode.COLLAPSED_PILL)
             if (!launched) {

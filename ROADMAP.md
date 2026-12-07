@@ -48,6 +48,7 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-026` | Graduated to Production Showcase & Organic Play Review Links | Developer / Community | 0 | 1 | Owner `🏆 Mark Approved for Production` RPC removes app from active testing queues, notifies testers, and spotlights it in Discover `🏆 Live on Play` with policy-safe, zero-Karma Play Store & honest review links |
 | `BG-014` | Firebase Push Notifications (FCM) + Crashlytics | Retention / Ops | 0 | 1 | Live Firebase BoM `35.2.0` + Crashlytics + `BuildGateFirebaseMessagingService` + Supabase `device_push_tokens` + `send-push-notification` FCM v1 Edge Function |
 | `BG-029` | Tester `@handle` & Trust Score on Developer Roster | Developer / Trust | 0 | 1 | Shows each enrolled tester's public BuildGate `@handle`, `★` trust rating, reliability badge (`⭐ Veteran` / `🛡️ Reliable` / `🟡 Watch`), and completed test count in `📈 14-Day Health` (never exposing personal email) |
+| `BG-031` | Deep-Link Handshake v2: Home-Screen Auto-Credit & External Tester Telemetry | Anti-Cheat / Developer | 0 | 1 | Per-enrollment opaque `bg_tester_token` (backfilled retroactively for No-Code → Deep-Link upgrades) auto-verifies BuildGate testers at 60s from home-screen opens (`+15⚡` + quiet FCM push), while anonymous SHA-256 `install_id` heartbeats track external tester daily opens (`0s / 10s+ / 60s+` & `14d Unique`) into `📈 14-Day Health` & Play Production Packet |
 
 ---
 
@@ -56,7 +57,7 @@ Features working in local/closed builds awaiting live testing and polish.
 
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Preview Status |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| `BG-001` | Live Supabase Edge Function (`verify-deeplink-heartbeat`) | Anti-Cheat | 0 | 1 | Deployed to Supabase; needs live end-to-end test in one of the closed-test apps |
+| `BG-001` | Live Supabase Edge Function (`verify-deeplink-heartbeat`) | Anti-Cheat | 0 | 1 | Live & upgraded to v2 (supports both legacy `nonce` and `bg_tester_token` / anonymous `install_id` heartbeats); ready for live closed-test verification |
 
 ---
 
