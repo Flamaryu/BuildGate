@@ -43,7 +43,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -352,7 +355,9 @@ fun AccountPage(
                         label = { Text("New Password (6+ chars)") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentType = ContentType.NewPassword },
                         shape = RoundedCornerShape(12.dp)
                     )
                     OutlinedTextField(
@@ -1127,7 +1132,9 @@ fun AccountPage(
                                 onValueChange = { viewModel.onEmailChanged(it) },
                                 label = { Text("Email Address") },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentType = ContentType.EmailAddress },
                                 shape = RoundedCornerShape(12.dp)
                             )
 
@@ -1137,7 +1144,11 @@ fun AccountPage(
                                 label = { Text("Password") },
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics {
+                                        contentType = if (isCreateAccountMode) ContentType.NewPassword else ContentType.Password
+                                    },
                                 shape = RoundedCornerShape(12.dp)
                             )
 
