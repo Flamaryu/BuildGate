@@ -52,6 +52,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
+import dev.buildgate.app.entities.testerprofile.model.KarmaEntry
+import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.features.auth.AuthUiEvent
 import dev.buildgate.app.features.auth.AuthViewModel
 import dev.buildgate.app.shared.notifications.DailyQueueReminderPreferences
@@ -967,57 +969,10 @@ fun AccountPage(
                 }
 
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Karma Reciprocity Ledger",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        TextButton(onClick = { showKarmaSheet = true }) {
-                            Text("How it works ⓘ")
-                        }
-                    }
-                }
-
-                items(karmaLedger, key = { it.id }) { entry ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = entry.note.ifBlank { entry.reason.name.replace("_", " ") },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = entry.reason.name,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            Text(
-                                text = if (entry.delta >= 0) "+${entry.delta} ⚡" else "${entry.delta} ⚡",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                    KarmaLedgerCard(
+                        karmaLedger = karmaLedger,
+                        onOpenKarmaInfo = { showKarmaSheet = true }
+                    )
                 }
             } else {
                 item {
@@ -1355,5 +1310,262 @@ private fun StatPill(
                 )
             }
         }
+    }
+}
+
+private enum class KarmaSourceGroup(val icon: String, val title: String) {
+    DAILY_CHECKINS("🧪", "Daily Check-Ins"),
+    DEEPLINK_PROOF("🔗", "Deep-Link Proof Bonuses"),
+    BUG_BOUNTIES("🐞", "Bug Bounties & Early Upgrades"),
+    CAMPAIGN_FINISHES("🏁", "Campaign Finishes"),
+    BOOSTS_SPENT("🚀", "Boosts & Grace Shields"),
+    WELCOME_BONUSES("🎁", "Welcome & Account Bonuses"),
+    PENALTIES("⚠️", "Penalties & Adjustments");
+
+    companion object {
+        fun fromReason(reason: KarmaReason): KarmaSourceGroup = when (reason) {
+            KarmaReason.DAILY_VERIFICATION -> DAILY_CHECKINS
+            KarmaReason.DEEPLINK_VERIFIED_BONUS -> DEEPLINK_PROOF
+            KarmaReason.TRIAGED_BUG_BOUNTY,
+            KarmaReason.EARLY_UPGRADER_BONUS -> BUG_BOUNTIES
+            KarmaReason.DAY_14_COMPLETION_BONUS -> CAMPAIGN_FINISHES
+            KarmaReason.FEATURED_SPOTLIGHT_SPEND,
+            KarmaReason.PRIORITY_BOUNTY_POOL_SPEND,
+            KarmaReason.BUILD_RETEST_PING_SPEND,
+            KarmaReason.VETERAN_WAVE_SPEND,
+            KarmaReason.EXTRA_GRACE_SHIELD_SPEND -> BOOSTS_SPENT
+            KarmaReason.SIGNUP_WELCOME -> WELCOME_BONUSES
+            KarmaReason.EARLY_UNINSTALL_PENALTY,
+            KarmaReason.SPAM_REPORT_PENALTY,
+            KarmaReason.GHOST_ENROLLMENT_TIMEOUT,
+            KarmaReason.EARLY_UNENROLL_PENALTY,
+            KarmaReason.INACTIVE_DROPOUT_PENALTY -> PENALTIES
+        }
+    }
+}
+
+@Composable
+private fun KarmaLedgerCard(
+    karmaLedger: List<KarmaEntry>,
+    onOpenKarmaInfo: () -> Unit
+) {
+    var isExpanded by remember { mutableStateOf(false) }
+    var groupBySource by remember { mutableStateOf(true) }
+    var expandedSources by remember { mutableStateOf<Set<KarmaSourceGroup>>(emptySet()) }
+    var expandedFullGroups by remember { mutableStateOf<Set<KarmaSourceGroup>>(emptySet()) }
+    var recentVisibleCount by remember { mutableStateOf(10) }
+
+    val totalEarned = remember(karmaLedger) { karmaLedger.filter { it.delta > 0 }.sumOf { it.delta } }
+    val totalSpent = remember(karmaLedger) { karmaLedger.filter { it.delta < 0 }.sumOf { -it.delta } }
+    val grouped = remember(karmaLedger) {
+        val map = karmaLedger.groupBy { KarmaSourceGroup.fromReason(it.reason) }
+        KarmaSourceGroup.entries.mapNotNull { source ->
+            val items = map[source]
+            if (items.isNullOrEmpty()) null else source to items
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { isExpanded = !isExpanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "⚡ Karma Reciprocity Ledger",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (karmaLedger.isEmpty()) {
+                            "No Karma activity yet"
+                        } else {
+                            "${karmaLedger.size} ${if (karmaLedger.size == 1) "entry" else "entries"} • +$totalEarned earned" +
+                                if (totalSpent > 0) " · -$totalSpent spent" else ""
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                OutlinedButton(
+                    onClick = { isExpanded = !isExpanded },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(
+                        text = if (isExpanded) "Hide ▴" else "Show ▾",
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            if (isExpanded) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = groupBySource,
+                            onClick = { groupBySource = true },
+                            label = { Text("By Source", maxLines = 1, softWrap = false) }
+                        )
+                        FilterChip(
+                            selected = !groupBySource,
+                            onClick = { groupBySource = false },
+                            label = { Text("Recent", maxLines = 1, softWrap = false) }
+                        )
+                    }
+                    TextButton(onClick = onOpenKarmaInfo) {
+                        Text("How it works ⓘ", maxLines = 1, softWrap = false)
+                    }
+                }
+
+                if (karmaLedger.isEmpty()) {
+                    Text(
+                        text = "Complete daily 60s check-ins or log triaged bugs to start building your Karma ledger.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else if (groupBySource) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        grouped.forEach { (source, entries) ->
+                            val netDelta = entries.sumOf { it.delta }
+                            val isGroupOpen = source in expandedSources
+                            val showAllInGroup = source in expandedFullGroups
+                            val displayedEntries = if (showAllInGroup) entries else entries.take(10)
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            expandedSources = if (isGroupOpen) {
+                                                expandedSources - source
+                                            } else {
+                                                expandedSources + source
+                                            }
+                                        },
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "${source.icon} ${source.title}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "${entries.size} ${if (entries.size == 1) "entry" else "entries"} • ${if (isGroupOpen) "Tap to collapse ▴" else "Tap to view ▾"}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text(
+                                        text = if (netDelta >= 0) "+$netDelta ⚡" else "$netDelta ⚡",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (netDelta >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+
+                                if (isGroupOpen) {
+                                    HorizontalDivider()
+                                    displayedEntries.forEach { entry ->
+                                        KarmaLedgerRow(entry = entry)
+                                    }
+                                    if (!showAllInGroup && entries.size > 10) {
+                                        TextButton(
+                                            onClick = { expandedFullGroups = expandedFullGroups + source },
+                                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                                        ) {
+                                            Text("Show all ${entries.size} entries")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        karmaLedger.take(recentVisibleCount).forEach { entry ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                KarmaLedgerRow(entry = entry)
+                            }
+                        }
+                        if (karmaLedger.size > recentVisibleCount) {
+                            OutlinedButton(
+                                onClick = { recentVisibleCount += 10 },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Show 10 more (${karmaLedger.size - recentVisibleCount} remaining)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KarmaLedgerRow(entry: KarmaEntry) {
+    val dateLabel = entry.createdAtIso.take(10).takeIf { it.length == 10 }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.note.ifBlank { entry.reason.name.replace("_", " ") },
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            if (dateLabel != null) {
+                Text(
+                    text = dateLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Text(
+            text = if (entry.delta >= 0) "+${entry.delta} ⚡" else "${entry.delta} ⚡",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = if (entry.delta >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
