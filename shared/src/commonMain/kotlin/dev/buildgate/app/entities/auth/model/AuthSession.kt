@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 data class AuthUser(
     val id: String,
     val email: String,
-    val isGoogleLinked: Boolean = false
+    val isGoogleLinked: Boolean = false,
+    val hasEmailProvider: Boolean = false
 )
 
 @Serializable
@@ -16,5 +17,6 @@ data class AuthSession(
     val user: AuthUser? = null,
     val profile: TesterProfile? = null,
     val isLoggedIn: Boolean = false,
-    val isDemoMode: Boolean = true
+    val isDemoMode: Boolean = true,
+    val isPasswordRecoveryPending: Boolean = false
 )

@@ -122,16 +122,21 @@ class SupabaseAuthRepository(
                         if (user != null) {
                             val profile = fetchProfile(user.id)
                             refreshLedger(user.id)
+                            val providers = user.identities?.map { it.provider.lowercase() }.orEmpty()
+                            val hasGoogle = providers.contains("google")
+                            val hasEmail = providers.contains("email") || providers.isEmpty()
                             sessionState.value = AuthSession(
                                 accessToken = status.session.accessToken,
                                 user = AuthUser(
                                     id = user.id,
                                     email = user.email ?: "",
-                                    isGoogleLinked = true
+                                    isGoogleLinked = hasGoogle,
+                                    hasEmailProvider = hasEmail
                                 ),
                                 profile = profile,
                                 isLoggedIn = true,
-                                isDemoMode = false
+                                isDemoMode = false,
+                                isPasswordRecoveryPending = sessionState.value.isPasswordRecoveryPending
                             )
                         }
                     }
@@ -211,12 +216,14 @@ class SupabaseAuthRepository(
         if (user != null) {
             val profile = fetchProfile(user.id)
             refreshLedger(user.id)
+            val providers = user.identities?.map { it.provider.lowercase() }.orEmpty()
             val resolved = AuthSession(
                 accessToken = currentSession?.accessToken,
                 user = AuthUser(
                     id = user.id,
                     email = user.email ?: email.trim(),
-                    isGoogleLinked = false
+                    isGoogleLinked = providers.contains("google"),
+                    hasEmailProvider = providers.contains("email") || providers.isEmpty()
                 ),
                 profile = profile,
                 isLoggedIn = true,
@@ -238,6 +245,49 @@ class SupabaseAuthRepository(
             }
         }
         sessionState.value
+    }
+
+    override suspend fun sendPasswordResetEmail(email: String, redirectUrl: String?): Result<Unit> = runCatching {
+        val clean = email.trim()
+        require(clean.isNotBlank() && clean.contains("@")) { "Enter a valid email address." }
+        client.auth.resetPasswordForEmail(email = clean, redirectUrl = redirectUrl)
+    }
+
+    override suspend fun updateDisplayName(newUsername: String): Result<String> = runCatching {
+        val clean = newUsername.trim()
+        require(clean.length in 2..32) { "Handle must be between 2 and 32 characters." }
+        val updated = client.postgrest.rpc(
+            "update_own_username",
+            buildJsonObject { put("p_username", clean) }
+        ).decodeAs<String>()
+        refreshProfile()
+        updated
+    }
+
+    override suspend fun updateEmail(newEmail: String): Result<Unit> = runCatching {
+        val clean = newEmail.trim()
+        require(clean.isNotBlank() && clean.contains("@")) { "Enter a valid email address." }
+        client.auth.updateUser {
+            this.email = clean
+        }
+        refreshProfile()
+    }
+
+    override suspend fun updatePassword(newPassword: String): Result<Unit> = runCatching {
+        require(newPassword.length >= 6) { "Password must be at least 6 characters." }
+        client.auth.updateUser {
+            this.password = newPassword
+        }
+        sessionState.update { it.copy(isPasswordRecoveryPending = false) }
+        refreshProfile()
+    }
+
+    override suspend fun linkGoogleIdentity(): Result<Unit> = runCatching {
+        client.auth.linkIdentity(Google)
+    }
+
+    override fun clearPasswordRecoveryPending() {
+        sessionState.update { it.copy(isPasswordRecoveryPending = false) }
     }
 
     override suspend fun registerCurrentDevice(device: DeviceMetadata) {
@@ -275,9 +325,13 @@ class SupabaseAuthRepository(
     }
 
     override suspend fun handleAuthCallbackUri(uri: String): Boolean = runCatching {
+        val isRecovery = uri.contains("type=recovery", ignoreCase = true)
         val query = uri.substringAfter("?", "").substringBefore("#")
         val code = query.split("&").firstOrNull { it.startsWith("code=") }?.substringAfter("code=")
         if (!code.isNullOrBlank()) {
+            if (isRecovery) {
+                sessionState.update { it.copy(isPasswordRecoveryPending = true) }
+            }
             client.auth.exchangeCodeForSession(code)
             return@runCatching true
         }
@@ -289,6 +343,9 @@ class SupabaseAuthRepository(
             val accessToken = params["access_token"].orEmpty()
             val refreshToken = params["refresh_token"].orEmpty()
             if (accessToken.isNotBlank()) {
+                if (isRecovery || params["type"].equals("recovery", ignoreCase = true)) {
+                    sessionState.update { it.copy(isPasswordRecoveryPending = true) }
+                }
                 client.auth.importAuthToken(
                     accessToken = accessToken,
                     refreshToken = refreshToken

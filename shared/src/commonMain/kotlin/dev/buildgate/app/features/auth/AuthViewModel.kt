@@ -198,6 +198,136 @@ class AuthViewModel(
         }
     }
 
+    fun sendPasswordResetEmail(email: String, isAndroid: Boolean) {
+        val clean = email.trim()
+        if (clean.isBlank() || !clean.contains("@")) {
+            viewModelScope.launch {
+                _eventChannel.send(AuthUiEvent.ShowMessage("Enter the email address on your account."))
+            }
+            return
+        }
+        val redirectUrl = if (isAndroid) {
+            "buildgate://auth?type=recovery"
+        } else {
+            "https://buildgatehub.com/hub?type=recovery"
+        }
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = authRepository.sendPasswordResetEmail(clean, redirectUrl)
+            _isBusy.value = false
+            res.fold(
+                onSuccess = {
+                    _eventChannel.send(AuthUiEvent.ShowMessage("📩 Password reset link sent to $clean — check your inbox!"))
+                },
+                onFailure = { err ->
+                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't send password reset email right now."))
+                }
+            )
+        }
+    }
+
+    suspend fun checkHandleAvailability(handle: String): DisplayNameAvailability =
+        authRepository.checkDisplayNameAvailability(handle)
+
+    fun updateDisplayName(newHandle: String, onSuccess: () -> Unit = {}) {
+        val clean = newHandle.trim()
+        if (clean.length < 2) {
+            viewModelScope.launch {
+                _eventChannel.send(AuthUiEvent.ShowMessage("Handle must be at least 2 characters."))
+            }
+            return
+        }
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = authRepository.updateDisplayName(clean)
+            _isBusy.value = false
+            res.fold(
+                onSuccess = { saved ->
+                    onSuccess()
+                    _eventChannel.send(AuthUiEvent.ShowMessage("✅ Handle updated to @$saved"))
+                },
+                onFailure = { err ->
+                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update handle."))
+                }
+            )
+        }
+    }
+
+    fun updateEmail(newEmail: String, onSuccess: () -> Unit = {}) {
+        val clean = newEmail.trim()
+        if (clean.isBlank() || !clean.contains("@")) {
+            viewModelScope.launch {
+                _eventChannel.send(AuthUiEvent.ShowMessage("Enter a valid new email address."))
+            }
+            return
+        }
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = authRepository.updateEmail(clean)
+            _isBusy.value = false
+            res.fold(
+                onSuccess = {
+                    onSuccess()
+                    _eventChannel.send(
+                        AuthUiEvent.ShowMessage("📩 Confirmation sent to $clean — click the link in your inbox to finish switching emails.")
+                    )
+                },
+                onFailure = { err ->
+                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update email address."))
+                }
+            )
+        }
+    }
+
+    fun updatePassword(newPassword: String, onSuccess: () -> Unit = {}) {
+        if (newPassword.length < 6) {
+            viewModelScope.launch {
+                _eventChannel.send(AuthUiEvent.ShowMessage("Password must be at least 6 characters."))
+            }
+            return
+        }
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = authRepository.updatePassword(newPassword)
+            _isBusy.value = false
+            res.fold(
+                onSuccess = {
+                    onSuccess()
+                    _eventChannel.send(AuthUiEvent.ShowMessage("✅ Password updated!"))
+                },
+                onFailure = { err ->
+                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update password."))
+                }
+            )
+        }
+    }
+
+    fun linkGoogleAccount() {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = authRepository.linkGoogleIdentity()
+            _isBusy.value = false
+            res.fold(
+                onSuccess = {
+                    _eventChannel.send(AuthUiEvent.ShowMessage("Opening Google to link your account..."))
+                },
+                onFailure = { err ->
+                    val raw = err.message.orEmpty()
+                    val friendly = if (raw.contains("manual linking", ignoreCase = true)) {
+                        "Enable 'Manual Linking' in Supabase Authentication settings to link Google to an email account."
+                    } else {
+                        raw.ifBlank { "Couldn't start Google account linking." }
+                    }
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendly))
+                }
+            )
+        }
+    }
+
+    fun dismissPasswordRecoveryPrompt() {
+        authRepository.clearPasswordRecoveryPending()
+    }
+
     fun deleteAccount() {
         viewModelScope.launch {
             _isBusy.value = true

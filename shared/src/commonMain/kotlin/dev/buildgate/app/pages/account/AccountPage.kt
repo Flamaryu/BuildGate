@@ -94,9 +94,311 @@ fun AccountPage(
     var isCreateAccountMode by remember { mutableStateOf(false) }
     var showKarmaSheet by remember { mutableStateOf(false) }
     var showUsageDisclosure by remember { mutableStateOf(false) }
+    var showForgotPasswordDialog by remember { mutableStateOf(false) }
+    var forgotPasswordEmail by remember { mutableStateOf("") }
+    var showEditHandleDialog by remember { mutableStateOf(false) }
+    var editHandleInput by remember { mutableStateOf("") }
+    var editHandleStatus by remember { mutableStateOf<dev.buildgate.app.entities.auth.repository.DisplayNameAvailability?>(null) }
+    var isCheckingEditHandle by remember { mutableStateOf(false) }
+    var showChangeEmailDialog by remember { mutableStateOf(false) }
+    var changeEmailInput by remember { mutableStateOf("") }
+    var showChangePasswordDialog by remember { mutableStateOf(false) }
+    var newPasswordInput by remember { mutableStateOf("") }
+    var confirmPasswordInput by remember { mutableStateOf("") }
     var deleteDialogStep by remember { mutableStateOf(0) } // 0 = closed, 1 = warning, 2 = type DELETE
     var deleteConfirmInput by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(session.isPasswordRecoveryPending) {
+        if (session.isPasswordRecoveryPending) {
+            newPasswordInput = ""
+            confirmPasswordInput = ""
+            showChangePasswordDialog = true
+        }
+    }
+
+    LaunchedEffect(showEditHandleDialog, editHandleInput) {
+        if (!showEditHandleDialog) return@LaunchedEffect
+        val trimmed = editHandleInput.trim()
+        val currentName = session.profile?.username?.trim().orEmpty()
+        if (trimmed.isBlank() || trimmed.equals(currentName, ignoreCase = true)) {
+            editHandleStatus = null
+            isCheckingEditHandle = false
+            return@LaunchedEffect
+        }
+        if (trimmed.length < 2) {
+            editHandleStatus = dev.buildgate.app.entities.auth.repository.DisplayNameAvailability(
+                query = trimmed,
+                isAvailable = false,
+                errorMessage = "Handle must be at least 2 characters."
+            )
+            isCheckingEditHandle = false
+            return@LaunchedEffect
+        }
+        isCheckingEditHandle = true
+        kotlinx.coroutines.delay(350L)
+        editHandleStatus = viewModel.checkHandleAvailability(trimmed)
+        isCheckingEditHandle = false
+    }
+
+    if (showForgotPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isBusy) showForgotPasswordDialog = false },
+            title = { Text("🔑 Reset Password", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Enter the email address on your BuildGate account and we'll send you a password reset link.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = forgotPasswordEmail,
+                        onValueChange = { forgotPasswordEmail = it },
+                        label = { Text("Email Address") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.sendPasswordResetEmail(
+                            email = forgotPasswordEmail,
+                            isAndroid = platformVerifier.supportsDeviceVerification
+                        )
+                        showForgotPasswordDialog = false
+                    },
+                    enabled = !isBusy && forgotPasswordEmail.trim().contains("@")
+                ) {
+                    Text(if (isBusy) "Sending..." else "Send Reset Link")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showForgotPasswordDialog = false },
+                    enabled = !isBusy
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showEditHandleDialog) {
+        val currentName = session.profile?.username?.trim().orEmpty()
+        val trimmed = editHandleInput.trim()
+        val canSaveHandle = !isBusy && !isCheckingEditHandle &&
+            trimmed.length in 2..32 &&
+            !trimmed.equals(currentName, ignoreCase = true) &&
+            (editHandleStatus?.isAvailable != false)
+        AlertDialog(
+            onDismissRequest = { if (!isBusy) showEditHandleDialog = false },
+            title = { Text("✏️ Change Public Handle", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "Your public handle is shown on Developer Rosters, bug reports, and replies (your email stays private).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = editHandleInput,
+                        onValueChange = { editHandleInput = it.take(32) },
+                        label = { Text("New Handle") },
+                        prefix = { Text("@") },
+                        singleLine = true,
+                        isError = editHandleStatus != null && !editHandleStatus!!.isAvailable,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    if (isCheckingEditHandle) {
+                        Text(
+                            text = "⏳ Checking availability...",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        editHandleStatus?.let { st ->
+                            if (st.isAvailable) {
+                                Text(
+                                    text = "✅ @${st.query} is available!",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            } else {
+                                Text(
+                                    text = st.errorMessage ?: "❌ @${st.query} is already taken.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                if (st.suggestions.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        st.suggestions.forEach { sug ->
+                                            FilterChip(
+                                                selected = false,
+                                                onClick = { editHandleInput = sug },
+                                                label = { Text("@$sug") }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.updateDisplayName(trimmed) {
+                            showEditHandleDialog = false
+                        }
+                    },
+                    enabled = canSaveHandle
+                ) {
+                    Text(if (isBusy) "Saving..." else "Save Handle")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showEditHandleDialog = false },
+                    enabled = !isBusy
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showChangeEmailDialog) {
+        val currentEmail = session.user?.email.orEmpty()
+        val trimmed = changeEmailInput.trim()
+        val canSaveEmail = !isBusy && trimmed.contains("@") && !trimmed.equals(currentEmail, ignoreCase = true)
+        AlertDialog(
+            onDismissRequest = { if (!isBusy) showChangeEmailDialog = false },
+            title = { Text("📧 Change Login Email", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "We'll send a confirmation link to your new email address. Click that link to finish switching your login email.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = changeEmailInput,
+                        onValueChange = { changeEmailInput = it },
+                        label = { Text("New Email Address") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.updateEmail(trimmed) {
+                            showChangeEmailDialog = false
+                        }
+                    },
+                    enabled = canSaveEmail
+                ) {
+                    Text(if (isBusy) "Sending..." else "Send Confirmation")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showChangeEmailDialog = false },
+                    enabled = !isBusy
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showChangePasswordDialog) {
+        val passwordsMatch = newPasswordInput.length >= 6 && newPasswordInput == confirmPasswordInput
+        AlertDialog(
+            onDismissRequest = {
+                if (!isBusy) {
+                    showChangePasswordDialog = false
+                    viewModel.dismissPasswordRecoveryPrompt()
+                }
+            },
+            title = {
+                Text(
+                    text = if (session.isPasswordRecoveryPending) "🔑 Set New Password" else "🔐 Change / Set Password",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (session.isPasswordRecoveryPending) {
+                            "Choose a new password (at least 6 characters) to finish resetting your account."
+                        } else {
+                            "Update your password, or set one if you signed up with Google so you can also sign in with email & password."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = newPasswordInput,
+                        onValueChange = { newPasswordInput = it },
+                        label = { Text("New Password (6+ chars)") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    OutlinedTextField(
+                        value = confirmPasswordInput,
+                        onValueChange = { confirmPasswordInput = it },
+                        label = { Text("Confirm New Password") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        isError = confirmPasswordInput.isNotEmpty() && newPasswordInput != confirmPasswordInput,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    if (confirmPasswordInput.isNotEmpty() && newPasswordInput != confirmPasswordInput) {
+                        Text(
+                            text = "Passwords do not match.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.updatePassword(newPasswordInput) {
+                            newPasswordInput = ""
+                            confirmPasswordInput = ""
+                            showChangePasswordDialog = false
+                        }
+                    },
+                    enabled = !isBusy && passwordsMatch
+                ) {
+                    Text(if (isBusy) "Saving..." else "Save Password")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showChangePasswordDialog = false
+                        viewModel.dismissPasswordRecoveryPrompt()
+                    },
+                    enabled = !isBusy
+                ) { Text("Cancel") }
+            }
+        )
+    }
 
     if (showKarmaSheet) {
         KarmaExplainerSheet(
@@ -505,6 +807,160 @@ fun AccountPage(
                     }
                 }
 
+                // Account & Security Card: Change Handle, Email, Password, or Link Google Sign-In
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "🔐 Account & Sign-In Settings",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Manage your public @handle, login email, password, or link Google Sign-In to this account.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            // 1. Public Handle
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Public Handle",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = "@${profile.username}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        editHandleInput = profile.username
+                                        editHandleStatus = null
+                                        showEditHandleDialog = true
+                                    },
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Edit", maxLines = 1, softWrap = false)
+                                }
+                            }
+
+                            HorizontalDivider()
+
+                            // 2. Login Email
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Login Email",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = session.user?.email.orEmpty().ifBlank { profile.googleEmail },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        changeEmailInput = session.user?.email.orEmpty()
+                                        showChangeEmailDialog = true
+                                    },
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text("Change", maxLines = 1, softWrap = false)
+                                }
+                            }
+
+                            HorizontalDivider()
+
+                            // 3. Password
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Password",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = if (session.user?.hasEmailProvider == true) "Email & Password enabled" else "Add a password for email sign-in",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        newPasswordInput = ""
+                                        confirmPasswordInput = ""
+                                        showChangePasswordDialog = true
+                                    },
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        if (session.user?.hasEmailProvider == true) "Change" else "Set",
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+
+                            HorizontalDivider()
+
+                            // 4. Google Sign-In Linking
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Google Sign-In",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = if (session.user?.isGoogleLinked == true) "✅ Connected to your Google account" else "Not linked yet",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (session.user?.isGoogleLinked == true) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (session.user?.isGoogleLinked != true) {
+                                    Button(
+                                        onClick = { viewModel.linkGoogleAccount() },
+                                        enabled = !isBusy,
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text("Link Google", maxLines = 1, softWrap = false)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -684,6 +1140,23 @@ fun AccountPage(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp)
                             )
+
+                            if (!isCreateAccountMode) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(
+                                        onClick = {
+                                            forgotPasswordEmail = emailInput
+                                            showForgotPasswordDialog = true
+                                        },
+                                        enabled = !isBusy
+                                    ) {
+                                        Text("Forgot password?")
+                                    }
+                                }
+                            }
 
                             val canSubmitCreate = !isCreateAccountMode ||
                                 (!isCheckingDisplayName && usernameInput.trim().length >= 2 && (displayNameStatus?.isAvailable != false))

@@ -27,6 +27,12 @@ interface AuthRepository {
     suspend fun signInWithGoogle(): Result<AuthSession>
     suspend fun signInWithEmail(email: String, pass: String): Result<AuthSession>
     suspend fun signUpWithEmail(email: String, pass: String, username: String): Result<AuthSession>
+    suspend fun sendPasswordResetEmail(email: String, redirectUrl: String? = null): Result<Unit>
+    suspend fun updateDisplayName(newUsername: String): Result<String>
+    suspend fun updateEmail(newEmail: String): Result<Unit>
+    suspend fun updatePassword(newPassword: String): Result<Unit>
+    suspend fun linkGoogleIdentity(): Result<Unit>
+    fun clearPasswordRecoveryPending() {}
     suspend fun registerCurrentDevice(device: DeviceMetadata)
     suspend fun awardKarma(userId: String, delta: Int, reason: KarmaReason, appId: String? = null, note: String = "")
     suspend fun refreshProfile() {}
@@ -168,6 +174,59 @@ class DemoAuthRepository : AuthRepository {
         )
         sessionState.value = session
         return Result.success(session)
+    }
+
+    override suspend fun sendPasswordResetEmail(email: String, redirectUrl: String?): Result<Unit> {
+        if (email.isBlank() || !email.contains("@")) {
+            return Result.failure(IllegalArgumentException("Enter a valid email address."))
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun updateDisplayName(newUsername: String): Result<String> {
+        val clean = newUsername.trim()
+        if (clean.length < 2) return Result.failure(IllegalArgumentException("Handle must be at least 2 characters."))
+        val current = sessionState.value
+        val profile = current.profile ?: return Result.failure(IllegalStateException("Not signed in"))
+        val updated = profile.copy(username = clean)
+        profilesById.update { it + (profile.id to updated) }
+        sessionState.value = current.copy(profile = updated)
+        return Result.success(clean)
+    }
+
+    override suspend fun updateEmail(newEmail: String): Result<Unit> {
+        val clean = newEmail.trim()
+        if (clean.isBlank() || !clean.contains("@")) {
+            return Result.failure(IllegalArgumentException("Enter a valid email address."))
+        }
+        val current = sessionState.value
+        val user = current.user ?: return Result.failure(IllegalStateException("Not signed in"))
+        val updatedProfile = current.profile?.copy(googleEmail = clean)
+        if (updatedProfile != null) profilesById.update { it + (updatedProfile.id to updatedProfile) }
+        sessionState.value = current.copy(
+            user = user.copy(email = clean),
+            profile = updatedProfile
+        )
+        return Result.success(Unit)
+    }
+
+    override suspend fun updatePassword(newPassword: String): Result<Unit> {
+        if (newPassword.length < 6) {
+            return Result.failure(IllegalArgumentException("Password must be at least 6 characters."))
+        }
+        sessionState.update { it.copy(isPasswordRecoveryPending = false) }
+        return Result.success(Unit)
+    }
+
+    override suspend fun linkGoogleIdentity(): Result<Unit> {
+        val current = sessionState.value
+        val user = current.user ?: return Result.failure(IllegalStateException("Not signed in"))
+        sessionState.value = current.copy(user = user.copy(isGoogleLinked = true))
+        return Result.success(Unit)
+    }
+
+    override fun clearPasswordRecoveryPending() {
+        sessionState.update { it.copy(isPasswordRecoveryPending = false) }
     }
 
     override suspend fun registerCurrentDevice(device: DeviceMetadata) {
