@@ -1130,8 +1130,15 @@ private fun DeveloperOverviewTab(
                                     softWrap = false
                                 )
                             }
+                            val overviewAuthRepo: dev.buildgate.app.entities.auth.repository.AuthRepository = koinInject()
+                            val overviewScope = rememberCoroutineScope()
                             Button(
-                                onClick = { overviewPlatformVerifier.openExternalUrl("https://buildgatehub.com/hub") },
+                                onClick = {
+                                    overviewScope.launch {
+                                        val handoffUrl = overviewAuthRepo.createWebHubHandoffUrl("https://buildgatehub.com/hub")
+                                        overviewPlatformVerifier.openExternalUrl(handoffUrl)
+                                    }
+                                },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp)
                             ) {

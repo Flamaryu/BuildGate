@@ -33,6 +33,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
@@ -284,6 +285,21 @@ class SupabaseAuthRepository(
 
     override suspend fun linkGoogleIdentity(): Result<Unit> = runCatching {
         client.auth.linkIdentity(Google)
+    }
+
+    override suspend fun createWebHubHandoffUrl(redirectTo: String): String {
+        val fallback = redirectTo.ifBlank { "https://buildgatehub.com/hub" }
+        return runCatching {
+            runCatching { client.auth.awaitInitialization() }
+            val token = client.auth.currentAccessTokenOrNull()
+            if (token.isNullOrBlank()) return fallback
+            val response = client.functions.invoke(
+                function = "create-hub-handoff",
+                body = buildJsonObject { put("redirect_to", fallback) }
+            )
+            val payload = response.body<JsonObject>()
+            payload["url"]?.jsonPrimitive?.content?.takeIf { it.startsWith("https://") } ?: fallback
+        }.getOrDefault(fallback)
     }
 
     override fun clearPasswordRecoveryPending() {

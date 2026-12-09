@@ -78,6 +78,7 @@ fun ProductionPacketPage(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val authRepo: dev.buildgate.app.entities.auth.repository.AuthRepository = koinInject()
     val platformVerifier: PlatformVerifier = koinInject()
     var extTelemetry by remember(appId) {
         mutableStateOf(dev.buildgate.app.entities.enrollment.model.ExternalTelemetrySummary())
@@ -267,7 +268,12 @@ fun ProductionPacketPage(
                                     Text("🔗 Copy Link", maxLines = 1, softWrap = false)
                                 }
                                 Button(
-                                    onClick = { platformVerifier.openExternalUrl("https://buildgatehub.com/hub") },
+                                    onClick = {
+                                        scope.launch {
+                                            val handoffUrl = authRepo.createWebHubHandoffUrl("https://buildgatehub.com/hub")
+                                            platformVerifier.openExternalUrl(handoffUrl)
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {

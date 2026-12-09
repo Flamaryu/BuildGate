@@ -86,6 +86,7 @@ fun AccountPage(
     val remindersEnabled by DailyQueueReminderPreferences.enabled.collectAsState()
     val scope = rememberCoroutineScope()
     val enrollmentRepo: EnrollmentRepository = koinInject()
+    val authRepo: dev.buildgate.app.entities.auth.repository.AuthRepository = koinInject()
     val platformVerifier: PlatformVerifier = koinInject()
     val activeUserId = session.user?.id ?: if (session.isDemoMode) "tester_1" else ""
     val enrollmentsFlow = remember(activeUserId) { enrollmentRepo.getEnrollmentsForTester(activeUserId) }
@@ -624,7 +625,12 @@ fun AccountPage(
                                     Text("🔗 Copy Link", maxLines = 1, softWrap = false)
                                 }
                                 Button(
-                                    onClick = { platformVerifier.openExternalUrl("https://buildgatehub.com/hub") },
+                                    onClick = {
+                                        scope.launch {
+                                            val handoffUrl = authRepo.createWebHubHandoffUrl("https://buildgatehub.com/hub")
+                                            platformVerifier.openExternalUrl(handoffUrl)
+                                        }
+                                    },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
