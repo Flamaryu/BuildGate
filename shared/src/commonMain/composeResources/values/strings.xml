@@ -1,0 +1,580 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ================================================================ -->
+    <!-- Common Actions & Labels                                          -->
+    <!-- ================================================================ -->
+    <string name="app_name">BuildGate</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_close">Close</string>
+    <string name="common_save">Save</string>
+    <string name="common_saving">Saving…</string>
+    <string name="common_edit">Edit</string>
+    <string name="common_change">Change</string>
+    <string name="common_set">Set</string>
+    <string name="common_refresh">Refresh</string>
+    <string name="common_got_it">Got It</string>
+    <string name="common_not_now">Not Now</string>
+    <string name="common_continue">Continue</string>
+    <string name="common_working">Working…</string>
+    <string name="common_sending">Sending…</string>
+    <string name="common_copy_link">🔗 Copy Link</string>
+    <string name="common_copied">✅ Copied!</string>
+    <string name="common_open_hub">↗ Open Hub</string>
+    <string name="common_open_web">↗ Open Web</string>
+    <string name="common_how_it_works">How it works ⓘ</string>
+    <string name="common_back">← Back</string>
+
+    <!-- ================================================================ -->
+    <!-- Device Metadata Table Widget                                     -->
+    <!-- ================================================================ -->
+    <string name="device_table_title">📱 Auto-Captured Device Specifications</string>
+    <string name="device_spec_model">Device Model</string>
+    <string name="device_spec_os">OS Version</string>
+    <string name="device_spec_resolution">Resolution</string>
+    <string name="device_spec_aspect">Aspect Ratio</string>
+    <string name="device_spec_platform">Platform</string>
+
+    <!-- ================================================================ -->
+    <!-- Triage Kanban Board Widget                                       -->
+    <!-- ================================================================ -->
+    <string name="kanban_col_open">🔴 OPEN (%1$d)</string>
+    <string name="kanban_col_in_progress">🟡 IN PROGRESS (%1$d)</string>
+    <string name="kanban_col_fixed">🟢 FIXED / VERIFIED (%1$d)</string>
+    <string name="kanban_action_move_progress">Move to Progress ➔</string>
+    <string name="kanban_action_mark_fixed">Mark Fixed ✅</string>
+    <string name="kanban_action_reopen">Reopen ↺</string>
+
+    <!-- ================================================================ -->
+    <!-- Karma Explainer Sheet                                            -->
+    <!-- ================================================================ -->
+    <string name="karma_sheet_title">⚡ BuildGate Karma Economy</string>
+    <string name="karma_sheet_subtitle">Earn Karma by testing other indie apps, then use it to passively boost your Discover rank or spend it on high-impact campaign boosts.</string>
+    <string name="karma_boost_header">YOUR PASSIVE DISCOVER RANKING BOOST</string>
+    <string name="karma_boost_value">⚡ %1$d Karma  ➔  +%2$d pts</string>
+    <string name="karma_boost_formula">Formula: (Owner Karma × 2) + (Active Testers × 5) + Featured (+500)</string>
+    <string name="karma_earn_section">How You Earn Karma</string>
+    <string name="karma_earn_signup_title">Create Account</string>
+    <string name="karma_earn_signup_sub">Starter credit on sign-up</string>
+    <string name="karma_earn_daily_title">Daily 60s Check-In</string>
+    <string name="karma_earn_daily_sub">Once per UTC day per enrolled app</string>
+    <string name="karma_earn_deeplink_title">Deep-Link Handshake</string>
+    <string name="karma_earn_deeplink_sub">Bonus on apps with Deep-Link enabled</string>
+    <string name="karma_earn_bounty_title">Accepted Bug Bounty</string>
+    <string name="karma_earn_bounty_sub">Triaged bug (+50⚡ if 2× Bounty Pool active)</string>
+    <string name="karma_earn_day14_title">Day-14 Completion</string>
+    <string name="karma_earn_day14_sub">Finish all 14 verified days for an app</string>
+    <string name="karma_spend_section">Optional Karma Boosts (Publishing is Always Free)</string>
+    <string name="karma_spend_retest_title">New Build Re-Test Ping</string>
+    <string name="karma_spend_retest_sub">24h alert to testers (+5⚡ Early Upgrader bonus)</string>
+    <string name="karma_spend_grace_title">Extra Streak Grace Shield</string>
+    <string name="karma_spend_grace_sub">Buy +1 extra grace day (up to 3 per campaign)</string>
+    <string name="karma_spend_bounty_title">2× Priority Bug Bounty Pool</string>
+    <string name="karma_spend_bounty_sub">Doubles next 2 accepted bug bounties to +50⚡</string>
+    <string name="karma_spend_veteran_title">72h Veteran Tester Wave</string>
+    <string name="karma_spend_veteran_sub">Prioritize 4.5★+ veteran 14-day finishers</string>
+    <string name="karma_spend_featured_title">48h Featured Spotlight</string>
+    <string name="karma_spend_featured_sub">Pins your app (+500 Discover score) for 48h</string>
+    <string name="karma_rules_section">Fair-Play &amp; Accountability Rules</string>
+    <string name="karma_rule_grace">• 1-Day Grace Window: Missing 1 UTC day won\'t break your 14-day streak.</string>
+    <string name="karma_rule_uninstall">• Early Uninstall (-20⚡ &amp; -0.3★ Trust): Uninstalling mid-campaign resets your streak and hurts the developer\'s Play Console 12-tester count.</string>
+    <string name="karma_rule_spam">• Spam Reports (-15⚡): Only applied if a report is explicitly flagged as SPAM (honest WONT_FIX reports are never penalized).</string>
+    <string name="karma_rule_ghost">• Ghost Enrollment Timeout (-10⚡): Enrolling without logging Day 1 within 72h releases your slot back to the pool.</string>
+    <string name="karma_rule_owner_triage">• Owner Triage Accountability (0.75× Rank): Leaving OPEN tester bug reports untouched for &gt;7 days temporarily dips Discover visibility until reviewed.</string>
+
+    <!-- ================================================================ -->
+    <!-- Notification Inbox Sheet                                         -->
+    <!-- ================================================================ -->
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_unread_count">%1$d unread updates</string>
+    <string name="notifications_all_caught_up">You\'re all caught up</string>
+    <string name="notifications_mark_all_read">Mark all read</string>
+    <string name="notifications_empty_title">🔔 No notifications yet</string>
+    <string name="notifications_empty_body">You\'ll see alerts here when devs verify your bugs (+25⚡), reply to your reports, or when testers submit feedback on your apps.</string>
+
+    <!-- ================================================================ -->
+    <!-- QR Handoff Card Widget                                           -->
+    <!-- ================================================================ -->
+    <string name="qr_handoff_title">📲 Continue Daily Check-In on Android</string>
+    <string name="qr_handoff_body">To protect developers from fake browser sessions, BuildGate verifies real Android package installations and foreground testing time on physical/emulator Android devices.</string>
+    <string name="qr_handoff_deep_link_label">Deep link: %1$s</string>
+    <string name="qr_handoff_copy_campaign">Copy Campaign Link</string>
+    <string name="qr_handoff_join_group">1. Join Google Group</string>
+    <string name="qr_handoff_play_opt_in">2. Play Web Opt-In</string>
+
+    <!-- ================================================================ -->
+    <!-- 14-Day Retention Tracker Widget                                  -->
+    <!-- ================================================================ -->
+    <string name="retention_title">%1$d-Day Tester Retention</string>
+    <string name="retention_verified_badge">%1$d / %2$d Verified</string>
+    <string name="retention_day_verified">D%1$d</string>
+
+    <!-- ================================================================ -->
+    <!-- Top-Level Navigation & Shell                                     -->
+    <!-- ================================================================ -->
+    <string name="nav_discover">Discover</string>
+    <string name="nav_daily_queue">Daily Queue</string>
+    <string name="nav_triage_board">QA &amp; Triage</string>
+    <string name="nav_publish_app">Publish App</string>
+    <string name="nav_account">Account</string>
+
+    <!-- ================================================================ -->
+    <!-- Discovery Page                                                   -->
+    <!-- ================================================================ -->
+    <string name="discover_hub_title">BuildGate Hub</string>
+    <string name="discover_hub_subtitle">Karma-Ranked Android Closed Testing &amp; QA Pipeline</string>
+    <string name="discover_hero_waiting">%1$d Enrolled App(s) Waiting Today</string>
+    <string name="discover_hero_complete">All Daily Check-Ins Complete!</string>
+    <string name="discover_hero_karma_pitch">Earn +10 Karma/day, +25/bug, and +100 Day-14 bonus to boost your own app.</string>
+    <string name="discover_hero_ranked_link">⚡ Ranked by Karma — How it works ⓘ</string>
+    <string name="discover_btn_publish">Publish App</string>
+    <string name="discover_btn_run_queue">Run Queue</string>
+    <string name="discover_tab_closed_tests">🧪 Closed Tests (%1$d)</string>
+    <string name="discover_tab_live_on_play">🏆 Live on Play (%1$d)</string>
+    <string name="discover_section_graduated">🏆 Shipped to Production with BuildGate</string>
+    <string name="discover_section_closed">Karma-Boosted Apps Needing Closed Testers</string>
+    <string name="discover_count_graduated">%1$d Graduated</string>
+    <string name="discover_count_open_total">%1$d Open · %2$d Total</string>
+    <string name="discover_empty_graduated_title">🏆 First Graduates Coming Soon!</string>
+    <string name="discover_empty_graduated_body">Once an app passes Google Play\'s 14-day review and its developer marks it Approved for Production in 14-Day Health, it will be spotlighted here so the community can check out the live release.</string>
+    <string name="discover_graduated_tested_by">%1$s • Tested by %2$d testers</string>
+    <string name="discover_graduated_live_date"> • Live %1$s</string>
+    <string name="discover_graduated_badge">🏆 Live on Play</string>
+    <string name="discover_btn_view_play">📲 View on Google Play</string>
+    <string name="discover_btn_honest_review">💬 Honest Review</string>
+    <string name="discover_graduated_policy_note">Organic indie community support — Play Store reviews are optional and never tied to Karma.</string>
+
+    <!-- ================================================================ -->
+    <!-- Session Verification Page                                        -->
+    <!-- ================================================================ -->
+    <string name="session_default_title">Campaign Verification</string>
+    <string name="session_action_qa_bugs">QA &amp; Bugs ➔</string>
+    <string name="session_copied_url">Copied %1$s</string>
+    <string name="session_your_streak">Your %1$d-Day Streak</string>
+    <string name="session_loading_details">Loading campaign details…</string>
+
+    <!-- ================================================================ -->
+    <!-- App Shell & Navigation                                           -->
+    <!-- ================================================================ -->
+    <string name="nav_queue">Queue</string>
+    <string name="nav_phone_queue">Phone Queue</string>
+    <string name="nav_dev_hub">Dev Hub</string>
+    <string name="nav_developer_hub">Developer Hub</string>
+    <string name="nav_qa_hub">QA Hub</string>
+    <string name="nav_publish">Publish</string>
+    <string name="shell_banner_view">View ➔</string>
+    <string name="shell_subtitle_web">Web Dev Hub</string>
+    <string name="shell_subtitle_mobile">Closed-Testing Hub</string>
+    <string name="shell_theme_label">%1$s Theme</string>
+    <string name="shell_not_signed_in">Not Signed In</string>
+    <string name="shell_status_demo">DEMO</string>
+    <string name="shell_status_live">🟢 LIVE</string>
+    <string name="shell_karma_points">⚡ %1$d Karma</string>
+    <string name="shell_click_to_sign_in">Click to Sign In</string>
+    <string name="shell_how_short">How? ⓘ</string>
+    <string name="shell_privacy_policy">🔒 Privacy Policy</string>
+    <string name="shell_support_kofi">☕ Support / Ko-fi</string>
+
+    <!-- ================================================================ -->
+    <!-- Daily Check-In Card                                              -->
+    <!-- ================================================================ -->
+    <string name="usage_disclosure_title">🛡️ Usage Access Disclosure</string>
+    <string name="usage_disclosure_intro">BuildGate optionally uses Android Usage Access (PACKAGE_USAGE_STATS) ONLY while an active 60-second QA timer is running.</string>
+    <string name="usage_disclosure_checked">• What is checked: Whether the enrolled closed-test app (%1$s) stays in the foreground so the timer pauses if you switch away or lock your screen.</string>
+    <string name="usage_disclosure_never">• What is NEVER collected: BuildGate never reads your messages, browsing history, or uploads your list of unrelated apps.</string>
+    <string name="usage_disclosure_revoke">You can revoke Usage Access anytime in Android Settings. See our Privacy Policy at buildgatehub.com/privacy.</string>
+    <string name="usage_disclosure_continue">Continue to Settings</string>
+    <string name="checkin_target_build">Target Build %1$s</string>
+    <string name="checkin_installed_version"> • Installed %1$s</string>
+    <string name="checkin_deeplink_verified"> • 🔗 Deep-Link Verified</string>
+    <string name="checkin_badge_installed">📲 Installed</string>
+    <string name="checkin_badge_not_installed">⚠️ Not Installed</string>
+    <string name="checkin_onboarding_header">3-Step Closed Testing Onboarding</string>
+    <string name="checkin_step1_title">Join Developer\'s Google Group</string>
+    <string name="checkin_step1_sub">Unlocks Google Play Closed Test access for your Google email</string>
+    <string name="checkin_step1_open_again">Open Again</string>
+    <string name="checkin_step1_join">Join Group ➔</string>
+    <string name="checkin_step2_title">Accept Google Play Web Opt-In</string>
+    <string name="checkin_step2_sub">Click \'Become a Tester\' on Play Store testing page</string>
+    <string name="checkin_step2_play_link">Play Link</string>
+    <string name="checkin_step2_opt_in">Opt-In ➔</string>
+    <string name="checkin_step3_title">Install App &amp; Auto-Detect Package</string>
+    <string name="checkin_step3_verified">Verified ✅</string>
+    <string name="checkin_step3_recheck">Re-check</string>
+    <string name="checkin_overlay_enabled_title">🟢 Floating QA Overlay Pill Enabled</string>
+    <string name="checkin_overlay_disabled_title">💡 Floating QA Pill (1-Tap Bug, Screenshot &amp; 15s Clip)</string>
+    <string name="checkin_overlay_enabled_sub">Tap the floating pill inside %1$s to pause &amp; log bugs anytime.</string>
+    <string name="checkin_overlay_disabled_sub">Optional: Enable overlay for in-app capture (Ongoing Notification fallback is always active).</string>
+    <string name="checkin_btn_enable">Enable</string>
+    <string name="checkin_usage_enabled_title">🛡️ Strict Foreground Verification Active</string>
+    <string name="checkin_usage_disabled_title">🛡️ Foreground Anti-Cheat (Usage Access)</string>
+    <string name="checkin_usage_enabled_sub">Timer automatically pauses if %1$s is backgrounded or screen locks.</string>
+    <string name="checkin_usage_disabled_sub">Optional: Grant Usage Access to verify the target app stays on screen for the full 60s.</string>
+    <string name="checkin_btn_manage_off">Manage / Off</string>
+    <string name="checkin_cohort_warmup_title">🔥 Warm-Up Mode (%1$d/12 Testers Recruiting)</string>
+    <string name="checkin_cohort_complete_title">✅ Check-ins Complete! Keep Installed Until %1$s</string>
+    <string name="checkin_cohort_active_title">🛡️ Play Cohort Active • Safe to Uninstall: %1$s</string>
+    <string name="checkin_cohort_end_fallback">Cohort End</string>
+    <string name="checkin_cohort_tbd">TBD</string>
+    <string name="checkin_cohort_recently">recently</string>
+    <string name="checkin_cohort_warmup_body">Your daily check-ins earn +10⚡ Karma right now. Google Play\'s synced %1$d-day clock starts at 12 testers (free exit if stalled &gt;7 days).</string>
+    <string name="checkin_cohort_complete_body">No more daily check-ins required, but keep %1$s installed until %2$s so the developer passes Google Play\'s 14-day review.</string>
+    <string name="checkin_cohort_active_body">Started %1$s • Every tester shares this Safe-to-Uninstall date so nobody uninstalls early.</string>
+    <string name="checkin_streak_label">%1$d-Day Continuity Streak (1-Day Grace Active)</string>
+    <string name="checkin_streak_day">Day %1$d / %2$d</string>
+    <string name="checkin_missions_header">Today\'s Developer QA Missions:</string>
+    <string name="checkin_timer_paused_bug">⏸️ Session Paused for QA Bug Logging (%1$d s remaining — Queue Held)</string>
+    <string name="checkin_timer_paused_bg">⏸️ Timer Paused — Return to %1$s to resume (%2$d s left)</string>
+    <string name="checkin_timer_running">⏱️ Active in Target App: %1$d s remaining</string>
+    <string name="checkin_verified_banner">🎉 Verified Today! +%1$d Karma Earned!</string>
+    <string name="checkin_btn_install_play">Install on Google Play</string>
+    <string name="checkin_btn_claim">✅ Claim Verified 60s Check-In</string>
+    <string name="checkin_btn_roster_full">Roster Full (%1$d/%2$d)</string>
+    <string name="checkin_btn_paused">Paused for Bug Log…</string>
+    <string name="checkin_btn_testing">Testing Active (%1$d s)…</string>
+    <string name="checkin_btn_verified_today">Verified Today ✅</string>
+    <string name="checkin_btn_enroll_start">Enroll &amp; Start 60s Check-In</string>
+    <string name="checkin_btn_launch_start">Launch &amp; Start 60s Check-In</string>
+
+    <!-- ================================================================ -->
+    <!-- Daily Queue Page                                                 -->
+    <!-- ================================================================ -->
+    <string name="queue_title_web">📱 Phone Queue Launchpad</string>
+    <string name="queue_title_android">Daily Testing Queue Playlist</string>
+    <string name="queue_subtitle_remaining">%1$d app(s) left today • Pause-safe bug logging active</string>
+    <string name="queue_subtitle_done">All queued apps verified for today!</string>
+    <string name="queue_empty_title">Your Daily Queue is Empty</string>
+    <string name="queue_empty_body">Enroll in closed-testing apps from Discovery to step through all your daily 60-second check-ins in one streamlined playlist.</string>
+    <string name="queue_btn_browse_discovery">Browse Discovery Hub</string>
+    <string name="queue_step_counter">Queue Step %1$d of %2$d</string>
+    <string name="queue_btn_log_bug">⏸️ Log Bug</string>
+    <string name="queue_btn_skip">⏭️ Skip</string>
+    <string name="queue_btn_leave_test">Leave Test</string>
+    <string name="queue_web_scan_title">📱 Scan on Android to Run Today’s Queue (%1$d/%2$d Pending)</string>
+    <string name="queue_web_scan_body">60-second foreground check-ins run on your Android phone with the Floating QA Overlay. Scan the QR code below or jump straight into your Android queue.</string>
+    <string name="queue_web_copied_link">Copied buildgate://queue — open on your Android phone!</string>
+    <string name="queue_btn_copy_phone_link">📋 Copy Phone Queue Link</string>
+    <string name="queue_btn_open_qa_hub">🐞 Open QA Hub</string>
+    <string name="queue_playlist_overview">Playlist Overview</string>
+    <string name="queue_streak_day">Streak: Day %1$d/%2$d</string>
+    <string name="queue_status_verified">✅ Verified</string>
+    <string name="queue_status_current">▶️ Current</string>
+    <string name="queue_status_queued">⏳ Queued</string>
+    <string name="queue_btn_leave">Leave</string>
+    <string name="queue_leave_dialog_title">Leave %1$s?</string>
+    <string name="queue_leave_dialog_prompt">Why are you leaving this closed test?</string>
+    <string name="queue_leave_preview_completed">✅ Free exit — you completed the full 14-day test!</string>
+    <string name="queue_leave_preview_day0">✅ Free exit — Day 0 / 24h grace window (no Karma or Trust penalty).</string>
+    <string name="queue_leave_preview_crash">🛡️ Free exit if you\'ve submitted a bug/crash report for %1$s; otherwise -15⚡ &amp; -0.25★ Trust Score.</string>
+    <string name="queue_leave_preview_mid">⚠️ Mid-campaign exit (Day %1$d/%2$d): -15⚡ Karma &amp; -0.25★ Trust Score (free only within first 24h).</string>
+    <string name="queue_btn_confirm_leave">Confirm Leave</string>
+    <string name="queue_left_with_penalty">Left %1$s (%2$d⚡ Karma, %3$s★ Trust)</string>
+    <string name="queue_left_no_penalty">Left %1$s (no penalty)</string>
+    <string name="queue_unenroll_failed">Could not unenroll: %1$s</string>
+
+    <!-- ================================================================ -->
+    <!-- Production Packet Page                                           -->
+    <!-- ================================================================ -->
+    <string name="packet_title">Play Console Production Packet</string>
+    <string name="packet_subtitle">300-char Play Console Production Access answers auto-drafted from live QA data</string>
+    <string name="packet_desktop_tip_title">💻 Desktop Tip: buildgatehub.com/hub</string>
+    <string name="packet_desktop_tip_body">Open buildgatehub.com/hub right next to Google Play Console on your computer to 1-click copy all 6 answers and download .md / .csv files.</string>
+    <string name="packet_copied_hub_url">Copied https://buildgatehub.com/hub</string>
+    <string name="packet_buffer_title">Cohort Buffer vs Play 12-Tester Minimum</string>
+    <string name="packet_buffer_total_ext">%1$d+%2$d Total (%3$d @ %4$dd)</string>
+    <string name="packet_buffer_active">%1$d Active (%2$d @ %3$dd)</string>
+    <string name="packet_buffer_healthy">✅ Healthy +%1$d tester safety buffer above Google Play\'s 12-tester requirement%2$s</string>
+    <string name="packet_buffer_includes_ext"> (includes %1$d external tester(s)).</string>
+    <string name="packet_buffer_meets">🟡 Meets Google Play\'s 12-tester minimum (%1$d total); recruit %2$d more for extra dropout buffer.</string>
+    <string name="packet_buffer_needs">⚠️ Need %1$d more testers (or external testers) to meet Play\'s 12-tester minimum (%2$d to hit full safety buffer).</string>
+    <string name="packet_questionnaire_header">Play Console Questionnaire (1-Tap Copy)</string>
+    <string name="packet_btn_copy_all">Copy All</string>
+    <string name="packet_copied_all">Copied all 6 Play Console answers!</string>
+    <string name="packet_btn_download_md">⬇️ Download Packet (.md)</string>
+    <string name="packet_btn_export_csv">⬇️ Export Bug Log (.csv)</string>
+    <string name="packet_downloaded_file">⬇️ Downloaded %1$s</string>
+    <string name="packet_copied_md">Copied Markdown report to clipboard!</string>
+    <string name="packet_downloaded_csv">⬇️ Downloaded %1$s (%2$d rows)</string>
+    <string name="packet_copied_csv">Copied QA CSV log (%1$d rows) to clipboard!</string>
+    <string name="packet_btn_copy">Copy</string>
+    <string name="packet_copied_q">Copied Q%1$d (%2$d/%3$d chars)</string>
+    <string name="packet_char_count">%1$d / %2$d characters (fits Play Console box)</string>
+
+    <!-- ================================================================ -->
+    <!-- Publish / Edit Campaign Page                                     -->
+    <!-- ================================================================ -->
+    <string name="publish_title_edit">Edit Campaign &amp; Build Version</string>
+    <string name="publish_title_new">Publish Closed-Testing Campaign</string>
+    <string name="publish_sub_signed_out">Sign in or create a free account to publish your closed-testing app</string>
+    <string name="publish_sub_edit">Update build version, links, or upgrade to Tier-2 Deep-Link Handshake</string>
+    <string name="publish_sub_karma">Free to publish • Your %1$d ⚡ Karma gives a +%2$d Discover boost</string>
+    <string name="publish_action_karma">⚡ Karma ⓘ</string>
+    <string name="publish_signed_out_title">Sign In to Publish Your App</string>
+    <string name="publish_signed_out_body">Create a free BuildGate account (you\'ll get +50⚡ Starter Karma) or sign in so we can link your 14-day closed-testing campaign, QA triage board, and Google Play Production Access packet to your developer profile.</string>
+    <string name="publish_btn_sign_in">Sign In / Create Account (+50⚡)</string>
+    <string name="publish_section_details">1. Google Play Closed-Testing Details</string>
+    <string name="publish_icon_title">App Icon (Optional)</string>
+    <string name="publish_icon_ready">Ready: %1$d×%2$d px • %3$d KB</string>
+    <string name="publish_icon_spec">Play Store spec: Square PNG/WebP/JPEG • max 512×512 px • max 1 MB</string>
+    <string name="publish_btn_change_icon">Change Icon</string>
+    <string name="publish_btn_upload_icon">Upload Icon</string>
+    <string name="publish_btn_remove">Remove</string>
+    <string name="publish_field_app_name">App Name (e.g., FocusPulse Pro)</string>
+    <string name="publish_field_pkg_locked">Android Package ID (locked after publishing)</string>
+    <string name="publish_field_pkg">Android Package ID (e.g., com.studio.myapp)</string>
+    <string name="publish_field_pitch">One-Sentence Pitch &amp; What Testers Should Focus On</string>
+    <string name="publish_category_label">App Category (%1$s)</string>
+    <string name="publish_field_group_url">Google Group URL (Step 1 for testers)</string>
+    <string name="publish_field_optin_url">Google Play Web Opt-In URL (Step 2 for testers)</string>
+    <string name="publish_field_build_ver">Build Version (e.g., v1.6.1)</string>
+    <string name="publish_field_min_vcode">Min VersionCode</string>
+    <string name="publish_field_target_testers">Target Testers (16+ recommended for Google Play)</string>
+    <string name="publish_duration_label">Closed-Test Duration (%1$d Days)</string>
+    <string name="publish_duration_hint">14 days is Google Play\'s minimum; 16 days adds a +2-day buffer against Play Console reporting lag.</string>
+    <string name="publish_duration_14">14d Min</string>
+    <string name="publish_duration_16">16d ⭐ Rec</string>
+    <string name="publish_duration_21">21d Beta</string>
+    <string name="publish_duration_30">30d Deep</string>
+    <string name="publish_section_mission">2. First Daily QA Mission (Recommended)</string>
+    <string name="publish_mission_hint">Give testers a concrete 60-second mission so Google Play sees genuine feature engagement and you get real feedback.</string>
+    <string name="publish_field_mission_title">Mission Title (e.g., Complete onboarding &amp; create first note)</string>
+    <string name="publish_field_mission_steps">Step-by-step instructions</string>
+    <string name="publish_section_verify">3. Choose How Testing Sessions Are Verified</string>
+    <string name="publish_verify_intro">Already have a build live on Play Console? Start with No-Code mode now and upgrade anytime. Want tamper-proof verification and faster 14-day signups? Use Deep-Link Handshake.</string>
+    <string name="publish_nocode_title">No-Code Mode</string>
+    <string name="publish_nocode_badge">Quick Start</string>
+    <string name="publish_nocode_how">BuildGate\'s zero-friction OS workaround: checks PackageManager + tracks foreground time (with optional Usage Access).</string>
+    <string name="publish_nocode_pro1">0 code changes required</string>
+    <string name="publish_nocode_pro2">Works with your existing Play Console build right now</string>
+    <string name="publish_nocode_pro3">Publish your campaign in 60 seconds</string>
+    <string name="publish_nocode_con1">Relies on OS workaround (testers who skip Usage Access have weaker proof)</string>
+    <string name="publish_nocode_con2">Your app itself never confirms the session to our server</string>
+    <string name="publish_nocode_con3">Standard Karma only (no Verified badge)</string>
+    <string name="publish_deeplink_title">Deep-Link Handshake</string>
+    <string name="publish_deeplink_badge">⭐ Recommended</string>
+    <string name="publish_deeplink_how">BuildGate launches your app with a one-time secret URI and ~10 lines of code confirm the boot directly to our server.</string>
+    <string name="publish_deeplink_pro1">Tamper-proof: proves your real binary booted and ran</string>
+    <string name="publish_deeplink_pro2">Zero extra tester permissions (works even without Usage Access)</string>
+    <string name="publish_deeplink_pro3">Unlocks 🔗 Verified badge &amp; +5 bonus Karma/day for faster roster fill</string>
+    <string name="publish_deeplink_pro4">Stronger server-signed proof for Google Play Production Access review</string>
+    <string name="publish_deeplink_con1">~2-minute one-time setup (Manifest XML + 10 lines of code)</string>
+    <string name="publish_deeplink_con2">Requires uploading a new closed-test build</string>
+    <string name="publish_nocode_tip">💡 You can launch with No-Code mode today and upgrade this campaign to Deep-Link Handshake on your next Play Console build.</string>
+    <string name="publish_uri_header">Unified BuildGate URI (Auto-Generated)</string>
+    <string name="publish_uri_hide_info">Hide Info</string>
+    <string name="publish_uri_what_is">? What is a Custom URI?</string>
+    <string name="publish_uri_explainer">A Custom URI works like a private web link that Android routes straight into your app instead of a browser — carrying a one-time secret code (nonce). BuildGate auto-generates buildgate.&lt;your.package.id&gt; so it never collides with other apps and needs zero website domain or SDK.</string>
+    <string name="publish_scheme_hide">Hide custom scheme override</string>
+    <string name="publish_scheme_advanced">Advanced: use my own existing scheme</string>
+    <string name="publish_scheme_field">Custom Scheme Override (blank = %1$s)</string>
+    <string name="publish_choose_lang">Choose Your App\'s Language / Engine:</string>
+    <string name="publish_step_a_title">Step A • Paste into Android Manifest</string>
+    <string name="publish_step_a_copy">Copy Manifest XML</string>
+    <string name="publish_step_a_copied">Copied AndroidManifest.xml intent-filter!</string>
+    <string name="publish_step_b_title">Step B • Paste %1$s Handler</string>
+    <string name="publish_step_b_copy">Copy %1$s Code</string>
+    <string name="publish_step_b_copied">Copied %1$s handler code!</string>
+    <string name="publish_step_c_title">Step C • Test Locally in 5 Seconds (ADB)</string>
+    <string name="publish_step_c_hide">Hide Guide</string>
+    <string name="publish_step_c_help">? How do I run this?</string>
+    <string name="publish_step_c_guide">ADB (Android Debug Bridge) is built into Android Studio:\n1. Plug in your Android phone (USB Debugging ON) or start an emulator with your app installed.\n2. Open the Terminal tab at the bottom of Android Studio.\n3. Paste the command below and press Enter — your app should launch immediately!</string>
+    <string name="publish_step_c_copy">Copy ADB Test Command</string>
+    <string name="publish_step_c_copied">Copied ADB test command!</string>
+    <string name="publish_btn_saving">Saving Changes…</string>
+    <string name="publish_btn_publishing">Publishing…</string>
+    <string name="publish_btn_save_edit">💾 Save Campaign Changes</string>
+    <string name="publish_btn_launch">🚀 Launch 14-Day Campaign</string>
+
+    <!-- ================================================================ -->
+    <!-- Account Page & Karma Ledger                                      -->
+    <!-- ================================================================ -->
+    <string name="account_title">Unified Developer &amp; Tester Account</string>
+    <string name="account_sub_demo">Offline Demo Mode • Set SUPABASE_URL in local.properties for Hosted Cloud</string>
+    <string name="account_sub_live">Connected to Hosted Supabase Cloud (PKCE + RLS Active)</string>
+    <string name="account_web_hub_title">💻 Web Dev Hub Companion</string>
+    <string name="account_web_hub_body">Manage campaigns faster on your computer at buildgatehub.com/hub — watch 15s bug clips inline, copy bugs as GitHub Issues, and download .md/.csv Play Packets.</string>
+    <string name="account_appearance_title">Appearance</string>
+    <string name="account_reminders_title">🔔 Daily Streak Reminders</string>
+    <string name="account_reminders_body">Notify me 2h before UTC midnight if apps remain in my Daily Queue (%1$d left today)</string>
+    <string name="account_reminders_test_sent">🔔 Test reminder sent! Check your notification shade.</string>
+    <string name="account_reminders_enable_hint">Enable Notifications for BuildGate in Android Settings to test.</string>
+    <string name="account_reminders_btn_test">Send Test Queue Notification</string>
+    <string name="account_btn_sign_out">Sign Out</string>
+    <string name="account_stat_karma">⚡ Karma</string>
+    <string name="account_stat_karma_sub">Tap to learn ⓘ</string>
+    <string name="account_stat_trust">⭐ Trust Score</string>
+    <string name="account_stat_trust_sub">Tester reputation</string>
+    <string name="account_stat_active_tests">🧪 Active Tests</string>
+    <string name="account_stat_verified_one">1 verified day</string>
+    <string name="account_stat_verified_many">%1$d verified days</string>
+    <string name="account_stat_finishes">🏁 14-Day Finishes</string>
+    <string name="account_stat_finishes_sub">Full 14d completed</string>
+    <string name="account_security_title">🔐 Account &amp; Sign-In Settings</string>
+    <string name="account_security_sub">Manage your public @handle, login email, password, or link Google Sign-In to this account.</string>
+    <string name="account_label_public_handle">Public Handle</string>
+    <string name="account_label_login_email">Login Email</string>
+    <string name="account_label_password">Password</string>
+    <string name="account_password_enabled">Email &amp; Password enabled</string>
+    <string name="account_password_add">Add a password for email sign-in</string>
+    <string name="account_label_google_signin">Google Sign-In</string>
+    <string name="account_google_connected">✅ Connected to your Google account</string>
+    <string name="account_google_not_linked">Not linked yet</string>
+    <string name="account_btn_link_google">Link Google</string>
+    <string name="account_tab_sign_in">Sign In</string>
+    <string name="account_tab_create">Create Account (+50⚡)</string>
+    <string name="account_header_create">Create Your BuildGate Account</string>
+    <string name="account_header_signin">Welcome Back — Sign In</string>
+    <string name="account_google_email_tip">Use the same Google email you use for Google Groups &amp; Google Play Closed Testing so opt-in links work seamlessly.</string>
+    <string name="account_btn_continue_google">Continue with Google (Recommended)</string>
+    <string name="account_field_display_name">Display Name (Unique)</string>
+    <string name="account_field_display_name_hint">e.g. MKD Interactive</string>
+    <string name="account_checking_name">⏳ Checking display name availability…</string>
+    <string name="account_name_available">✅ \"%1$s\" is available!</string>
+    <string name="account_name_taken">❌ \"%1$s\" is already taken — tap a free suggestion:</string>
+    <string name="account_field_email">Email Address</string>
+    <string name="account_btn_forgot_password">Forgot password?</string>
+    <string name="account_switch_to_signin">Already have an account? Sign In</string>
+    <string name="account_switch_to_create">New to BuildGate? Create Account (+50⚡)</string>
+    <string name="account_reset_title">🔑 Reset Password</string>
+    <string name="account_reset_body">Enter the email address on your BuildGate account and we\'ll send you a password reset link.</string>
+    <string name="account_reset_btn">Send Reset Link</string>
+    <string name="account_handle_title">✏️ Change Public Handle</string>
+    <string name="account_handle_body">Your public handle is shown on Developer Rosters, bug reports, and replies (your email stays private).</string>
+    <string name="account_handle_field">New Handle</string>
+    <string name="account_handle_min_len">Handle must be at least 2 characters.</string>
+    <string name="account_handle_checking">⏳ Checking availability…</string>
+    <string name="account_handle_available">✅ @%1$s is available!</string>
+    <string name="account_handle_taken">❌ @%1$s is already taken.</string>
+    <string name="account_handle_save">Save Handle</string>
+    <string name="account_email_title">📧 Change Login Email</string>
+    <string name="account_email_body">We\'ll send a confirmation link to your new email address. Click that link to finish switching your login email.</string>
+    <string name="account_email_field">New Email Address</string>
+    <string name="account_email_btn">Send Confirmation</string>
+    <string name="account_pw_title_recovery">🔑 Set New Password</string>
+    <string name="account_pw_title_change">🔐 Change / Set Password</string>
+    <string name="account_pw_body_recovery">Choose a new password (at least 6 characters) to finish resetting your account.</string>
+    <string name="account_pw_body_change">Update your password, or set one if you signed up with Google so you can also sign in with email &amp; password.</string>
+    <string name="account_pw_field_new">New Password (6+ chars)</string>
+    <string name="account_pw_field_confirm">Confirm New Password</string>
+    <string name="account_pw_mismatch">Passwords do not match.</string>
+    <string name="account_pw_save">Save Password</string>
+    <string name="account_usage_body">BuildGate optionally uses Android Usage Access (PACKAGE_USAGE_STATS) ONLY while an active 60-second QA timer is running to confirm the tested app stays in the foreground.</string>
+    <string name="account_usage_never">BuildGate never reads messages, browsing history, or uploads unrelated apps. You can turn it off anytime from here or Android Settings.</string>
+    <string name="account_delete_step1_title">⚠️ Delete Account? (Step 1 of 2)</string>
+    <string name="account_delete_step1_body">This action is permanent and cannot be undone. Deleting your BuildGate account immediately erases:</string>
+    <string name="account_delete_step1_bullets">• Your login credentials, profile handle, and Karma ledger\n• Your published app campaigns &amp; QA missions\n• Your active/completed 14-day enrollments &amp; streak history\n• Your submitted bug reports</string>
+    <string name="account_delete_step1_btn">Continue to Final Confirmation</string>
+    <string name="account_delete_step2_title">Final Confirmation (Step 2 of 2)</string>
+    <string name="account_delete_step2_body">Type DELETE in all caps below to permanently erase your account (%1$s).</string>
+    <string name="account_delete_step2_field">Type DELETE to confirm</string>
+    <string name="account_delete_deleting">Deleting…</string>
+    <string name="account_delete_confirm_btn">Permanently Delete Account</string>
+    <string name="account_privacy_title">🔒 Privacy &amp; Legal</string>
+    <string name="account_privacy_body">Review how BuildGate handles Usage Access, bug media on Cloudflare R2, and self-service data deletion.</string>
+    <string name="account_privacy_btn">Open Privacy Policy (buildgatehub.com/privacy) ↗</string>
+    <string name="account_perms_title">🛡️ Optional QA Permissions</string>
+    <string name="account_perms_body">Both permissions are optional. Without Usage Access, timers use background elapsed time; without Floating Overlay, BuildGate uses a notification-shade fallback.</string>
+    <string name="account_perm_usage_on">Usage Access: Active</string>
+    <string name="account_perm_usage_off">Usage Access: Off</string>
+    <string name="account_perm_overlay_on">Floating QA Overlay: Active</string>
+    <string name="account_perm_overlay_off">Floating QA Overlay: Off</string>
+    <string name="account_perm_manage">Turn Off / Manage</string>
+    <string name="account_danger_title">⚠️ Danger Zone</string>
+    <string name="account_danger_body">Permanently delete your BuildGate account, profile, campaigns, enrollments, and bug reports (double-verified).</string>
+    <string name="account_danger_btn">🗑️ Delete Account &amp; All Data</string>
+    <string name="ledger_title">⚡ Karma Reciprocity Ledger</string>
+    <string name="ledger_empty_summary">No Karma activity yet</string>
+    <string name="ledger_summary_earned">%1$d %2$s • +%3$d earned</string>
+    <string name="ledger_summary_spent"> · -%1$d spent</string>
+    <string name="ledger_entry_singular">entry</string>
+    <string name="ledger_entry_plural">entries</string>
+    <string name="ledger_btn_hide">Hide ▴</string>
+    <string name="ledger_btn_show">Show ▾</string>
+    <string name="ledger_tab_by_source">By Source</string>
+    <string name="ledger_tab_recent">Recent</string>
+    <string name="ledger_empty_body">Complete daily 60s check-ins or log triaged bugs to start building your Karma ledger.</string>
+    <string name="ledger_group_sub">%1$d %2$s • %3$s</string>
+    <string name="ledger_tap_collapse">Tap to collapse ▴</string>
+    <string name="ledger_tap_view">Tap to view ▾</string>
+    <string name="ledger_show_all">Show all %1$d entries</string>
+    <string name="ledger_show_more">Show 10 more (%1$d remaining)</string>
+    <string name="ledger_source_daily">Daily Check-Ins</string>
+    <string name="ledger_source_deeplink">Deep-Link Proof Bonuses</string>
+    <string name="ledger_source_bounties">Bug Bounties &amp; Early Upgrades</string>
+    <string name="ledger_source_finishes">Campaign Finishes</string>
+    <string name="ledger_source_boosts">Boosts &amp; Grace Shields</string>
+    <string name="ledger_source_welcome">Welcome &amp; Account Bonuses</string>
+    <string name="ledger_source_penalties">Penalties &amp; Adjustments</string>
+
+    <!-- ================================================================ -->
+    <!-- Entity Cards (AppListingCard, FeedbackItemCard, ProfileBadge)    -->
+    <!-- ================================================================ -->
+    <string name="card_app_clock_active">🛡️ Play Clock Active • Safe uninstall %1$s</string>
+    <string name="card_app_warmup">🔥 Warm-Up (%1$d/12) • +10⚡/day right away</string>
+    <string name="card_app_slots_full">✅ Full (%1$d/%2$d)</string>
+    <string name="card_app_slots_open">%1$d/%2$d Slots</string>
+    <string name="card_app_progress_day">Verified Progress: Day %1$d / %2$d</string>
+    <string name="card_app_active_badge">✅ Active</string>
+    <string name="card_app_btn_opt_in">Play Opt-In</string>
+    <string name="card_app_btn_daily_session">Daily Session</string>
+    <string name="card_app_btn_roster_full">Roster Full</string>
+    <string name="card_app_btn_enroll_start">Enroll &amp; Start</string>
+    <string name="card_fb_screenshot_attached">📸 Screenshot Attached</string>
+    <string name="card_fb_clip_attached">🎥 %1$ds Screen Clip Attached</string>
+    <string name="card_fb_cat_bug">🐛 Bug</string>
+    <string name="card_fb_cat_ux">⚡ UX Friction</string>
+    <string name="card_fb_cat_idea">💡 Feature Idea</string>
+    <string name="card_fb_status_open">OPEN</string>
+    <string name="card_fb_status_in_progress">IN PROGRESS</string>
+    <string name="card_fb_status_fixed">FIXED</string>
+    <string name="card_fb_status_wont_fix">WON\'T FIX</string>
+    <string name="card_fb_status_spam">SPAM (-15⚡)</string>
+
+    <!-- ================================================================ -->
+    <!-- Triage Board & Developer Hub Page                                -->
+    <!-- ================================================================ -->
+    <string name="triage_title_owner">Developer QA &amp; Triage</string>
+    <string name="triage_title_tester">Known Issues &amp; QA</string>
+    <string name="triage_sub_select_app">Select a published or enrolled app</string>
+    <string name="triage_sub_signed_out">Sign in to manage your QA boards</string>
+    <string name="triage_action_edit">✏️ Edit</string>
+    <string name="triage_action_play_packet">Play Packet</string>
+    <string name="triage_workspace_header">APP WORKSPACE</string>
+    <string name="triage_filter_apps">🔍 Filter apps…</string>
+    <string name="triage_group_published">MY PUBLISHED (%1$d)</string>
+    <string name="triage_group_testing">TESTING (%1$d)</string>
+    <string name="triage_group_live">🏆 LIVE ON PLAY (%1$d)</string>
+    <string name="triage_role_owner">Owner</string>
+    <string name="triage_role_tester">Tester</string>
+    <string name="triage_role_live">Live</string>
+    <string name="triage_btn_publish_new">+ Publish New App</string>
+    <string name="triage_slots_count">%1$d/%2$d slots</string>
+    <string name="triage_header_code">%1$s · code %2$d</string>
+    <string name="triage_badge_owner_access">🛠️ Owner Access</string>
+    <string name="triage_badge_readonly_tester">👀 Read-Only Tester</string>
+    <string name="triage_mode_nocode">No-Code Verification</string>
+    <string name="triage_mode_deeplink">Deep-Link Handshake</string>
+    <string name="triage_btn_edit_app">✏️ Edit App &amp; Build</string>
+    <string name="triage_btn_play_packet">📦 Play Packet</string>
+    <string name="triage_tab_board">🐞 Triage Board (%1$d)</string>
+    <string name="triage_tab_known_issues">👀 Known Issues (%1$d)</string>
+    <string name="triage_tab_missions">🎯 QA Missions (%1$d)</string>
+    <string name="triage_tab_overview">📊 Overview</string>
+    <string name="triage_tab_report">➕ Report Bug</string>
+    <string name="triage_tab_health">📈 14-Day Health</string>
+    <string name="triage_readonly_banner">👀 Read-Only Known Issues — Check existing bugs before filing a duplicate. Only the app owner can change statuses.</string>
+    <string name="triage_empty_issues_title">No issues reported yet for %1$s</string>
+    <string name="triage_empty_issues_body">Bugs logged from the Floating QA Overlay or the Report Bug tab will appear here.</string>
+    <string name="triage_empty_hub_title">No Published or Enrolled Apps Yet</string>
+    <string name="triage_signed_out_title">Sign In for Developer Hub &amp; QA</string>
+    <string name="triage_empty_hub_body">Your Developer Hub shows apps you\'ve published (full QA Missions Studio, Triage Kanban &amp; Build Settings) and apps you\'re testing (read-only Known Issues).</string>
+    <string name="triage_signed_out_body">Sign in to manage QA missions, triage bugs, and update build versions for your published apps.</string>
+    <string name="triage_btn_signin_create">Sign In / Create Account</string>
+    <string name="triage_btn_publish_your_app">+ Publish Your App</string>
+    <string name="triage_btn_browse_discover">Browse Discover</string>
+    <string name="triage_picker_switch_hint">Tap to switch app (%1$d in your hub) ▾</string>
+    <string name="triage_picker_badge_owner">🛠️ Owner</string>
+    <string name="triage_picker_badge_readonly">👀 Read-Only</string>
+    <string name="triage_picker_filter_label">Filter apps…</string>
+    <string name="triage_picker_header_owned">MY PUBLISHED APPS (OWNER)</string>
+    <string name="triage_picker_header_testing">APPS I\'M TESTING (READ-ONLY)</string>
+</resources>

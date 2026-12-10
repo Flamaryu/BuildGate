@@ -56,6 +56,7 @@ import dev.buildgate.app.entities.testerprofile.model.KarmaEntry
 import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.features.auth.AuthUiEvent
 import dev.buildgate.app.features.auth.AuthViewModel
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.notifications.DailyQueueReminderPreferences
 import dev.buildgate.app.shared.notifications.sendTestDailyQueueReminder
 import dev.buildgate.app.shared.notifications.supportsLocalReminders
@@ -66,6 +67,8 @@ import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.widgets.devicetable.DeviceMetadataTable
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -150,18 +153,18 @@ fun AccountPage(
     if (showForgotPasswordDialog) {
         AlertDialog(
             onDismissRequest = { if (!isBusy) showForgotPasswordDialog = false },
-            title = { Text("🔑 Reset Password", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(Res.string.account_reset_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Enter the email address on your BuildGate account and we'll send you a password reset link.",
+                        text = stringResource(Res.string.account_reset_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = forgotPasswordEmail,
                         onValueChange = { forgotPasswordEmail = it },
-                        label = { Text("Email Address") },
+                        label = { Text(stringResource(Res.string.account_field_email)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -179,14 +182,14 @@ fun AccountPage(
                     },
                     enabled = !isBusy && forgotPasswordEmail.trim().contains("@")
                 ) {
-                    Text(if (isBusy) "Sending..." else "Send Reset Link")
+                    Text(if (isBusy) stringResource(Res.string.common_sending) else stringResource(Res.string.account_reset_btn))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showForgotPasswordDialog = false },
                     enabled = !isBusy
-                ) { Text("Cancel") }
+                ) { Text(stringResource(Res.string.common_cancel)) }
             }
         )
     }
@@ -200,18 +203,18 @@ fun AccountPage(
             (editHandleStatus?.isAvailable != false)
         AlertDialog(
             onDismissRequest = { if (!isBusy) showEditHandleDialog = false },
-            title = { Text("✏️ Change Public Handle", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(Res.string.account_handle_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Your public handle is shown on Developer Rosters, bug reports, and replies (your email stays private).",
+                        text = stringResource(Res.string.account_handle_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = editHandleInput,
                         onValueChange = { editHandleInput = it.take(32) },
-                        label = { Text("New Handle") },
+                        label = { Text(stringResource(Res.string.account_handle_field)) },
                         prefix = { Text("@") },
                         singleLine = true,
                         isError = editHandleStatus != null && !editHandleStatus!!.isAvailable,
@@ -220,7 +223,7 @@ fun AccountPage(
                     )
                     if (isCheckingEditHandle) {
                         Text(
-                            text = "⏳ Checking availability...",
+                            text = stringResource(Res.string.account_handle_checking),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -228,14 +231,14 @@ fun AccountPage(
                         editHandleStatus?.let { st ->
                             if (st.isAvailable) {
                                 Text(
-                                    text = "✅ @${st.query} is available!",
+                                    text = stringResource(Res.string.account_handle_available, st.query),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.tertiary
                                 )
                             } else {
                                 Text(
-                                    text = st.errorMessage ?: "❌ @${st.query} is already taken.",
+                                    text = st.errorMessage ?: stringResource(Res.string.account_handle_taken, st.query),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.error
                                 )
@@ -269,14 +272,14 @@ fun AccountPage(
                     },
                     enabled = canSaveHandle
                 ) {
-                    Text(if (isBusy) "Saving..." else "Save Handle")
+                    Text(if (isBusy) stringResource(Res.string.common_saving) else stringResource(Res.string.account_handle_save))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showEditHandleDialog = false },
                     enabled = !isBusy
-                ) { Text("Cancel") }
+                ) { Text(stringResource(Res.string.common_cancel)) }
             }
         )
     }
@@ -287,18 +290,18 @@ fun AccountPage(
         val canSaveEmail = !isBusy && trimmed.contains("@") && !trimmed.equals(currentEmail, ignoreCase = true)
         AlertDialog(
             onDismissRequest = { if (!isBusy) showChangeEmailDialog = false },
-            title = { Text("📧 Change Login Email", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(Res.string.account_email_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "We'll send a confirmation link to your new email address. Click that link to finish switching your login email.",
+                        text = stringResource(Res.string.account_email_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = changeEmailInput,
                         onValueChange = { changeEmailInput = it },
-                        label = { Text("New Email Address") },
+                        label = { Text(stringResource(Res.string.account_email_field)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -314,14 +317,14 @@ fun AccountPage(
                     },
                     enabled = canSaveEmail
                 ) {
-                    Text(if (isBusy) "Sending..." else "Send Confirmation")
+                    Text(if (isBusy) stringResource(Res.string.common_sending) else stringResource(Res.string.account_email_btn))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showChangeEmailDialog = false },
                     enabled = !isBusy
-                ) { Text("Cancel") }
+                ) { Text(stringResource(Res.string.common_cancel)) }
             }
         )
     }
@@ -337,7 +340,7 @@ fun AccountPage(
             },
             title = {
                 Text(
-                    text = if (session.isPasswordRecoveryPending) "🔑 Set New Password" else "🔐 Change / Set Password",
+                    text = if (session.isPasswordRecoveryPending) stringResource(Res.string.account_pw_title_recovery) else stringResource(Res.string.account_pw_title_change),
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -345,9 +348,9 @@ fun AccountPage(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = if (session.isPasswordRecoveryPending) {
-                            "Choose a new password (at least 6 characters) to finish resetting your account."
+                            stringResource(Res.string.account_pw_body_recovery)
                         } else {
-                            "Update your password, or set one if you signed up with Google so you can also sign in with email & password."
+                            stringResource(Res.string.account_pw_body_change)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -355,7 +358,7 @@ fun AccountPage(
                     OutlinedTextField(
                         value = newPasswordInput,
                         onValueChange = { newPasswordInput = it },
-                        label = { Text("New Password (6+ chars)") },
+                        label = { Text(stringResource(Res.string.account_pw_field_new)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier
@@ -366,7 +369,7 @@ fun AccountPage(
                     OutlinedTextField(
                         value = confirmPasswordInput,
                         onValueChange = { confirmPasswordInput = it },
-                        label = { Text("Confirm New Password") },
+                        label = { Text(stringResource(Res.string.account_pw_field_confirm)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         isError = confirmPasswordInput.isNotEmpty() && newPasswordInput != confirmPasswordInput,
@@ -375,7 +378,7 @@ fun AccountPage(
                     )
                     if (confirmPasswordInput.isNotEmpty() && newPasswordInput != confirmPasswordInput) {
                         Text(
-                            text = "Passwords do not match.",
+                            text = stringResource(Res.string.account_pw_mismatch),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -393,7 +396,7 @@ fun AccountPage(
                     },
                     enabled = !isBusy && passwordsMatch
                 ) {
-                    Text(if (isBusy) "Saving..." else "Save Password")
+                    Text(if (isBusy) stringResource(Res.string.common_saving) else stringResource(Res.string.account_pw_save))
                 }
             },
             dismissButton = {
@@ -403,7 +406,7 @@ fun AccountPage(
                         viewModel.dismissPasswordRecoveryPrompt()
                     },
                     enabled = !isBusy
-                ) { Text("Cancel") }
+                ) { Text(stringResource(Res.string.common_cancel)) }
             }
         )
     }
@@ -418,15 +421,15 @@ fun AccountPage(
     if (showUsageDisclosure) {
         AlertDialog(
             onDismissRequest = { showUsageDisclosure = false },
-            title = { Text("🛡️ Usage Access Disclosure", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(Res.string.usage_disclosure_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "BuildGate optionally uses Android Usage Access (PACKAGE_USAGE_STATS) ONLY while an active 60-second QA timer is running to confirm the tested app stays in the foreground.",
+                        text = stringResource(Res.string.account_usage_body),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "BuildGate never reads messages, browsing history, or uploads unrelated apps. You can turn it off anytime from here or Android Settings.",
+                        text = stringResource(Res.string.account_usage_never),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -438,10 +441,10 @@ fun AccountPage(
                         showUsageDisclosure = false
                         platformVerifier.requestUsageStatsPermission()
                     }
-                ) { Text("Continue to Settings") }
+                ) { Text(stringResource(Res.string.usage_disclosure_continue)) }
             },
             dismissButton = {
-                TextButton(onClick = { showUsageDisclosure = false }) { Text("Not Now") }
+                TextButton(onClick = { showUsageDisclosure = false }) { Text(stringResource(Res.string.common_not_now)) }
             }
         )
     }
@@ -451,7 +454,7 @@ fun AccountPage(
             onDismissRequest = { deleteDialogStep = 0 },
             title = {
                 Text(
-                    text = "⚠️ Delete Account? (Step 1 of 2)",
+                    text = stringResource(Res.string.account_delete_step1_title),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -459,11 +462,11 @@ fun AccountPage(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "This action is permanent and cannot be undone. Deleting your BuildGate account immediately erases:",
+                        text = stringResource(Res.string.account_delete_step1_body),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "• Your login credentials, profile handle, and Karma ledger\n• Your published app campaigns & QA missions\n• Your active/completed 14-day enrollments & streak history\n• Your submitted bug reports",
+                        text = stringResource(Res.string.account_delete_step1_bullets),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -477,12 +480,12 @@ fun AccountPage(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Continue to Final Confirmation")
+                    Text(stringResource(Res.string.account_delete_step1_btn))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deleteDialogStep = 0 }) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         )
@@ -495,7 +498,7 @@ fun AccountPage(
             },
             title = {
                 Text(
-                    text = "Final Confirmation (Step 2 of 2)",
+                    text = stringResource(Res.string.account_delete_step2_title),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -503,13 +506,13 @@ fun AccountPage(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Type DELETE in all caps below to permanently erase your account (${session.user?.email.orEmpty()}).",
+                        text = stringResource(Res.string.account_delete_step2_body, session.user?.email.orEmpty()),
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
                         value = deleteConfirmInput,
                         onValueChange = { deleteConfirmInput = it },
-                        label = { Text("Type DELETE to confirm") },
+                        label = { Text(stringResource(Res.string.account_delete_step2_field)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -526,7 +529,7 @@ fun AccountPage(
                     enabled = isConfirmed && !isBusy,
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text(if (isBusy) "Deleting..." else "Permanently Delete Account")
+                    Text(if (isBusy) stringResource(Res.string.account_delete_deleting) else stringResource(Res.string.account_delete_confirm_btn))
                 }
             },
             dismissButton = {
@@ -536,7 +539,7 @@ fun AccountPage(
                         deleteConfirmInput = ""
                     }
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         )
@@ -556,15 +559,15 @@ fun AccountPage(
                 title = {
                     Column {
                         Text(
-                            text = "Unified Developer & Tester Account",
+                            text = stringResource(Res.string.account_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (session.isDemoMode) {
-                                "Offline Demo Mode • Set SUPABASE_URL in local.properties for Hosted Cloud"
+                                stringResource(Res.string.account_sub_demo)
                             } else {
-                                "Connected to Hosted Supabase Cloud (PKCE + RLS Active)"
+                                stringResource(Res.string.account_sub_live)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
@@ -598,13 +601,13 @@ fun AccountPage(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "💻 Web Dev Hub Companion",
+                                text = stringResource(Res.string.account_web_hub_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "Manage campaigns faster on your computer at buildgatehub.com/hub — watch 15s bug clips inline, copy bugs as GitHub Issues, and download .md/.csv Play Packets.",
+                                text = stringResource(Res.string.account_web_hub_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
                             )
@@ -616,13 +619,13 @@ fun AccountPage(
                                     onClick = {
                                         platformVerifier.copyToClipboard("Web Dev Hub URL", "https://buildgatehub.com/hub")
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Copied https://buildgatehub.com/hub")
+                                            snackbarHostState.showSnackbar(getString(Res.string.packet_copied_hub_url))
                                         }
                                     },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Text("🔗 Copy Link", maxLines = 1, softWrap = false)
+                                    Text(stringResource(Res.string.common_copy_link), maxLines = 1, softWrap = false)
                                 }
                                 Button(
                                     onClick = {
@@ -634,7 +637,7 @@ fun AccountPage(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Text("↗ Open Hub", maxLines = 1, softWrap = false)
+                                    Text(stringResource(Res.string.common_open_hub), maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -654,7 +657,7 @@ fun AccountPage(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Appearance",
+                            text = stringResource(Res.string.account_appearance_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -698,12 +701,12 @@ fun AccountPage(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "🔔 Daily Streak Reminders",
+                                        text = stringResource(Res.string.account_reminders_title),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Notify me 2h before UTC midnight if apps remain in my Daily Queue ($pendingTodayCount left today)",
+                                        text = stringResource(Res.string.account_reminders_body, pendingTodayCount),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -718,15 +721,15 @@ fun AccountPage(
                                     val sent = sendTestDailyQueueReminder(pendingTodayCount, emptyList())
                                     scope.launch {
                                         snackbarHostState.showSnackbar(
-                                            if (sent) "🔔 Test reminder sent! Check your notification shade."
-                                            else "Enable Notifications for BuildGate in Android Settings to test."
+                                            if (sent) getString(Res.string.account_reminders_test_sent)
+                                            else getString(Res.string.account_reminders_enable_hint)
                                         )
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text("Send Test Queue Notification")
+                                Text(stringResource(Res.string.account_reminders_btn_test))
                             }
                         }
                     }
@@ -767,7 +770,7 @@ fun AccountPage(
                                     onClick = { viewModel.signOut() },
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Text("Sign Out")
+                                    Text(stringResource(Res.string.account_btn_sign_out))
                                 }
                             }
 
@@ -779,16 +782,16 @@ fun AccountPage(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     StatPill(
-                                        label = "⚡ Karma",
+                                        label = stringResource(Res.string.account_stat_karma),
                                         value = "${profile.karmaPoints}",
-                                        subtitle = "Tap to learn ⓘ",
+                                        subtitle = stringResource(Res.string.account_stat_karma_sub),
                                         onClick = { showKarmaSheet = true },
                                         modifier = Modifier.weight(1f)
                                     )
                                     StatPill(
-                                        label = "⭐ Trust Score",
+                                        label = stringResource(Res.string.account_stat_trust),
                                         value = "${profile.trustedScore}",
-                                        subtitle = "Tester reputation",
+                                        subtitle = stringResource(Res.string.account_stat_trust_sub),
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -797,15 +800,15 @@ fun AccountPage(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     StatPill(
-                                        label = "🧪 Active Tests",
+                                        label = stringResource(Res.string.account_stat_active_tests),
                                         value = "$activeTestsCount",
-                                        subtitle = if (totalVerifiedDays == 1) "1 verified day" else "$totalVerifiedDays verified days",
+                                        subtitle = if (totalVerifiedDays == 1) stringResource(Res.string.account_stat_verified_one) else stringResource(Res.string.account_stat_verified_many, totalVerifiedDays),
                                         modifier = Modifier.weight(1f)
                                     )
                                     StatPill(
-                                        label = "🏁 14-Day Finishes",
+                                        label = stringResource(Res.string.account_stat_finishes),
                                         value = "${profile.completedCampaignsCount}",
-                                        subtitle = "Full 14d completed",
+                                        subtitle = stringResource(Res.string.account_stat_finishes_sub),
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -833,12 +836,12 @@ fun AccountPage(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "🔐 Account & Sign-In Settings",
+                                text = stringResource(Res.string.account_security_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Manage your public @handle, login email, password, or link Google Sign-In to this account.",
+                                text = stringResource(Res.string.account_security_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -851,7 +854,7 @@ fun AccountPage(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Public Handle",
+                                        text = stringResource(Res.string.account_label_public_handle),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -869,7 +872,7 @@ fun AccountPage(
                                     },
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("Edit", maxLines = 1, softWrap = false)
+                                    Text(stringResource(Res.string.common_edit), maxLines = 1, softWrap = false)
                                 }
                             }
 
@@ -883,7 +886,7 @@ fun AccountPage(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Login Email",
+                                        text = stringResource(Res.string.account_label_login_email),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -900,7 +903,7 @@ fun AccountPage(
                                     },
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("Change", maxLines = 1, softWrap = false)
+                                    Text(stringResource(Res.string.common_change), maxLines = 1, softWrap = false)
                                 }
                             }
 
@@ -914,12 +917,12 @@ fun AccountPage(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Password",
+                                        text = stringResource(Res.string.account_label_password),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = if (session.user?.hasEmailProvider == true) "Email & Password enabled" else "Add a password for email sign-in",
+                                        text = if (session.user?.hasEmailProvider == true) stringResource(Res.string.account_password_enabled) else stringResource(Res.string.account_password_add),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
@@ -933,7 +936,7 @@ fun AccountPage(
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
                                     Text(
-                                        if (session.user?.hasEmailProvider == true) "Change" else "Set",
+                                        if (session.user?.hasEmailProvider == true) stringResource(Res.string.common_change) else stringResource(Res.string.common_set),
                                         maxLines = 1,
                                         softWrap = false
                                     )
@@ -950,12 +953,12 @@ fun AccountPage(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Google Sign-In",
+                                        text = stringResource(Res.string.account_label_google_signin),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Text(
-                                        text = if (session.user?.isGoogleLinked == true) "✅ Connected to your Google account" else "Not linked yet",
+                                        text = if (session.user?.isGoogleLinked == true) stringResource(Res.string.account_google_connected) else stringResource(Res.string.account_google_not_linked),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (session.user?.isGoogleLinked == true) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -966,7 +969,7 @@ fun AccountPage(
                                         enabled = !isBusy,
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Text("Link Google", maxLines = 1, softWrap = false)
+                                        Text(stringResource(Res.string.account_btn_link_google), maxLines = 1, softWrap = false)
                                     }
                                 }
                             }
@@ -999,22 +1002,22 @@ fun AccountPage(
                                 FilterChip(
                                     selected = !isCreateAccountMode,
                                     onClick = { isCreateAccountMode = false },
-                                    label = { Text("Sign In") }
+                                    label = { Text(stringResource(Res.string.account_tab_sign_in)) }
                                 )
                                 FilterChip(
                                     selected = isCreateAccountMode,
                                     onClick = { isCreateAccountMode = true },
-                                    label = { Text("Create Account (+50⚡)") }
+                                    label = { Text(stringResource(Res.string.account_tab_create)) }
                                 )
                             }
 
                             Text(
-                                text = if (isCreateAccountMode) "Create Your BuildGate Account" else "Welcome Back — Sign In",
+                                text = if (isCreateAccountMode) stringResource(Res.string.account_header_create) else stringResource(Res.string.account_header_signin),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Use the same Google email you use for Google Groups & Google Play Closed Testing so opt-in links work seamlessly.",
+                                text = stringResource(Res.string.account_google_email_tip),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1025,7 +1028,7 @@ fun AccountPage(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Text("Continue with Google (Recommended)")
+                                Text(stringResource(Res.string.account_btn_continue_google))
                             }
 
                             HorizontalDivider()
@@ -1034,8 +1037,8 @@ fun AccountPage(
                                 OutlinedTextField(
                                     value = usernameInput,
                                     onValueChange = { viewModel.onUsernameChanged(it) },
-                                    label = { Text("Display Name (Unique)") },
-                                    placeholder = { Text("e.g. MKD Interactive") },
+                                    label = { Text(stringResource(Res.string.account_field_display_name)) },
+                                    placeholder = { Text(stringResource(Res.string.account_field_display_name_hint)) },
                                     singleLine = true,
                                     isError = displayNameStatus != null && !displayNameStatus!!.isAvailable,
                                     modifier = Modifier.fillMaxWidth(),
@@ -1044,7 +1047,7 @@ fun AccountPage(
 
                                 if (isCheckingDisplayName) {
                                     Text(
-                                        text = "⏳ Checking display name availability...",
+                                        text = stringResource(Res.string.account_checking_name),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -1052,7 +1055,7 @@ fun AccountPage(
                                     displayNameStatus?.let { status ->
                                         if (status.isAvailable) {
                                             Text(
-                                                text = "✅ \"${status.query}\" is available!",
+                                                text = stringResource(Res.string.account_name_available, status.query),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.tertiary
@@ -1061,7 +1064,7 @@ fun AccountPage(
                                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 Text(
                                                     text = status.errorMessage
-                                                        ?: "❌ \"${status.query}\" is already taken — tap a free suggestion:",
+                                                        ?: stringResource(Res.string.account_name_taken, status.query),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = MaterialTheme.colorScheme.error
@@ -1091,7 +1094,7 @@ fun AccountPage(
                             OutlinedTextField(
                                 value = emailInput,
                                 onValueChange = { viewModel.onEmailChanged(it) },
-                                label = { Text("Email Address") },
+                                label = { Text(stringResource(Res.string.account_field_email)) },
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1102,7 +1105,7 @@ fun AccountPage(
                             OutlinedTextField(
                                 value = passwordInput,
                                 onValueChange = { viewModel.onPasswordChanged(it) },
-                                label = { Text("Password") },
+                                label = { Text(stringResource(Res.string.account_label_password)) },
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 modifier = Modifier
@@ -1125,7 +1128,7 @@ fun AccountPage(
                                         },
                                         enabled = !isBusy
                                     ) {
-                                        Text("Forgot password?")
+                                        Text(stringResource(Res.string.account_btn_forgot_password))
                                     }
                                 }
                             }
@@ -1144,9 +1147,9 @@ fun AccountPage(
                             ) {
                                 Text(
                                     when {
-                                        isBusy -> "Working..."
-                                        isCreateAccountMode -> "Create Account (+50⚡)"
-                                        else -> "Sign In"
+                                        isBusy -> stringResource(Res.string.common_working)
+                                        isCreateAccountMode -> stringResource(Res.string.account_tab_create)
+                                        else -> stringResource(Res.string.account_tab_sign_in)
                                     }
                                 )
                             }
@@ -1156,8 +1159,8 @@ fun AccountPage(
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                             ) {
                                 Text(
-                                    if (isCreateAccountMode) "Already have an account? Sign In"
-                                    else "New to BuildGate? Create Account (+50⚡)"
+                                    if (isCreateAccountMode) stringResource(Res.string.account_switch_to_signin)
+                                    else stringResource(Res.string.account_switch_to_create)
                                 )
                             }
                         }
@@ -1178,12 +1181,12 @@ fun AccountPage(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "🔒 Privacy & Legal",
+                            text = stringResource(Res.string.account_privacy_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Review how BuildGate handles Usage Access, bug media on Cloudflare R2, and self-service data deletion.",
+                            text = stringResource(Res.string.account_privacy_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1192,7 +1195,7 @@ fun AccountPage(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Open Privacy Policy (buildgatehub.com/privacy) ↗")
+                            Text(stringResource(Res.string.account_privacy_btn))
                         }
 
                         if (platformVerifier.supportsDeviceVerification) {
@@ -1200,12 +1203,12 @@ fun AccountPage(
                             val usageGranted = platformVerifier.hasUsageStatsPermission()
                             val overlayGranted = platformVerifier.canDrawOverlays()
                             Text(
-                                text = "🛡️ Optional QA Permissions",
+                                text = stringResource(Res.string.account_perms_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Both permissions are optional. Without Usage Access, timers use background elapsed time; without Floating Overlay, BuildGate uses a notification-shade fallback.",
+                                text = stringResource(Res.string.account_perms_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1215,7 +1218,7 @@ fun AccountPage(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (usageGranted) "Usage Access: Active" else "Usage Access: Off",
+                                    text = if (usageGranted) stringResource(Res.string.account_perm_usage_on) else stringResource(Res.string.account_perm_usage_off),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (usageGranted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1226,7 +1229,7 @@ fun AccountPage(
                                         else showUsageDisclosure = true
                                     }
                                 ) {
-                                    Text(if (usageGranted) "Turn Off / Manage" else "Enable")
+                                    Text(if (usageGranted) stringResource(Res.string.account_perm_manage) else stringResource(Res.string.checkin_btn_enable))
                                 }
                             }
                             Row(
@@ -1235,13 +1238,13 @@ fun AccountPage(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (overlayGranted) "Floating QA Overlay: Active" else "Floating QA Overlay: Off",
+                                    text = if (overlayGranted) stringResource(Res.string.account_perm_overlay_on) else stringResource(Res.string.account_perm_overlay_off),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (overlayGranted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 TextButton(onClick = { platformVerifier.requestOverlayPermission() }) {
-                                    Text(if (overlayGranted) "Turn Off / Manage" else "Enable")
+                                    Text(if (overlayGranted) stringResource(Res.string.account_perm_manage) else stringResource(Res.string.checkin_btn_enable))
                                 }
                             }
                         }
@@ -1249,13 +1252,13 @@ fun AccountPage(
                         if (session.isLoggedIn) {
                             HorizontalDivider()
                             Text(
-                                text = "⚠️ Danger Zone",
+                                text = stringResource(Res.string.account_danger_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.error
                             )
                             Text(
-                                text = "Permanently delete your BuildGate account, profile, campaigns, enrollments, and bug reports (double-verified).",
+                                text = stringResource(Res.string.account_danger_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -1266,7 +1269,7 @@ fun AccountPage(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                             ) {
-                                Text("🗑️ Delete Account & All Data")
+                                Text(stringResource(Res.string.account_danger_btn))
                             }
                         }
                     }
@@ -1390,16 +1393,17 @@ private fun KarmaLedgerCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "⚡ Karma Reciprocity Ledger",
+                        text = stringResource(Res.string.ledger_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
+                    val entryWord = if (karmaLedger.size == 1) stringResource(Res.string.ledger_entry_singular) else stringResource(Res.string.ledger_entry_plural)
+                    val spentSuffix = if (totalSpent > 0) stringResource(Res.string.ledger_summary_spent, totalSpent) else ""
                     Text(
                         text = if (karmaLedger.isEmpty()) {
-                            "No Karma activity yet"
+                            stringResource(Res.string.ledger_empty_summary)
                         } else {
-                            "${karmaLedger.size} ${if (karmaLedger.size == 1) "entry" else "entries"} • +$totalEarned earned" +
-                                if (totalSpent > 0) " · -$totalSpent spent" else ""
+                            stringResource(Res.string.ledger_summary_earned, karmaLedger.size, entryWord, totalEarned) + spentSuffix
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1410,7 +1414,7 @@ private fun KarmaLedgerCard(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = if (isExpanded) "Hide ▴" else "Show ▾",
+                        text = if (isExpanded) stringResource(Res.string.ledger_btn_hide) else stringResource(Res.string.ledger_btn_show),
                         maxLines = 1,
                         softWrap = false
                     )
@@ -1427,22 +1431,22 @@ private fun KarmaLedgerCard(
                         FilterChip(
                             selected = groupBySource,
                             onClick = { groupBySource = true },
-                            label = { Text("By Source", maxLines = 1, softWrap = false) }
+                            label = { Text(stringResource(Res.string.ledger_tab_by_source), maxLines = 1, softWrap = false) }
                         )
                         FilterChip(
                             selected = !groupBySource,
                             onClick = { groupBySource = false },
-                            label = { Text("Recent", maxLines = 1, softWrap = false) }
+                            label = { Text(stringResource(Res.string.ledger_tab_recent), maxLines = 1, softWrap = false) }
                         )
                     }
                     TextButton(onClick = onOpenKarmaInfo) {
-                        Text("How it works ⓘ", maxLines = 1, softWrap = false)
+                        Text(stringResource(Res.string.common_how_it_works), maxLines = 1, softWrap = false)
                     }
                 }
 
                 if (karmaLedger.isEmpty()) {
                     Text(
-                        text = "Complete daily 60s check-ins or log triaged bugs to start building your Karma ledger.",
+                        text = stringResource(Res.string.ledger_empty_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1453,6 +1457,17 @@ private fun KarmaLedgerCard(
                             val isGroupOpen = source in expandedSources
                             val showAllInGroup = source in expandedFullGroups
                             val displayedEntries = if (showAllInGroup) entries else entries.take(10)
+                            val sourceTitle = when (source) {
+                                KarmaSourceGroup.DAILY_CHECKINS -> stringResource(Res.string.ledger_source_daily)
+                                KarmaSourceGroup.DEEPLINK_PROOF -> stringResource(Res.string.ledger_source_deeplink)
+                                KarmaSourceGroup.BUG_BOUNTIES -> stringResource(Res.string.ledger_source_bounties)
+                                KarmaSourceGroup.CAMPAIGN_FINISHES -> stringResource(Res.string.ledger_source_finishes)
+                                KarmaSourceGroup.BOOSTS_SPENT -> stringResource(Res.string.ledger_source_boosts)
+                                KarmaSourceGroup.WELCOME_BONUSES -> stringResource(Res.string.ledger_source_welcome)
+                                KarmaSourceGroup.PENALTIES -> stringResource(Res.string.ledger_source_penalties)
+                            }
+                            val groupEntryWord = if (entries.size == 1) stringResource(Res.string.ledger_entry_singular) else stringResource(Res.string.ledger_entry_plural)
+                            val groupTapHint = if (isGroupOpen) stringResource(Res.string.ledger_tap_collapse) else stringResource(Res.string.ledger_tap_view)
 
                             Column(
                                 modifier = Modifier
@@ -1477,12 +1492,12 @@ private fun KarmaLedgerCard(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${source.icon} ${source.title}",
+                                            text = "${source.icon} $sourceTitle",
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Bold
                                         )
                                         Text(
-                                            text = "${entries.size} ${if (entries.size == 1) "entry" else "entries"} • ${if (isGroupOpen) "Tap to collapse ▴" else "Tap to view ▾"}",
+                                            text = stringResource(Res.string.ledger_group_sub, entries.size, groupEntryWord, groupTapHint),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -1507,7 +1522,7 @@ private fun KarmaLedgerCard(
                                             onClick = { expandedFullGroups = expandedFullGroups + source },
                                             modifier = Modifier.align(Alignment.CenterHorizontally)
                                         ) {
-                                            Text("Show all ${entries.size} entries")
+                                            Text(stringResource(Res.string.ledger_show_all, entries.size))
                                         }
                                     }
                                 }
@@ -1533,7 +1548,7 @@ private fun KarmaLedgerCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text("Show 10 more (${karmaLedger.size - recentVisibleCount} remaining)")
+                                Text(stringResource(Res.string.ledger_show_more, karmaLedger.size - recentVisibleCount))
                             }
                         }
                     }

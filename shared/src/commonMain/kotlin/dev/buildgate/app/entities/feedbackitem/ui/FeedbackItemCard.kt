@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackCategory
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
+import dev.buildgate.app.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun FeedbackItemCard(
@@ -93,11 +95,11 @@ fun FeedbackItemCard(
             if (!item.screenshotUrl.isNullOrBlank() || !item.videoClipUrl.isNullOrBlank()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!item.screenshotUrl.isNullOrBlank()) {
-                        MediaBadge(label = "📸 Screenshot Attached")
+                        MediaBadge(label = stringResource(Res.string.card_fb_screenshot_attached))
                     }
                     if (!item.videoClipUrl.isNullOrBlank()) {
                         val secs = ((item.mediaDurationMs ?: 15000) / 1000).coerceAtLeast(1)
-                        MediaBadge(label = "🎥 ${secs}s Screen Clip Attached")
+                        MediaBadge(label = stringResource(Res.string.card_fb_clip_attached, secs))
                     }
                 }
             }
@@ -158,9 +160,9 @@ private fun MediaBadge(label: String) {
 @Composable
 fun CategoryTag(category: FeedbackCategory) {
     val (label, bg, fg) = when (category) {
-        FeedbackCategory.BUG -> Triple("🐛 Bug", MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
-        FeedbackCategory.UX_FRICTION -> Triple("⚡ UX Friction", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-        FeedbackCategory.IDEA -> Triple("💡 Feature Idea", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+        FeedbackCategory.BUG -> Triple(stringResource(Res.string.card_fb_cat_bug), MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
+        FeedbackCategory.UX_FRICTION -> Triple(stringResource(Res.string.card_fb_cat_ux), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
+        FeedbackCategory.IDEA -> Triple(stringResource(Res.string.card_fb_cat_idea), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
     }
 
     Box(
@@ -176,11 +178,11 @@ fun CategoryTag(category: FeedbackCategory) {
 @Composable
 fun StatusTag(status: FeedbackStatus) {
     val (label, bg, fg) = when (status) {
-        FeedbackStatus.OPEN -> Triple("OPEN", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
-        FeedbackStatus.IN_PROGRESS -> Triple("IN PROGRESS", MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
-        FeedbackStatus.FIXED -> Triple("FIXED", MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
-        FeedbackStatus.WONT_FIX -> Triple("WON'T FIX", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
-        FeedbackStatus.SPAM -> Triple("SPAM (-15⚡)", MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
+        FeedbackStatus.OPEN -> Triple(stringResource(Res.string.card_fb_status_open), MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
+        FeedbackStatus.IN_PROGRESS -> Triple(stringResource(Res.string.card_fb_status_in_progress), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
+        FeedbackStatus.FIXED -> Triple(stringResource(Res.string.card_fb_status_fixed), MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
+        FeedbackStatus.WONT_FIX -> Triple(stringResource(Res.string.card_fb_status_wont_fix), MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
+        FeedbackStatus.SPAM -> Triple(stringResource(Res.string.card_fb_status_spam), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
     }
 
     Box(

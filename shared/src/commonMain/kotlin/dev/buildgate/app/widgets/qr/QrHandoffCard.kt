@@ -26,6 +26,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.buildgate.app.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun QrHandoffCard(
@@ -68,13 +70,13 @@ fun QrHandoffCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "📲 Continue Daily Check-In on Android",
+                        text = stringResource(Res.string.qr_handoff_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "To protect developers from fake browser sessions, BuildGate verifies real Android package installations and foreground testing time on physical/emulator Android devices.",
+                        text = stringResource(Res.string.qr_handoff_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -85,7 +87,7 @@ fun QrHandoffCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Deep link: $androidDeepLink",
+                        text = stringResource(Res.string.qr_handoff_deep_link_label, androidDeepLink),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -101,21 +103,21 @@ fun QrHandoffCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Copy Campaign Link")
+                    Text(stringResource(Res.string.qr_handoff_copy_campaign))
                 }
                 OutlinedButton(
                     onClick = onOpenGoogleGroup,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("1. Join Google Group")
+                    Text(stringResource(Res.string.qr_handoff_join_group))
                 }
                 OutlinedButton(
                     onClick = onOpenPlayOptIn,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("2. Play Web Opt-In")
+                    Text(stringResource(Res.string.qr_handoff_play_opt_in))
                 }
             }
         }

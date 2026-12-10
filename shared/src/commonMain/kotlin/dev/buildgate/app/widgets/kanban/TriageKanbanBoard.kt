@@ -26,6 +26,14 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.entities.feedbackitem.ui.FeedbackItemCard
+import dev.buildgate.app.resources.Res
+import dev.buildgate.app.resources.kanban_action_mark_fixed
+import dev.buildgate.app.resources.kanban_action_move_progress
+import dev.buildgate.app.resources.kanban_action_reopen
+import dev.buildgate.app.resources.kanban_col_fixed
+import dev.buildgate.app.resources.kanban_col_in_progress
+import dev.buildgate.app.resources.kanban_col_open
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TriageKanbanBoard(
@@ -45,11 +53,11 @@ fun TriageKanbanBoard(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         KanbanColumn(
-            title = "🔴 OPEN (${openItems.size})",
+            title = stringResource(Res.string.kanban_col_open, openItems.size),
             items = openItems,
             canTriage = canTriage,
             targetStatus = FeedbackStatus.IN_PROGRESS,
-            actionLabel = "Move to Progress ➔",
+            actionLabel = stringResource(Res.string.kanban_action_move_progress),
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
@@ -57,11 +65,11 @@ fun TriageKanbanBoard(
         )
 
         KanbanColumn(
-            title = "🟡 IN PROGRESS (${inProgressItems.size})",
+            title = stringResource(Res.string.kanban_col_in_progress, inProgressItems.size),
             items = inProgressItems,
             canTriage = canTriage,
             targetStatus = FeedbackStatus.FIXED,
-            actionLabel = "Mark Fixed ✅",
+            actionLabel = stringResource(Res.string.kanban_action_mark_fixed),
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
@@ -69,11 +77,11 @@ fun TriageKanbanBoard(
         )
 
         KanbanColumn(
-            title = "🟢 FIXED / VERIFIED (${fixedItems.size})",
+            title = stringResource(Res.string.kanban_col_fixed, fixedItems.size),
             items = fixedItems,
             canTriage = canTriage,
             targetStatus = FeedbackStatus.OPEN,
-            actionLabel = "Reopen ↺",
+            actionLabel = stringResource(Res.string.kanban_action_reopen),
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,

@@ -29,11 +29,14 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.app.navigation.DeepLinkRouter
 import dev.buildgate.app.features.verifysession.SessionUiEvent
 import dev.buildgate.app.features.verifysession.VerifySessionViewModel
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.widgets.checkin.DailyCheckInCard
 import dev.buildgate.app.widgets.qr.QrHandoffCard
 import dev.buildgate.app.widgets.retention.RetentionTracker14Day
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,7 +73,7 @@ fun SessionVerificationPage(
                 title = {
                     Column {
                         Text(
-                            text = state.selectedApp?.title ?: "Campaign Verification",
+                            text = state.selectedApp?.title ?: stringResource(Res.string.session_default_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -91,7 +94,7 @@ fun SessionVerificationPage(
                 actions = {
                     state.selectedApp?.let { app ->
                         TextButton(onClick = { onOpenTriageBoard(app.id) }) {
-                            Text("QA & Bugs ➔")
+                            Text(stringResource(Res.string.session_action_qa_bugs))
                         }
                     }
                 }
@@ -119,7 +122,7 @@ fun SessionVerificationPage(
                         androidDeepLink = DeepLinkRouter.buildAndroidDeepLinkUrl(selectedApp.packageName),
                         onCopyUrl = {
                             platformVerifier.copyToClipboard("Campaign Link", shareUrl)
-                            scope.launch { snackbarHostState.showSnackbar("Copied $shareUrl") }
+                            scope.launch { snackbarHostState.showSnackbar(getString(Res.string.session_copied_url, shareUrl)) }
                         },
                         onOpenGoogleGroup = { viewModel.openGoogleGroupAndMarkJoined() },
                         onOpenPlayOptIn = { viewModel.openPlayOptInAndMarkAccepted() }
@@ -155,13 +158,13 @@ fun SessionVerificationPage(
 
                 RetentionTracker14Day(
                     verifiedDaysCount = state.enrollment?.currentStreak ?: 0,
-                    testerName = "Your ${selectedApp.targetDays}-Day Streak",
+                    testerName = stringResource(Res.string.session_your_streak, selectedApp.targetDays),
                     targetDays = selectedApp.targetDays
                 )
             } else {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Loading campaign details...",
+                        text = stringResource(Res.string.session_loading_details),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

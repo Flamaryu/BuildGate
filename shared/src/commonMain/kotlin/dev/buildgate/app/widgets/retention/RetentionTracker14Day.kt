@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.buildgate.app.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun RetentionTracker14Day(
@@ -52,7 +54,7 @@ fun RetentionTracker14Day(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "$safeTarget-Day Tester Retention",
+                        text = stringResource(Res.string.retention_title, safeTarget),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -74,7 +76,7 @@ fun RetentionTracker14Day(
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Text(
-                        text = "$verifiedDaysCount / $safeTarget Verified",
+                        text = stringResource(Res.string.retention_verified_badge, verifiedDaysCount, safeTarget),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.Bold,
@@ -117,7 +119,7 @@ private fun DayBadge(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = if (isVerified) "D$day" else "$day",
+            text = if (isVerified) stringResource(Res.string.retention_day_verified, day) else "$day",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (isVerified) FontWeight.Bold else FontWeight.Medium,
             color = fg,

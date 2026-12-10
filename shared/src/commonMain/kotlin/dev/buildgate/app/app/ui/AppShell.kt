@@ -76,10 +76,12 @@ import dev.buildgate.app.shared.theme.BuildGateThemeMode
 import dev.buildgate.app.shared.theme.BuildGateThemePreferences
 import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.shared.ui.BuildGateLogo
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
 import dev.buildgate.app.widgets.notifications.NotificationBellButton
 import dev.buildgate.app.widgets.notifications.NotificationInboxSheet
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 
@@ -463,11 +465,11 @@ fun AppShell() {
                             ) {
                                 orderedTabs.forEach { tab ->
                                     val tabLabel = when (tab) {
-                                        TopLevelTab.DISCOVERY -> "Discover"
-                                        TopLevelTab.DAILY_QUEUE -> "Queue"
-                                        TopLevelTab.TRIAGE_BOARD -> if (isWebCompanion) "Dev Hub" else "QA Hub"
-                                        TopLevelTab.PUBLISH_APP -> "Publish"
-                                        TopLevelTab.ACCOUNT -> "Account"
+                                        TopLevelTab.DISCOVERY -> stringResource(Res.string.nav_discover)
+                                        TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_queue)
+                                        TopLevelTab.TRIAGE_BOARD -> if (isWebCompanion) stringResource(Res.string.nav_dev_hub) else stringResource(Res.string.nav_qa_hub)
+                                        TopLevelTab.PUBLISH_APP -> stringResource(Res.string.nav_publish)
+                                        TopLevelTab.ACCOUNT -> stringResource(Res.string.nav_account)
                                     }
                                     NavigationBarItem(
                                         selected = activeTab == tab,
@@ -530,7 +532,7 @@ fun AppShell() {
                                 )
                             }
                             Text(
-                                text = "View ➔",
+                                text = stringResource(Res.string.shell_banner_view),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
@@ -647,13 +649,13 @@ private fun DesktopBrandSidebar(
                             BuildGateLogo(size = 34.dp)
                             Column {
                                 Text(
-                                    text = "BuildGate",
+                                    text = stringResource(Res.string.app_name),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = if (isWebCompanion) "Web Dev Hub" else "Closed-Testing Hub",
+                                    text = if (isWebCompanion) stringResource(Res.string.shell_subtitle_web) else stringResource(Res.string.shell_subtitle_mobile),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -690,8 +692,12 @@ private fun DesktopBrandSidebar(
                 tabs.forEach { tab ->
                     val selected = activeTab == tab
                     val label = when {
-                        tab == TopLevelTab.TRIAGE_BOARD -> "Developer Hub"
-                        isWebCompanion && tab == TopLevelTab.DAILY_QUEUE -> "Phone Queue"
+                        tab == TopLevelTab.TRIAGE_BOARD -> stringResource(Res.string.nav_developer_hub)
+                        isWebCompanion && tab == TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_phone_queue)
+                        tab == TopLevelTab.DISCOVERY -> stringResource(Res.string.nav_discover)
+                        tab == TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_daily_queue)
+                        tab == TopLevelTab.PUBLISH_APP -> stringResource(Res.string.nav_publish_app)
+                        tab == TopLevelTab.ACCOUNT -> stringResource(Res.string.nav_account)
                         else -> tab.title
                     }
                     Row(
@@ -797,7 +803,7 @@ private fun DesktopBrandSidebar(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${themeMode.icon} Theme",
+                            text = stringResource(Res.string.shell_theme_label, themeMode.icon),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -824,13 +830,13 @@ private fun DesktopBrandSidebar(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isSignedIn) username else "Not Signed In",
+                                text = if (isSignedIn) username else stringResource(Res.string.shell_not_signed_in),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (isDemoMode) "DEMO" else if (isSignedIn) "🟢 LIVE" else "⚪",
+                                text = if (isDemoMode) stringResource(Res.string.shell_status_demo) else if (isSignedIn) stringResource(Res.string.shell_status_live) else "⚪",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isSignedIn && !isDemoMode) MaterialTheme.colorScheme.tertiary
                                 else MaterialTheme.colorScheme.onSurfaceVariant
@@ -842,13 +848,13 @@ private fun DesktopBrandSidebar(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isSignedIn) "⚡ $karmaPoints Karma" else "Click to Sign In",
+                                text = if (isSignedIn) stringResource(Res.string.shell_karma_points, karmaPoints) else stringResource(Res.string.shell_click_to_sign_in),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
                             if (isSignedIn) {
                                 Text(
-                                    text = "How? ⓘ",
+                                    text = stringResource(Res.string.shell_how_short),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -870,7 +876,7 @@ private fun DesktopBrandSidebar(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "🔒 Privacy Policy",
+                            text = stringResource(Res.string.shell_privacy_policy),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -891,7 +897,7 @@ private fun DesktopBrandSidebar(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "☕ Support / Ko-fi",
+                                text = stringResource(Res.string.shell_support_kofi),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

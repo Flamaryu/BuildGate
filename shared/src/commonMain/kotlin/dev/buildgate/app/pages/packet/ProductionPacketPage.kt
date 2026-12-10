@@ -45,8 +45,11 @@ import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackCategory
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 private data class PlayQuestionDraft(
@@ -199,12 +202,12 @@ fun ProductionPacketPage(
                 title = {
                     Column {
                         Text(
-                            text = "Play Console Production Packet",
+                            text = stringResource(Res.string.packet_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "300-char Play Console Production Access answers auto-drafted from live QA data",
+                            text = stringResource(Res.string.packet_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -241,13 +244,13 @@ fun ProductionPacketPage(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                text = "💻 Desktop Tip: buildgatehub.com/hub",
+                                text = stringResource(Res.string.packet_desktop_tip_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "Open buildgatehub.com/hub right next to Google Play Console on your computer to 1-click copy all 6 answers and download .md / .csv files.",
+                                text = stringResource(Res.string.packet_desktop_tip_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
                             )
@@ -259,13 +262,13 @@ fun ProductionPacketPage(
                                     onClick = {
                                         platformVerifier.copyToClipboard("Web Dev Hub URL", "https://buildgatehub.com/hub")
                                         scope.launch {
-                                            snackbarHostState.showSnackbar("Copied https://buildgatehub.com/hub")
+                                            snackbarHostState.showSnackbar(getString(Res.string.packet_copied_hub_url))
                                         }
                                     },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("🔗 Copy Link", maxLines = 1, softWrap = false)
+                                    Text(stringResource(Res.string.common_copy_link), maxLines = 1, softWrap = false)
                                 }
                                 Button(
                                     onClick = {
@@ -277,7 +280,7 @@ fun ProductionPacketPage(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("↗ Open Web", maxLines = 1, softWrap = false)
+                                    Text(stringResource(Res.string.common_open_web), maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -302,16 +305,16 @@ fun ProductionPacketPage(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Cohort Buffer vs Play 12-Tester Minimum",
+                                text = stringResource(Res.string.packet_buffer_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = if (externalTestersCount > 0) {
-                                    "$buildGateActiveCount+$externalTestersCount Total ($completed14Count @ ${targetDays}d)"
+                                    stringResource(Res.string.packet_buffer_total_ext, buildGateActiveCount, externalTestersCount, completed14Count, targetDays)
                                 } else {
-                                    "$combinedActiveCount Active ($completed14Count @ ${targetDays}d)"
+                                    stringResource(Res.string.packet_buffer_active, combinedActiveCount, completed14Count, targetDays)
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
@@ -324,15 +327,19 @@ fun ProductionPacketPage(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(6.dp))
                         )
+                        val extSuffix = if (externalTestersCount > 0) {
+                            stringResource(Res.string.packet_buffer_includes_ext, externalTestersCount)
+                        } else {
+                            "."
+                        }
                         Text(
                             text = when {
                                 combinedActiveCount >= targetTesters ->
-                                    "✅ Healthy +${combinedActiveCount - 12} tester safety buffer above Google Play's 12-tester requirement" +
-                                        if (externalTestersCount > 0) " (includes $externalTestersCount external tester(s))." else "."
+                                    stringResource(Res.string.packet_buffer_healthy, combinedActiveCount - 12, extSuffix)
                                 combinedActiveCount >= 12 ->
-                                    "🟡 Meets Google Play's 12-tester minimum ($combinedActiveCount total); recruit ${targetTesters - combinedActiveCount} more for extra dropout buffer."
+                                    stringResource(Res.string.packet_buffer_meets, combinedActiveCount, targetTesters - combinedActiveCount)
                                 else ->
-                                    "⚠️ Need ${12 - combinedActiveCount} more testers (or external testers) to meet Play's 12-tester minimum (${targetTesters - combinedActiveCount} to hit full safety buffer)."
+                                    stringResource(Res.string.packet_buffer_needs, 12 - combinedActiveCount, targetTesters - combinedActiveCount)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -374,7 +381,7 @@ fun ProductionPacketPage(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Play Console Questionnaire (1-Tap Copy)",
+                            text = stringResource(Res.string.packet_questionnaire_header),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
@@ -383,12 +390,12 @@ fun ProductionPacketPage(
                             onClick = {
                                 platformVerifier.copyToClipboard("Play Production Packet", packetMarkdown)
                                 scope.launch {
-                                    snackbarHostState.showSnackbar("Copied all 6 Play Console answers!")
+                                    snackbarHostState.showSnackbar(getString(Res.string.packet_copied_all))
                                 }
                             },
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("Copy All")
+                            Text(stringResource(Res.string.packet_btn_copy_all))
                         }
                     }
                     Row(
@@ -404,15 +411,15 @@ fun ProductionPacketPage(
                                 }
                                 scope.launch {
                                     snackbarHostState.showSnackbar(
-                                        if (downloaded) "⬇️ Downloaded $fileName"
-                                        else "Copied Markdown report to clipboard!"
+                                        if (downloaded) getString(Res.string.packet_downloaded_file, fileName)
+                                        else getString(Res.string.packet_copied_md)
                                     )
                                 }
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("⬇️ Download Packet (.md)")
+                            Text(stringResource(Res.string.packet_btn_download_md))
                         }
                         OutlinedButton(
                             onClick = {
@@ -423,15 +430,15 @@ fun ProductionPacketPage(
                                 }
                                 scope.launch {
                                     snackbarHostState.showSnackbar(
-                                        if (downloaded) "⬇️ Downloaded $fileName (${feedback.size} rows)"
-                                        else "Copied QA CSV log (${feedback.size} rows) to clipboard!"
+                                        if (downloaded) getString(Res.string.packet_downloaded_csv, fileName, feedback.size)
+                                        else getString(Res.string.packet_copied_csv, feedback.size)
                                     )
                                 }
                             },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text("⬇️ Export Bug Log (.csv)")
+                            Text(stringResource(Res.string.packet_btn_export_csv))
                         }
                     }
                 }
@@ -463,12 +470,12 @@ fun ProductionPacketPage(
                                 onClick = {
                                     platformVerifier.copyToClipboard("Play Q${draft.number}", draft.answer)
                                     scope.launch {
-                                        snackbarHostState.showSnackbar("Copied Q${draft.number} (${draft.answer.length}/${draft.charLimit} chars)")
+                                        snackbarHostState.showSnackbar(getString(Res.string.packet_copied_q, draft.number, draft.answer.length, draft.charLimit))
                                     }
                                 },
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Copy")
+                                Text(stringResource(Res.string.packet_btn_copy))
                             }
                         }
                         Box(
@@ -486,7 +493,7 @@ fun ProductionPacketPage(
                             )
                         }
                         Text(
-                            text = "${draft.answer.length} / ${draft.charLimit} characters (fits Play Console box)",
+                            text = stringResource(Res.string.packet_char_count, draft.answer.length, draft.charLimit),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )

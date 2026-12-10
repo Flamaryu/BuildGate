@@ -16,7 +16,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.buildgate.app.resources.Res
+import dev.buildgate.app.resources.device_spec_aspect
+import dev.buildgate.app.resources.device_spec_model
+import dev.buildgate.app.resources.device_spec_os
+import dev.buildgate.app.resources.device_spec_platform
+import dev.buildgate.app.resources.device_spec_resolution
+import dev.buildgate.app.resources.device_table_title
 import dev.buildgate.app.shared.platform.DeviceMetadata
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DeviceMetadataTable(
@@ -35,7 +43,7 @@ fun DeviceMetadataTable(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "📱 Auto-Captured Device Specifications",
+                text = stringResource(Res.string.device_table_title),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -43,11 +51,11 @@ fun DeviceMetadataTable(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            SpecRow(label = "Device Model", value = metadata.model)
-            SpecRow(label = "OS Version", value = metadata.osVersion)
-            SpecRow(label = "Resolution", value = metadata.screenResolution)
-            SpecRow(label = "Aspect Ratio", value = metadata.aspectRatio)
-            SpecRow(label = "Platform", value = metadata.platformName)
+            SpecRow(label = stringResource(Res.string.device_spec_model), value = metadata.model)
+            SpecRow(label = stringResource(Res.string.device_spec_os), value = metadata.osVersion)
+            SpecRow(label = stringResource(Res.string.device_spec_resolution), value = metadata.screenResolution)
+            SpecRow(label = stringResource(Res.string.device_spec_aspect), value = metadata.aspectRatio)
+            SpecRow(label = stringResource(Res.string.device_spec_platform), value = metadata.platformName)
         }
     }
 }

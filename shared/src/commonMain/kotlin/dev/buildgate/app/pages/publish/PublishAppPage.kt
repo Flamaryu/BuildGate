@@ -48,11 +48,14 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.features.publishapp.DeepLinkSnippetLanguage
 import dev.buildgate.app.features.publishapp.PublishAppEvent
 import dev.buildgate.app.features.publishapp.PublishAppViewModel
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.media.rememberAppIconPicker
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.ui.AppIconView
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,15 +110,15 @@ fun PublishAppPage(
                 title = {
                     Column {
                         Text(
-                            text = if (state.isEditMode) "Edit Campaign & Build Version" else "Publish Closed-Testing Campaign",
+                            text = if (state.isEditMode) stringResource(Res.string.publish_title_edit) else stringResource(Res.string.publish_title_new),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = when {
-                                !isSignedIn -> "Sign in or create a free account to publish your closed-testing app"
-                                state.isEditMode -> "Update build version, links, or upgrade to Tier-2 Deep-Link Handshake"
-                                else -> "Free to publish • Your $ownerKarma ⚡ Karma gives a +${ownerKarma * 2} Discover boost"
+                                !isSignedIn -> stringResource(Res.string.publish_sub_signed_out)
+                                state.isEditMode -> stringResource(Res.string.publish_sub_edit)
+                                else -> stringResource(Res.string.publish_sub_karma, ownerKarma, ownerKarma * 2)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
@@ -124,7 +127,7 @@ fun PublishAppPage(
                 },
                 actions = {
                     TextButton(onClick = { showKarmaSheet = true }) {
-                        Text("⚡ Karma ⓘ")
+                        Text(stringResource(Res.string.publish_action_karma))
                     }
                 }
             )
@@ -150,12 +153,12 @@ fun PublishAppPage(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Sign In to Publish Your App",
+                            text = stringResource(Res.string.publish_signed_out_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Create a free BuildGate account (you'll get +50⚡ Starter Karma) or sign in so we can link your 14-day closed-testing campaign, QA triage board, and Google Play Production Access packet to your developer profile.",
+                            text = stringResource(Res.string.publish_signed_out_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -164,7 +167,7 @@ fun PublishAppPage(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp)
                         ) {
-                            Text("Sign In / Create Account (+50⚡)")
+                            Text(stringResource(Res.string.publish_btn_sign_in))
                         }
                     }
                 }
@@ -191,7 +194,7 @@ fun PublishAppPage(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "1. Google Play Closed-Testing Details",
+                            text = stringResource(Res.string.publish_section_details),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -218,14 +221,14 @@ fun PublishAppPage(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "App Icon (Optional)",
+                                    text = stringResource(Res.string.publish_icon_title),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = state.pendingIcon?.let {
-                                        "Ready: ${it.width}×${it.height} px • ${it.bytes.size / 1024} KB"
-                                    } ?: "Play Store spec: Square PNG/WebP/JPEG • max 512×512 px • max 1 MB",
+                                        stringResource(Res.string.publish_icon_ready, it.width, it.height, it.bytes.size / 1024)
+                                    } ?: stringResource(Res.string.publish_icon_spec),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -235,13 +238,13 @@ fun PublishAppPage(
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Text(
-                                            if (state.iconUrl != null || state.pendingIcon != null) "Change Icon"
-                                            else "Upload Icon"
+                                            if (state.iconUrl != null || state.pendingIcon != null) stringResource(Res.string.publish_btn_change_icon)
+                                            else stringResource(Res.string.publish_btn_upload_icon)
                                         )
                                     }
                                     if (state.iconUrl != null || state.pendingIcon != null) {
                                         TextButton(onClick = { viewModel.onRemoveIcon() }) {
-                                            Text("Remove", color = MaterialTheme.colorScheme.error)
+                                            Text(stringResource(Res.string.publish_btn_remove), color = MaterialTheme.colorScheme.error)
                                         }
                                     }
                                 }
@@ -251,7 +254,7 @@ fun PublishAppPage(
                         OutlinedTextField(
                             value = state.title,
                             onValueChange = { viewModel.onTitleChanged(it) },
-                            label = { Text("App Name (e.g., FocusPulse Pro)") },
+                            label = { Text(stringResource(Res.string.publish_field_app_name)) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
@@ -262,8 +265,8 @@ fun PublishAppPage(
                             enabled = !state.isEditMode,
                             label = {
                                 Text(
-                                    if (state.isEditMode) "Android Package ID (locked after publishing)"
-                                    else "Android Package ID (e.g., com.studio.myapp)"
+                                    if (state.isEditMode) stringResource(Res.string.publish_field_pkg_locked)
+                                    else stringResource(Res.string.publish_field_pkg)
                                 )
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -273,7 +276,7 @@ fun PublishAppPage(
                         OutlinedTextField(
                             value = state.shortSummary,
                             onValueChange = { viewModel.onSummaryChanged(it) },
-                            label = { Text("One-Sentence Pitch & What Testers Should Focus On") },
+                            label = { Text(stringResource(Res.string.publish_field_pitch)) },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 2,
                             shape = RoundedCornerShape(12.dp)
@@ -282,7 +285,7 @@ fun PublishAppPage(
                         // App Category Picker (Publish & Edit)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "App Category (${state.category})",
+                                text = stringResource(Res.string.publish_category_label, state.category),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -320,7 +323,7 @@ fun PublishAppPage(
                         OutlinedTextField(
                             value = state.googleGroupUrl,
                             onValueChange = { viewModel.onGoogleGroupUrlChanged(it) },
-                            label = { Text("Google Group URL (Step 1 for testers)") },
+                            label = { Text(stringResource(Res.string.publish_field_group_url)) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
@@ -328,7 +331,7 @@ fun PublishAppPage(
                         OutlinedTextField(
                             value = state.playStoreOptInUrl,
                             onValueChange = { viewModel.onPlayOptInUrlChanged(it) },
-                            label = { Text("Google Play Web Opt-In URL (Step 2 for testers)") },
+                            label = { Text(stringResource(Res.string.publish_field_optin_url)) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
@@ -340,14 +343,14 @@ fun PublishAppPage(
                             OutlinedTextField(
                                 value = state.currentBuildVersion,
                                 onValueChange = { viewModel.onBuildVersionChanged(it) },
-                                label = { Text("Build Version (e.g., v1.6.1)") },
+                                label = { Text(stringResource(Res.string.publish_field_build_ver)) },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp)
                             )
                             OutlinedTextField(
                                 value = state.minVersionCode,
                                 onValueChange = { viewModel.onMinVersionCodeChanged(it) },
-                                label = { Text("Min VersionCode") },
+                                label = { Text(stringResource(Res.string.publish_field_min_vcode)) },
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(12.dp)
                             )
@@ -356,7 +359,7 @@ fun PublishAppPage(
                         OutlinedTextField(
                             value = state.targetTesters,
                             onValueChange = { viewModel.onTargetTestersChanged(it) },
-                            label = { Text("Target Testers (16+ recommended for Google Play)") },
+                            label = { Text(stringResource(Res.string.publish_field_target_testers)) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
@@ -364,21 +367,21 @@ fun PublishAppPage(
                         // Target Test Duration Picker (Min 14d, Recommended 16d buffer)
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "Closed-Test Duration (${state.targetDays} Days)",
+                                text = stringResource(Res.string.publish_duration_label, state.targetDays),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "14 days is Google Play's minimum; 16 days adds a +2-day buffer against Play Console reporting lag.",
+                                text = stringResource(Res.string.publish_duration_hint),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             val dayOptions = listOf(
-                                14 to "14d Min",
-                                16 to "16d ⭐ Rec",
-                                21 to "21d Beta",
-                                30 to "30d Deep"
+                                14 to stringResource(Res.string.publish_duration_14),
+                                16 to stringResource(Res.string.publish_duration_16),
+                                21 to stringResource(Res.string.publish_duration_21),
+                                30 to stringResource(Res.string.publish_duration_30)
                             )
                             Row(
                                 modifier = Modifier
@@ -411,12 +414,12 @@ fun PublishAppPage(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "2. First Daily QA Mission (Recommended)",
+                            text = stringResource(Res.string.publish_section_mission),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Give testers a concrete 60-second mission so Google Play sees genuine feature engagement and you get real feedback.",
+                            text = stringResource(Res.string.publish_mission_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -424,7 +427,7 @@ fun PublishAppPage(
                         OutlinedTextField(
                             value = state.initialMissionTitle,
                             onValueChange = { viewModel.onInitialMissionTitleChanged(it) },
-                            label = { Text("Mission Title (e.g., Complete onboarding & create first note)") },
+                            label = { Text(stringResource(Res.string.publish_field_mission_title)) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
                         )
@@ -432,7 +435,7 @@ fun PublishAppPage(
                         OutlinedTextField(
                             value = state.initialMissionInstructions,
                             onValueChange = { viewModel.onInitialMissionInstructionsChanged(it) },
-                            label = { Text("Step-by-step instructions") },
+                            label = { Text(stringResource(Res.string.publish_field_mission_steps)) },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 2,
                             shape = RoundedCornerShape(12.dp)
@@ -457,12 +460,12 @@ fun PublishAppPage(
                         var showAdbHelp by remember { mutableStateOf(false) }
 
                         Text(
-                            text = "3. Choose How Testing Sessions Are Verified",
+                            text = stringResource(Res.string.publish_section_verify),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Already have a build live on Play Console? Start with No-Code mode now and upgrade anytime. Want tamper-proof verification and faster 14-day signups? Use Deep-Link Handshake.",
+                            text = stringResource(Res.string.publish_verify_intro),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -472,20 +475,20 @@ fun PublishAppPage(
                             val isWide = maxWidth >= 600.dp
                             val noCodeCard: @Composable (Modifier) -> Unit = { cardMod ->
                                 VerificationMethodOptionCard(
-                                    title = "No-Code Mode",
-                                    badge = "Quick Start",
+                                    title = stringResource(Res.string.publish_nocode_title),
+                                    badge = stringResource(Res.string.publish_nocode_badge),
                                     badgeHighlight = false,
                                     selected = !state.enableDeepLinkHandshake,
-                                    howItWorks = "BuildGate's zero-friction OS workaround: checks PackageManager + tracks foreground time (with optional Usage Access).",
+                                    howItWorks = stringResource(Res.string.publish_nocode_how),
                                     pros = listOf(
-                                        "0 code changes required",
-                                        "Works with your existing Play Console build right now",
-                                        "Publish your campaign in 60 seconds"
+                                        stringResource(Res.string.publish_nocode_pro1),
+                                        stringResource(Res.string.publish_nocode_pro2),
+                                        stringResource(Res.string.publish_nocode_pro3)
                                     ),
                                     cons = listOf(
-                                        "Relies on OS workaround (testers who skip Usage Access have weaker proof)",
-                                        "Your app itself never confirms the session to our server",
-                                        "Standard Karma only (no Verified badge)"
+                                        stringResource(Res.string.publish_nocode_con1),
+                                        stringResource(Res.string.publish_nocode_con2),
+                                        stringResource(Res.string.publish_nocode_con3)
                                     ),
                                     onClick = { viewModel.onToggleDeepLinkHandshake(false) },
                                     modifier = cardMod
@@ -493,20 +496,20 @@ fun PublishAppPage(
                             }
                             val deepLinkCard: @Composable (Modifier) -> Unit = { cardMod ->
                                 VerificationMethodOptionCard(
-                                    title = "Deep-Link Handshake",
-                                    badge = "⭐ Recommended",
+                                    title = stringResource(Res.string.publish_deeplink_title),
+                                    badge = stringResource(Res.string.publish_deeplink_badge),
                                     badgeHighlight = true,
                                     selected = state.enableDeepLinkHandshake,
-                                    howItWorks = "BuildGate launches your app with a one-time secret URI and ~10 lines of code confirm the boot directly to our server.",
+                                    howItWorks = stringResource(Res.string.publish_deeplink_how),
                                     pros = listOf(
-                                        "Tamper-proof: proves your real binary booted and ran",
-                                        "Zero extra tester permissions (works even without Usage Access)",
-                                        "Unlocks 🔗 Verified badge & +5 bonus Karma/day for faster roster fill",
-                                        "Stronger server-signed proof for Google Play Production Access review"
+                                        stringResource(Res.string.publish_deeplink_pro1),
+                                        stringResource(Res.string.publish_deeplink_pro2),
+                                        stringResource(Res.string.publish_deeplink_pro3),
+                                        stringResource(Res.string.publish_deeplink_pro4)
                                     ),
                                     cons = listOf(
-                                        "~2-minute one-time setup (Manifest XML + 10 lines of code)",
-                                        "Requires uploading a new closed-test build"
+                                        stringResource(Res.string.publish_deeplink_con1),
+                                        stringResource(Res.string.publish_deeplink_con2)
                                     ),
                                     onClick = { viewModel.onToggleDeepLinkHandshake(true) },
                                     modifier = cardMod
@@ -538,7 +541,7 @@ fun PublishAppPage(
                                     .padding(12.dp)
                             ) {
                                 Text(
-                                    text = "💡 You can launch with No-Code mode today and upgrade this campaign to Deep-Link Handshake on your next Play Console build.",
+                                    text = stringResource(Res.string.publish_nocode_tip),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -561,13 +564,13 @@ fun PublishAppPage(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Unified BuildGate URI (Auto-Generated)",
+                                        text = stringResource(Res.string.publish_uri_header),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
                                     TextButton(onClick = { showUriExplainer = !showUriExplainer }) {
                                         Text(
-                                            if (showUriExplainer) "Hide Info" else "? What is a Custom URI?",
+                                            if (showUriExplainer) stringResource(Res.string.publish_uri_hide_info) else stringResource(Res.string.publish_uri_what_is),
                                             style = MaterialTheme.typography.labelSmall
                                         )
                                     }
@@ -580,14 +583,14 @@ fun PublishAppPage(
                                 )
                                 if (showUriExplainer) {
                                     Text(
-                                        text = "A Custom URI works like a private web link that Android routes straight into your app instead of a browser — carrying a one-time secret code (nonce). BuildGate auto-generates buildgate.<your.package.id> so it never collides with other apps and needs zero website domain or SDK.",
+                                        text = stringResource(Res.string.publish_uri_explainer),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 TextButton(onClick = { showAdvancedScheme = !showAdvancedScheme }) {
                                     Text(
-                                        if (showAdvancedScheme) "Hide custom scheme override" else "Advanced: use my own existing scheme",
+                                        if (showAdvancedScheme) stringResource(Res.string.publish_scheme_hide) else stringResource(Res.string.publish_scheme_advanced),
                                         style = MaterialTheme.typography.labelSmall
                                     )
                                 }
@@ -595,7 +598,7 @@ fun PublishAppPage(
                                     OutlinedTextField(
                                         value = state.deepLinkScheme,
                                         onValueChange = { viewModel.onDeepLinkSchemeChanged(it) },
-                                        label = { Text("Custom Scheme Override (blank = ${state.unifiedDefaultScheme})") },
+                                        label = { Text(stringResource(Res.string.publish_scheme_field, state.unifiedDefaultScheme)) },
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(12.dp)
                                     )
@@ -604,7 +607,7 @@ fun PublishAppPage(
 
                             // 6-Language Stack Selector
                             Text(
-                                text = "Choose Your App's Language / Engine:",
+                                text = stringResource(Res.string.publish_choose_lang),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
@@ -627,26 +630,26 @@ fun PublishAppPage(
 
                             // Step A: Manifest XML (separate copyable block)
                             SnippetStepBlock(
-                                stepTitle = "Step A • Paste into Android Manifest",
+                                stepTitle = stringResource(Res.string.publish_step_a_title),
                                 filePathHint = split.manifestPath,
                                 code = split.manifestXml,
-                                copyButtonLabel = "Copy Manifest XML",
+                                copyButtonLabel = stringResource(Res.string.publish_step_a_copy),
                                 onCopy = {
                                     platformVerifier.copyToClipboard("Manifest Intent Filter", split.manifestXml)
-                                    scope.launch { snackbarHostState.showSnackbar("Copied AndroidManifest.xml intent-filter!") }
+                                    scope.launch { snackbarHostState.showSnackbar(getString(Res.string.publish_step_a_copied)) }
                                 }
                             )
 
                             // Step B: Language Handler Code (separate copyable block)
                             SnippetStepBlock(
-                                stepTitle = "Step B • Paste ${state.selectedSnippetLanguage.label} Handler",
+                                stepTitle = stringResource(Res.string.publish_step_b_title, state.selectedSnippetLanguage.label),
                                 filePathHint = split.handlerPath,
                                 code = split.handlerCode,
-                                copyButtonLabel = "Copy ${state.selectedSnippetLanguage.label} Code",
+                                copyButtonLabel = stringResource(Res.string.publish_step_b_copy, state.selectedSnippetLanguage.label),
                                 onCopy = {
                                     val langLabel = state.selectedSnippetLanguage.label
                                     platformVerifier.copyToClipboard("$langLabel Deep-Link Handler", split.handlerCode)
-                                    scope.launch { snackbarHostState.showSnackbar("Copied $langLabel handler code!") }
+                                    scope.launch { snackbarHostState.showSnackbar(getString(Res.string.publish_step_b_copied, langLabel)) }
                                 }
                             )
 
@@ -665,20 +668,20 @@ fun PublishAppPage(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Step C • Test Locally in 5 Seconds (ADB)",
+                                        text = stringResource(Res.string.publish_step_c_title),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
                                     TextButton(onClick = { showAdbHelp = !showAdbHelp }) {
                                         Text(
-                                            if (showAdbHelp) "Hide Guide" else "? How do I run this?",
+                                            if (showAdbHelp) stringResource(Res.string.publish_step_c_hide) else stringResource(Res.string.publish_step_c_help),
                                             style = MaterialTheme.typography.labelSmall
                                         )
                                     }
                                 }
                                 if (showAdbHelp) {
                                     Text(
-                                        text = "ADB (Android Debug Bridge) is built into Android Studio:\n1. Plug in your Android phone (USB Debugging ON) or start an emulator with your app installed.\n2. Open the Terminal tab at the bottom of Android Studio.\n3. Paste the command below and press Enter — your app should launch immediately!",
+                                        text = stringResource(Res.string.publish_step_c_guide),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -700,11 +703,11 @@ fun PublishAppPage(
                                 OutlinedButton(
                                     onClick = {
                                         platformVerifier.copyToClipboard("ADB Deep-Link Test", state.adbTestCommand)
-                                        scope.launch { snackbarHostState.showSnackbar("Copied ADB test command!") }
+                                        scope.launch { snackbarHostState.showSnackbar(getString(Res.string.publish_step_c_copied)) }
                                     },
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("Copy ADB Test Command")
+                                    Text(stringResource(Res.string.publish_step_c_copy))
                                 }
                             }
                         }
@@ -717,10 +720,10 @@ fun PublishAppPage(
                         ) {
                             Text(
                                 when {
-                                    state.isSubmitting && state.isEditMode -> "Saving Changes..."
-                                    state.isSubmitting -> "Publishing..."
-                                    state.isEditMode -> "💾 Save Campaign Changes"
-                                    else -> "🚀 Launch 14-Day Campaign"
+                                    state.isSubmitting && state.isEditMode -> stringResource(Res.string.publish_btn_saving)
+                                    state.isSubmitting -> stringResource(Res.string.publish_btn_publishing)
+                                    state.isEditMode -> stringResource(Res.string.publish_btn_save_edit)
+                                    else -> stringResource(Res.string.publish_btn_launch)
                                 }
                             )
                         }

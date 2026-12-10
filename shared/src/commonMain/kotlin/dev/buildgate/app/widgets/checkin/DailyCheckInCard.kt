@@ -33,7 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.testmission.model.TestMission
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.ui.AppIconView
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun DailyCheckInCard(
@@ -70,28 +72,28 @@ fun DailyCheckInCard(
             onDismissRequest = { showUsageDisclosure = false },
             title = {
                 Text(
-                    text = "🛡️ Usage Access Disclosure",
+                    text = stringResource(Res.string.usage_disclosure_title),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "BuildGate optionally uses Android Usage Access (PACKAGE_USAGE_STATS) ONLY while an active 60-second QA timer is running.",
+                        text = stringResource(Res.string.usage_disclosure_intro),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "• What is checked: Whether the enrolled closed-test app (${app.title}) stays in the foreground so the timer pauses if you switch away or lock your screen.",
+                        text = stringResource(Res.string.usage_disclosure_checked, app.title),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "• What is NEVER collected: BuildGate never reads your messages, browsing history, or uploads your list of unrelated apps.",
+                        text = stringResource(Res.string.usage_disclosure_never),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "You can revoke Usage Access anytime in Android Settings. See our Privacy Policy at buildgatehub.com/privacy.",
+                        text = stringResource(Res.string.usage_disclosure_revoke),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -104,12 +106,12 @@ fun DailyCheckInCard(
                         onEnableUsageAccessClick()
                     }
                 ) {
-                    Text("Continue to Settings")
+                    Text(stringResource(Res.string.usage_disclosure_continue))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showUsageDisclosure = false }) {
-                    Text("Not Now")
+                    Text(stringResource(Res.string.common_not_now))
                 }
             }
         )
@@ -145,16 +147,17 @@ fun DailyCheckInCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    val buildSubtitle = buildString {
+                        append(stringResource(Res.string.checkin_target_build, app.currentBuildVersion))
+                        if (!installedVersionLabel.isNullOrBlank()) {
+                            append(stringResource(Res.string.checkin_installed_version, installedVersionLabel))
+                        }
+                        if (app.hasDeepLinkHandshake) {
+                            append(stringResource(Res.string.checkin_deeplink_verified))
+                        }
+                    }
                     Text(
-                        text = buildString {
-                            append("Target Build ${app.currentBuildVersion}")
-                            if (!installedVersionLabel.isNullOrBlank()) {
-                                append(" • Installed $installedVersionLabel")
-                            }
-                            if (app.hasDeepLinkHandshake) {
-                                append(" • 🔗 Deep-Link Verified")
-                            }
-                        },
+                        text = buildSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -167,7 +170,7 @@ fun DailyCheckInCard(
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = if (isInstalled) "📲 Installed" else "⚠️ Not Installed",
+                        text = if (isInstalled) stringResource(Res.string.checkin_badge_installed) else stringResource(Res.string.checkin_badge_not_installed),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = if (isInstalled) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
@@ -185,7 +188,7 @@ fun DailyCheckInCard(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "3-Step Closed Testing Onboarding",
+                    text = stringResource(Res.string.checkin_onboarding_header),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -193,28 +196,28 @@ fun DailyCheckInCard(
 
                 OnboardingStepRow(
                     stepNumber = 1,
-                    title = "Join Developer's Google Group",
-                    subtitle = "Unlocks Google Play Closed Test access for your Google email",
+                    title = stringResource(Res.string.checkin_step1_title),
+                    subtitle = stringResource(Res.string.checkin_step1_sub),
                     isComplete = hasJoinedGoogleGroup || isInstalled,
-                    actionText = if (hasJoinedGoogleGroup) "Open Again" else "Join Group ➔",
+                    actionText = if (hasJoinedGoogleGroup) stringResource(Res.string.checkin_step1_open_again) else stringResource(Res.string.checkin_step1_join),
                     onClick = onOpenGoogleGroupClick
                 )
 
                 OnboardingStepRow(
                     stepNumber = 2,
-                    title = "Accept Google Play Web Opt-In",
-                    subtitle = "Click 'Become a Tester' on Play Store testing page",
+                    title = stringResource(Res.string.checkin_step2_title),
+                    subtitle = stringResource(Res.string.checkin_step2_sub),
                     isComplete = hasAcceptedPlayOptIn || isInstalled,
-                    actionText = if (hasAcceptedPlayOptIn) "Play Link" else "Opt-In ➔",
+                    actionText = if (hasAcceptedPlayOptIn) stringResource(Res.string.checkin_step2_play_link) else stringResource(Res.string.checkin_step2_opt_in),
                     onClick = onOptInClick
                 )
 
                 OnboardingStepRow(
                     stepNumber = 3,
-                    title = "Install App & Auto-Detect Package",
+                    title = stringResource(Res.string.checkin_step3_title),
                     subtitle = app.packageName,
                     isComplete = isInstalled,
-                    actionText = if (isInstalled) "Verified ✅" else "Re-check",
+                    actionText = if (isInstalled) stringResource(Res.string.checkin_step3_verified) else stringResource(Res.string.checkin_step3_recheck),
                     onClick = onRefreshInstallClick
                 )
             }
@@ -232,9 +235,9 @@ fun DailyCheckInCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (canDrawOverlays) {
-                            "🟢 Floating QA Overlay Pill Enabled"
+                            stringResource(Res.string.checkin_overlay_enabled_title)
                         } else {
-                            "💡 Floating QA Pill (1-Tap Bug, Screenshot & 15s Clip)"
+                            stringResource(Res.string.checkin_overlay_disabled_title)
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -242,9 +245,9 @@ fun DailyCheckInCard(
                     )
                     Text(
                         text = if (canDrawOverlays) {
-                            "Tap the floating pill inside ${app.title} to pause & log bugs anytime."
+                            stringResource(Res.string.checkin_overlay_enabled_sub, app.title)
                         } else {
-                            "Optional: Enable overlay for in-app capture (Ongoing Notification fallback is always active)."
+                            stringResource(Res.string.checkin_overlay_disabled_sub)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -252,7 +255,7 @@ fun DailyCheckInCard(
                 }
                 if (!canDrawOverlays) {
                     TextButton(onClick = onEnableOverlayClick) {
-                        Text("Enable")
+                        Text(stringResource(Res.string.checkin_btn_enable))
                     }
                 }
             }
@@ -270,9 +273,9 @@ fun DailyCheckInCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (hasUsageStatsPermission) {
-                            "🛡️ Strict Foreground Verification Active"
+                            stringResource(Res.string.checkin_usage_enabled_title)
                         } else {
-                            "🛡️ Foreground Anti-Cheat (Usage Access)"
+                            stringResource(Res.string.checkin_usage_disabled_title)
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -280,9 +283,9 @@ fun DailyCheckInCard(
                     )
                     Text(
                         text = if (hasUsageStatsPermission) {
-                            "Timer automatically pauses if ${app.title} is backgrounded or screen locks."
+                            stringResource(Res.string.checkin_usage_enabled_sub, app.title)
                         } else {
-                            "Optional: Grant Usage Access to verify the target app stays on screen for the full 60s."
+                            stringResource(Res.string.checkin_usage_disabled_sub)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -290,11 +293,11 @@ fun DailyCheckInCard(
                 }
                 if (!hasUsageStatsPermission) {
                     TextButton(onClick = { showUsageDisclosure = true }) {
-                        Text("Enable")
+                        Text(stringResource(Res.string.checkin_btn_enable))
                     }
                 } else {
                     TextButton(onClick = onEnableUsageAccessClick) {
-                        Text("Manage / Off")
+                        Text(stringResource(Res.string.checkin_btn_manage_off))
                     }
                 }
             }
@@ -316,14 +319,17 @@ fun DailyCheckInCard(
                     .padding(horizontal = 12.dp, vertical = 10.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    val safeDateOrEnd = app.safeUninstallDateLabel ?: stringResource(Res.string.checkin_cohort_end_fallback)
+                    val safeDateOrTbd = app.safeUninstallDateLabel ?: stringResource(Res.string.checkin_cohort_tbd)
+                    val startedOrRecently = app.cohortStartDateLabel ?: stringResource(Res.string.checkin_cohort_recently)
                     Text(
                         text = when {
                             !app.isCohortClockRunning ->
-                                "🔥 Warm-Up Mode (${app.totalCombinedTesters}/12 Testers Recruiting)"
+                                stringResource(Res.string.checkin_cohort_warmup_title, app.totalCombinedTesters)
                             verifiedDaysCount >= app.targetDays ->
-                                "✅ Check-ins Complete! Keep Installed Until ${app.safeUninstallDateLabel ?: "Cohort End"}"
+                                stringResource(Res.string.checkin_cohort_complete_title, safeDateOrEnd)
                             else ->
-                                "🛡️ Play Cohort Active • Safe to Uninstall: ${app.safeUninstallDateLabel ?: "TBD"}"
+                                stringResource(Res.string.checkin_cohort_active_title, safeDateOrTbd)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
@@ -332,11 +338,11 @@ fun DailyCheckInCard(
                     Text(
                         text = when {
                             !app.isCohortClockRunning ->
-                                "Your daily check-ins earn +10⚡ Karma right now. Google Play's synced ${app.targetDays}-day clock starts at 12 testers (free exit if stalled >7 days)."
+                                stringResource(Res.string.checkin_cohort_warmup_body, app.targetDays)
                             verifiedDaysCount >= app.targetDays ->
-                                "No more daily check-ins required, but keep ${app.title} installed until ${app.safeUninstallDateLabel ?: "cohort end"} so the developer passes Google Play's 14-day review."
+                                stringResource(Res.string.checkin_cohort_complete_body, app.title, safeDateOrEnd)
                             else ->
-                                "Started ${app.cohortStartDateLabel ?: "recently"} • Every tester shares this Safe-to-Uninstall date so nobody uninstalls early."
+                                stringResource(Res.string.checkin_cohort_active_body, startedOrRecently)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -351,12 +357,12 @@ fun DailyCheckInCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "${app.targetDays}-Day Continuity Streak (1-Day Grace Active)",
+                        text = stringResource(Res.string.checkin_streak_label, app.targetDays),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Day $verifiedDaysCount / ${app.targetDays}",
+                        text = stringResource(Res.string.checkin_streak_day, verifiedDaysCount, app.targetDays),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -376,7 +382,7 @@ fun DailyCheckInCard(
             if (missions.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Today's Developer QA Missions:",
+                        text = stringResource(Res.string.checkin_missions_header),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -424,9 +430,9 @@ fun DailyCheckInCard(
                 ) {
                     Text(
                         text = when {
-                            isSessionPaused -> "⏸️ Session Paused for QA Bug Logging ($secondsRemaining s remaining — Queue Held)"
-                            isTargetBackgrounded -> "⏸️ Timer Paused — Return to ${app.title} to resume ($secondsRemaining s left)"
-                            else -> "⏱️ Active in Target App: $secondsRemaining s remaining"
+                            isSessionPaused -> stringResource(Res.string.checkin_timer_paused_bug, secondsRemaining)
+                            isTargetBackgrounded -> stringResource(Res.string.checkin_timer_paused_bg, app.title, secondsRemaining)
+                            else -> stringResource(Res.string.checkin_timer_running, secondsRemaining)
                         },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
@@ -446,7 +452,7 @@ fun DailyCheckInCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "🎉 Verified Today! +${if (app.hasDeepLinkHandshake) 15 else 10} Karma Earned!",
+                        text = stringResource(Res.string.checkin_verified_banner, if (app.hasDeepLinkHandshake) 15 else 10),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -465,7 +471,7 @@ fun DailyCheckInCard(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Text("Install on Google Play")
+                        Text(stringResource(Res.string.checkin_btn_install_play))
                     }
                 }
 
@@ -488,13 +494,13 @@ fun DailyCheckInCard(
                 ) {
                     Text(
                         when {
-                            isReadyToClaim && !isVerifiedToday -> "✅ Claim Verified 60s Check-In"
-                            blockedByFullRoster -> "Roster Full (${app.activeTestersCount}/${app.targetTesters})"
-                            isSessionPaused -> "Paused for Bug Log..."
-                            isSessionRunning -> "Testing Active ($secondsRemaining s)..."
-                            isVerifiedToday -> "Verified Today ✅"
-                            !isEnrolled -> "Enroll & Start 60s Check-In"
-                            else -> "Launch & Start 60s Check-In"
+                            isReadyToClaim && !isVerifiedToday -> stringResource(Res.string.checkin_btn_claim)
+                            blockedByFullRoster -> stringResource(Res.string.checkin_btn_roster_full, app.activeTestersCount, app.targetTesters)
+                            isSessionPaused -> stringResource(Res.string.checkin_btn_paused)
+                            isSessionRunning -> stringResource(Res.string.checkin_btn_testing, secondsRemaining)
+                            isVerifiedToday -> stringResource(Res.string.checkin_btn_verified_today)
+                            !isEnrolled -> stringResource(Res.string.checkin_btn_enroll_start)
+                            else -> stringResource(Res.string.checkin_btn_launch_start)
                         }
                     )
                 }

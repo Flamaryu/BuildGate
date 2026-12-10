@@ -23,7 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.ui.AppIconView
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun AppListingCard(
@@ -72,9 +74,9 @@ fun AppListingCard(
                     )
                     Text(
                         text = if (listing.isCohortClockRunning) {
-                            "🛡️ Play Clock Active • Safe uninstall ${listing.safeUninstallDateLabel ?: "TBD"}"
+                            stringResource(Res.string.card_app_clock_active, listing.safeUninstallDateLabel ?: stringResource(Res.string.checkin_cohort_tbd))
                         } else {
-                            "🔥 Warm-Up (${listing.totalCombinedTesters}/12) • +10⚡/day right away"
+                            stringResource(Res.string.card_app_warmup, listing.totalCombinedTesters)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (listing.isCohortClockRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -92,9 +94,9 @@ fun AppListingCard(
                 ) {
                     Text(
                         text = if (listing.isRosterFull) {
-                            "✅ Full (${listing.activeTestersCount}/${listing.targetTesters})"
+                            stringResource(Res.string.card_app_slots_full, listing.activeTestersCount, listing.targetTesters)
                         } else {
-                            "${listing.activeTestersCount}/${listing.targetTesters} Slots"
+                            stringResource(Res.string.card_app_slots_open, listing.activeTestersCount, listing.targetTesters)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (listing.isRosterFull) FontWeight.Bold else FontWeight.Medium,
@@ -119,13 +121,13 @@ fun AppListingCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Verified Progress: Day $verifiedDaysCount / ${listing.targetDays}",
+                            text = stringResource(Res.string.card_app_progress_day, verifiedDaysCount, listing.targetDays),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "✅ Active",
+                            text = stringResource(Res.string.card_app_active_badge),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
@@ -144,7 +146,7 @@ fun AppListingCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("Play Opt-In")
+                    Text(stringResource(Res.string.card_app_btn_opt_in))
                 }
 
                 Button(
@@ -155,9 +157,9 @@ fun AppListingCard(
                 ) {
                     Text(
                         when {
-                            isEnrolled -> "Daily Session"
-                            listing.isRosterFull -> "Roster Full"
-                            else -> "Enroll & Start"
+                            isEnrolled -> stringResource(Res.string.card_app_btn_daily_session)
+                            listing.isRosterFull -> stringResource(Res.string.card_app_btn_roster_full)
+                            else -> stringResource(Res.string.card_app_btn_enroll_start)
                         }
                     )
                 }

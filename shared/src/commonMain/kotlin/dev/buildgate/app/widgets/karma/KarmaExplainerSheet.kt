@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.buildgate.app.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,13 +53,13 @@ fun KarmaExplainerSheet(
             // Header
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "⚡ BuildGate Karma Economy",
+                    text = stringResource(Res.string.karma_sheet_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Earn Karma by testing other indie apps, then use it to passively boost your Discover rank or spend it on high-impact campaign boosts.",
+                    text = stringResource(Res.string.karma_sheet_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -77,19 +79,19 @@ fun KarmaExplainerSheet(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = "YOUR PASSIVE DISCOVER RANKING BOOST",
+                        text = stringResource(Res.string.karma_boost_header),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "⚡ $currentKarma Karma  ➔  +$rankingBoost pts",
+                        text = stringResource(Res.string.karma_boost_value, currentKarma, rankingBoost),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        text = "Formula: (Owner Karma × 2) + (Active Testers × 5) + Featured (+500)",
+                        text = stringResource(Res.string.karma_boost_formula),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                     )
@@ -99,16 +101,16 @@ fun KarmaExplainerSheet(
             // Ways to Earn
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "How You Earn Karma",
+                    text = stringResource(Res.string.karma_earn_section),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                KarmaRuleRow("🎉", "Create Account", "Starter credit on sign-up", "+50⚡")
-                KarmaRuleRow("⏱️", "Daily 60s Check-In", "Once per UTC day per enrolled app", "+10⚡")
-                KarmaRuleRow("🔗", "Deep-Link Handshake", "Bonus on apps with Deep-Link enabled", "+5⚡")
-                KarmaRuleRow("🐞", "Accepted Bug Bounty", "Triaged bug (+50⚡ if 2× Bounty Pool active)", "+25⚡")
-                KarmaRuleRow("🏁", "Day-14 Completion", "Finish all 14 verified days for an app", "+100⚡")
+                KarmaRuleRow("🎉", stringResource(Res.string.karma_earn_signup_title), stringResource(Res.string.karma_earn_signup_sub), "+50⚡")
+                KarmaRuleRow("⏱️", stringResource(Res.string.karma_earn_daily_title), stringResource(Res.string.karma_earn_daily_sub), "+10⚡")
+                KarmaRuleRow("🔗", stringResource(Res.string.karma_earn_deeplink_title), stringResource(Res.string.karma_earn_deeplink_sub), "+5⚡")
+                KarmaRuleRow("🐞", stringResource(Res.string.karma_earn_bounty_title), stringResource(Res.string.karma_earn_bounty_sub), "+25⚡")
+                KarmaRuleRow("🏁", stringResource(Res.string.karma_earn_day14_title), stringResource(Res.string.karma_earn_day14_sub), "+100⚡")
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
@@ -116,16 +118,16 @@ fun KarmaExplainerSheet(
             // Optional Spend Boosts
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Optional Karma Boosts (Publishing is Always Free)",
+                    text = stringResource(Res.string.karma_spend_section),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                KarmaRuleRow("📲", "New Build Re-Test Ping", "24h alert to testers (+5⚡ Early Upgrader bonus)", "-30⚡", isSpend = true)
-                KarmaRuleRow("🛡️", "Extra Streak Grace Shield", "Buy +1 extra grace day (up to 3 per campaign)", "-40⚡", isSpend = true)
-                KarmaRuleRow("🎯", "2× Priority Bug Bounty Pool", "Doubles next 2 accepted bug bounties to +50⚡", "-50⚡", isSpend = true)
-                KarmaRuleRow("⭐", "72h Veteran Tester Wave", "Prioritize 4.5★+ veteran 14-day finishers", "-75⚡", isSpend = true)
-                KarmaRuleRow("🚀", "48h Featured Spotlight", "Pins your app (+500 Discover score) for 48h", "-100⚡", isSpend = true)
+                KarmaRuleRow("📲", stringResource(Res.string.karma_spend_retest_title), stringResource(Res.string.karma_spend_retest_sub), "-30⚡", isSpend = true)
+                KarmaRuleRow("🛡️", stringResource(Res.string.karma_spend_grace_title), stringResource(Res.string.karma_spend_grace_sub), "-40⚡", isSpend = true)
+                KarmaRuleRow("🎯", stringResource(Res.string.karma_spend_bounty_title), stringResource(Res.string.karma_spend_bounty_sub), "-50⚡", isSpend = true)
+                KarmaRuleRow("⭐", stringResource(Res.string.karma_spend_veteran_title), stringResource(Res.string.karma_spend_veteran_sub), "-75⚡", isSpend = true)
+                KarmaRuleRow("🚀", stringResource(Res.string.karma_spend_featured_title), stringResource(Res.string.karma_spend_featured_sub), "-100⚡", isSpend = true)
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
@@ -133,33 +135,33 @@ fun KarmaExplainerSheet(
             // Fair-Play & Accountability Rules
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Fair-Play & Accountability Rules",
+                    text = stringResource(Res.string.karma_rules_section),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "• 1-Day Grace Window: Missing 1 UTC day won't break your 14-day streak.",
+                    text = stringResource(Res.string.karma_rule_grace),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "• Early Uninstall (-20⚡ & -0.3★ Trust): Uninstalling mid-campaign resets your streak and hurts the developer's Play Console 12-tester count.",
+                    text = stringResource(Res.string.karma_rule_uninstall),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "• Spam Reports (-15⚡): Only applied if a report is explicitly flagged as SPAM (honest WONT_FIX reports are never penalized).",
+                    text = stringResource(Res.string.karma_rule_spam),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "• Ghost Enrollment Timeout (-10⚡): Enrolling without logging Day 1 within 72h releases your slot back to the pool.",
+                    text = stringResource(Res.string.karma_rule_ghost),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "• Owner Triage Accountability (0.75× Rank): Leaving OPEN tester bug reports untouched for >7 days temporarily dips Discover visibility until reviewed.",
+                    text = stringResource(Res.string.karma_rule_owner_triage),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -170,7 +172,7 @@ fun KarmaExplainerSheet(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Got It")
+                Text(stringResource(Res.string.common_got_it))
             }
         }
     }

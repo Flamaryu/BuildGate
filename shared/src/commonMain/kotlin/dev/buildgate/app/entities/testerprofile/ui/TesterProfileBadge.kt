@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.testerprofile.model.TesterProfile
+import dev.buildgate.app.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun TesterProfileBadge(
@@ -53,7 +55,7 @@ fun TesterProfileBadge(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "⚡ ${profile.karmaPoints} Karma",
+                    text = stringResource(Res.string.shell_karma_points, profile.karmaPoints),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )

@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.notification.model.AppNotification
+import dev.buildgate.app.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun NotificationBellButton(
@@ -101,26 +103,26 @@ fun NotificationInboxSheet(
             ) {
                 Column {
                     Text(
-                        text = "Notifications",
+                        text = stringResource(Res.string.notifications_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (unreadCount > 0) "$unreadCount unread updates" else "You're all caught up",
+                        text = if (unreadCount > 0) stringResource(Res.string.notifications_unread_count, unreadCount) else stringResource(Res.string.notifications_all_caught_up),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(onClick = onRefresh) {
-                        Text("Refresh")
+                        Text(stringResource(Res.string.common_refresh))
                     }
                     if (unreadCount > 0) {
                         OutlinedButton(
                             onClick = onMarkAllRead,
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Mark all read")
+                            Text(stringResource(Res.string.notifications_mark_all_read))
                         }
                     }
                 }
@@ -137,12 +139,12 @@ fun NotificationInboxSheet(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "🔔 No notifications yet",
+                        text = stringResource(Res.string.notifications_empty_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "You'll see alerts here when devs verify your bugs (+25⚡), reply to your reports, or when testers submit feedback on your apps.",
+                        text = stringResource(Res.string.notifications_empty_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -76,10 +76,12 @@ import dev.buildgate.app.features.submitfeedback.SubmitFeedbackUiState
 import dev.buildgate.app.features.submitfeedback.SubmitFeedbackViewModel
 import dev.buildgate.app.features.triagefeedback.TriageFeedbackViewModel
 import dev.buildgate.app.features.triagefeedback.TriageUiEvent
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.widgets.devicetable.DeviceMetadataTable
 import dev.buildgate.app.widgets.kanban.TriageKanbanBoard
 import dev.buildgate.app.widgets.retention.RetentionTracker14Day
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 private enum class TriageSubTab(val label: String, val ownerOnly: Boolean) {
@@ -175,14 +177,14 @@ fun TriageBoardPage(
                         title = {
                             Column {
                                 Text(
-                                    text = if (triageState.canTriage) "Developer QA & Triage" else "Known Issues & QA",
+                                    text = if (triageState.canTriage) stringResource(Res.string.triage_title_owner) else stringResource(Res.string.triage_title_tester),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
                                     text = currentApp?.let {
                                         "${it.title} (${it.currentBuildVersion})"
-                                    } ?: if (isSignedIn) "Select a published or enrolled app" else "Sign in to manage your QA boards",
+                                    } ?: if (isSignedIn) stringResource(Res.string.triage_sub_select_app) else stringResource(Res.string.triage_sub_signed_out),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -191,14 +193,14 @@ fun TriageBoardPage(
                         actions = {
                             if (triageState.canTriage && currentApp != null) {
                                 TextButton(onClick = { onEditCampaign(currentApp.id) }) {
-                                    Text("✏️ Edit")
+                                    Text(stringResource(Res.string.triage_action_edit))
                                 }
                                 OutlinedButton(
                                     onClick = { onOpenProductionPacket(currentApp.id) },
                                     modifier = Modifier.padding(end = 12.dp),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Text("Play Packet")
+                                    Text(stringResource(Res.string.triage_action_play_packet))
                                 }
                             }
                         }
@@ -570,7 +572,7 @@ private fun DesktopAppSwitcherPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "APP WORKSPACE",
+                        text = stringResource(Res.string.triage_workspace_header),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -595,7 +597,7 @@ private fun DesktopAppSwitcherPanel(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("🔍 Filter apps...", style = MaterialTheme.typography.labelSmall) },
+                        placeholder = { Text(stringResource(Res.string.triage_filter_apps), style = MaterialTheme.typography.labelSmall) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp)
@@ -604,7 +606,7 @@ private fun DesktopAppSwitcherPanel(
 
                 if (filteredActiveOwned.isNotEmpty()) {
                     WorkspaceGroupHeader(
-                        label = "MY PUBLISHED (${filteredActiveOwned.size})",
+                        label = stringResource(Res.string.triage_group_published, filteredActiveOwned.size),
                         expanded = publishedExpanded || q.isNotBlank(),
                         accent = MaterialTheme.colorScheme.primary,
                         onToggle = { publishedExpanded = !publishedExpanded }
@@ -614,7 +616,7 @@ private fun DesktopAppSwitcherPanel(
                             AppSwitcherTile(
                                 app = app,
                                 isSelected = app.id == selectedApp.id,
-                                roleBadge = "Owner",
+                                roleBadge = stringResource(Res.string.triage_role_owner),
                                 onClick = { onSelectApp(app.id) }
                             )
                         }
@@ -626,7 +628,7 @@ private fun DesktopAppSwitcherPanel(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                     }
                     WorkspaceGroupHeader(
-                        label = "TESTING (${filteredTesting.size})",
+                        label = stringResource(Res.string.triage_group_testing, filteredTesting.size),
                         expanded = testingExpanded || q.isNotBlank(),
                         accent = MaterialTheme.colorScheme.onSurfaceVariant,
                         onToggle = { testingExpanded = !testingExpanded }
@@ -636,7 +638,7 @@ private fun DesktopAppSwitcherPanel(
                             AppSwitcherTile(
                                 app = app,
                                 isSelected = app.id == selectedApp.id,
-                                roleBadge = "Tester",
+                                roleBadge = stringResource(Res.string.triage_role_tester),
                                 onClick = { onSelectApp(app.id) }
                             )
                         }
@@ -646,7 +648,7 @@ private fun DesktopAppSwitcherPanel(
                 if (filteredGraduatedOwned.isNotEmpty()) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
                     WorkspaceGroupHeader(
-                        label = "🏆 LIVE ON PLAY (${filteredGraduatedOwned.size})",
+                        label = stringResource(Res.string.triage_group_live, filteredGraduatedOwned.size),
                         expanded = graduatedExpanded || q.isNotBlank() || graduatedOwned.any { it.id == selectedApp.id },
                         accent = MaterialTheme.colorScheme.tertiary,
                         onToggle = { graduatedExpanded = !graduatedExpanded }
@@ -656,7 +658,7 @@ private fun DesktopAppSwitcherPanel(
                             AppSwitcherTile(
                                 app = app,
                                 isSelected = app.id == selectedApp.id,
-                                roleBadge = "Live",
+                                roleBadge = stringResource(Res.string.triage_role_live),
                                 onClick = { onSelectApp(app.id) }
                             )
                         }
@@ -671,7 +673,7 @@ private fun DesktopAppSwitcherPanel(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("+ Publish New App", maxLines = 1, softWrap = false)
+                    Text(stringResource(Res.string.triage_btn_publish_new), maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -775,7 +777,7 @@ private fun AppSwitcherTile(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (app.isGraduated) "🏆 Live on Play" else "${app.activeTestersCount}/${app.targetTesters} slots",
+                        text = if (app.isGraduated) stringResource(Res.string.discover_graduated_badge) else stringResource(Res.string.triage_slots_count, app.activeTestersCount, app.targetTesters),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -831,7 +833,7 @@ private fun CommandCenterHeader(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = "${app.currentBuildVersion} · code ${app.minVersionCode}",
+                        text = stringResource(Res.string.triage_header_code, app.currentBuildVersion, app.minVersionCode),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -847,7 +849,7 @@ private fun CommandCenterHeader(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = if (canTriage) "🛠️ Owner Access" else "👀 Read-Only Tester",
+                        text = if (canTriage) stringResource(Res.string.triage_badge_owner_access) else stringResource(Res.string.triage_badge_readonly_tester),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (canTriage) MaterialTheme.colorScheme.onTertiaryContainer
@@ -855,8 +857,9 @@ private fun CommandCenterHeader(
                     )
                 }
             }
+            val verifyModeLabel = if (app.deepLinkScheme.isNullOrBlank()) stringResource(Res.string.triage_mode_nocode) else stringResource(Res.string.triage_mode_deeplink)
             Text(
-                text = "${app.packageName}  •  ${app.category}  •  ${if (app.deepLinkScheme.isNullOrBlank()) "No-Code Verification" else "Deep-Link Handshake"}",
+                text = "${app.packageName}  •  ${app.category}  •  $verifyModeLabel",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -868,13 +871,13 @@ private fun CommandCenterHeader(
                     onClick = onEditCampaign,
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("✏️ Edit App & Build")
+                    Text(stringResource(Res.string.triage_btn_edit_app))
                 }
                 Button(
                     onClick = onOpenProductionPacket,
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("📦 Play Packet")
+                    Text(stringResource(Res.string.triage_btn_play_packet))
                 }
             }
         }
@@ -898,11 +901,11 @@ private fun SubTabRow(
     ) {
         visibleTabs.forEach { tab ->
             val displayLabel = when (tab) {
-                TriageSubTab.ISSUES -> if (canTriage) "🐞 Triage Board ($issuesCount)" else "👀 Known Issues ($issuesCount)"
-                TriageSubTab.MISSIONS -> "🎯 QA Missions ($missionsCount)"
-                TriageSubTab.OVERVIEW -> "📊 Overview"
-                TriageSubTab.REPORT -> "➕ Report Bug"
-                TriageSubTab.HEALTH -> "📈 14-Day Health"
+                TriageSubTab.ISSUES -> if (canTriage) stringResource(Res.string.triage_tab_board, issuesCount) else stringResource(Res.string.triage_tab_known_issues, issuesCount)
+                TriageSubTab.MISSIONS -> stringResource(Res.string.triage_tab_missions, missionsCount)
+                TriageSubTab.OVERVIEW -> stringResource(Res.string.triage_tab_overview)
+                TriageSubTab.REPORT -> stringResource(Res.string.triage_tab_report)
+                TriageSubTab.HEALTH -> stringResource(Res.string.triage_tab_health)
             }
             FilterChip(
                 selected = activeSubTab == tab,
@@ -2694,7 +2697,7 @@ private fun ReadOnlyNoticeBanner() {
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Text(
-            text = "👀 Read-Only Known Issues — Check existing bugs before filing a duplicate. Only the app owner can change statuses.",
+            text = stringResource(Res.string.triage_readonly_banner),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -2712,12 +2715,12 @@ private fun EmptyIssuesCard(appTitle: String) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "No issues reported yet for $appTitle",
+                text = stringResource(Res.string.triage_empty_issues_title, appTitle),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Bugs logged from the Floating QA Overlay or the Report Bug tab will appear here.",
+                text = stringResource(Res.string.triage_empty_issues_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -2742,15 +2745,15 @@ private fun EmptyOrSignedOutTriageState(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = if (isSignedIn) "No Published or Enrolled Apps Yet" else "Sign In for Developer Hub & QA",
+                text = if (isSignedIn) stringResource(Res.string.triage_empty_hub_title) else stringResource(Res.string.triage_signed_out_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
                 text = if (isSignedIn) {
-                    "Your Developer Hub shows apps you've published (full QA Missions Studio, Triage Kanban & Build Settings) and apps you're testing (read-only Known Issues)."
+                    stringResource(Res.string.triage_empty_hub_body)
                 } else {
-                    "Sign in to manage QA missions, triage bugs, and update build versions for your published apps."
+                    stringResource(Res.string.triage_signed_out_body)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -2758,15 +2761,15 @@ private fun EmptyOrSignedOutTriageState(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (!isSignedIn) {
                     Button(onClick = onNavigateToAccount, shape = RoundedCornerShape(12.dp)) {
-                        Text("Sign In / Create Account")
+                        Text(stringResource(Res.string.triage_btn_signin_create))
                     }
                 } else {
                     Button(onClick = onPublishNewApp, shape = RoundedCornerShape(12.dp)) {
-                        Text("+ Publish Your App")
+                        Text(stringResource(Res.string.triage_btn_publish_your_app))
                     }
                 }
                 OutlinedButton(onClick = onNavigateToDiscovery, shape = RoundedCornerShape(12.dp)) {
-                    Text("Browse Discover")
+                    Text(stringResource(Res.string.triage_btn_browse_discover))
                 }
             }
         }
@@ -2809,7 +2812,7 @@ private fun GroupedAppPickerBar(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = if (totalScoped > 1) "Tap to switch app ($totalScoped in your hub) ▾" else selectedApp.packageName,
+                        text = if (totalScoped > 1) stringResource(Res.string.triage_picker_switch_hint, totalScoped) else selectedApp.packageName,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2824,7 +2827,7 @@ private fun GroupedAppPickerBar(
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = if (canTriage) "🛠️ Owner" else "👀 Read-Only",
+                        text = if (canTriage) stringResource(Res.string.triage_picker_badge_owner) else stringResource(Res.string.triage_picker_badge_readonly),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = if (canTriage) MaterialTheme.colorScheme.onPrimaryContainer
@@ -2845,7 +2848,7 @@ private fun GroupedAppPickerBar(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    label = { Text("Filter apps...") },
+                    label = { Text(stringResource(Res.string.triage_picker_filter_label)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2861,7 +2864,7 @@ private fun GroupedAppPickerBar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "MY PUBLISHED APPS (OWNER)",
+                            text = stringResource(Res.string.triage_picker_header_owned),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -2887,7 +2890,7 @@ private fun GroupedAppPickerBar(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "APPS I'M TESTING (READ-ONLY)",
+                            text = stringResource(Res.string.triage_picker_header_testing),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant

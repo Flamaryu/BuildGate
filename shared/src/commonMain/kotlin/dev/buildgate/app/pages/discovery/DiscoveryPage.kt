@@ -42,12 +42,14 @@ import dev.buildgate.app.entities.applisting.ui.AppListingCard
 import dev.buildgate.app.entities.auth.model.AuthSession
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.testerprofile.ui.TesterProfileBadge
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.shared.ui.AppIconView
 import dev.buildgate.app.shared.ui.BuildGateLogo
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
 import dev.buildgate.app.widgets.notifications.NotificationBellButton
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,12 +104,12 @@ fun DiscoveryPage(
                         BuildGateLogo(size = 32.dp)
                         Column {
                             Text(
-                                text = "BuildGate Hub",
+                                text = stringResource(Res.string.discover_hub_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Karma-Ranked Android Closed Testing & QA Pipeline",
+                                text = stringResource(Res.string.discover_hub_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -164,21 +166,21 @@ fun DiscoveryPage(
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         text = if (pendingDailyCount > 0) {
-                                            "$pendingDailyCount Enrolled App(s) Waiting Today"
+                                            stringResource(Res.string.discover_hero_waiting, pendingDailyCount)
                                         } else {
-                                            "All Daily Check-Ins Complete!"
+                                            stringResource(Res.string.discover_hero_complete)
                                         },
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Earn +10 Karma/day, +25/bug, and +100 Day-14 bonus to boost your own app.",
+                                        text = stringResource(Res.string.discover_hero_karma_pitch),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "⚡ Ranked by Karma — How it works ⓘ",
+                                        text = stringResource(Res.string.discover_hero_ranked_link),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -196,14 +198,14 @@ fun DiscoveryPage(
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Text("Publish App", maxLines = 1, softWrap = false)
+                                        Text(stringResource(Res.string.discover_btn_publish), maxLines = 1, softWrap = false)
                                     }
                                     Button(
                                         onClick = onOpenDailyQueue,
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Text("Run Queue", maxLines = 1, softWrap = false)
+                                        Text(stringResource(Res.string.discover_btn_run_queue), maxLines = 1, softWrap = false)
                                     }
                                 }
                             }
@@ -216,21 +218,21 @@ fun DiscoveryPage(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (pendingDailyCount > 0) {
-                                            "$pendingDailyCount Enrolled App(s) Waiting Today"
+                                            stringResource(Res.string.discover_hero_waiting, pendingDailyCount)
                                         } else {
-                                            "All Daily Check-Ins Complete!"
+                                            stringResource(Res.string.discover_hero_complete)
                                         },
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "Earn +10 Karma/day, +25/bug, and +100 Day-14 bonus to boost your own app.",
+                                        text = stringResource(Res.string.discover_hero_karma_pitch),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Text(
-                                        text = "⚡ Ranked by Karma — How it works ⓘ",
+                                        text = stringResource(Res.string.discover_hero_ranked_link),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -244,13 +246,13 @@ fun DiscoveryPage(
                                         onClick = onOpenPublishWizard,
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Text("Publish App", maxLines = 1, softWrap = false)
+                                        Text(stringResource(Res.string.discover_btn_publish), maxLines = 1, softWrap = false)
                                     }
                                     Button(
                                         onClick = onOpenDailyQueue,
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Text("Run Queue", maxLines = 1, softWrap = false)
+                                        Text(stringResource(Res.string.discover_btn_run_queue), maxLines = 1, softWrap = false)
                                     }
                                 }
                             }
@@ -268,12 +270,12 @@ fun DiscoveryPage(
                         FilterChip(
                             selected = !showGraduatedTab,
                             onClick = { showGraduatedTab = false },
-                            label = { Text("🧪 Closed Tests (${closedTestListings.size})") }
+                            label = { Text(stringResource(Res.string.discover_tab_closed_tests, closedTestListings.size)) }
                         )
                         FilterChip(
                             selected = showGraduatedTab,
                             onClick = { showGraduatedTab = true },
-                            label = { Text("🏆 Live on Play (${graduatedListings.size})") }
+                            label = { Text(stringResource(Res.string.discover_tab_live_on_play, graduatedListings.size)) }
                         )
                     }
                     Row(
@@ -283,9 +285,9 @@ fun DiscoveryPage(
                     ) {
                         Text(
                             text = if (showGraduatedTab) {
-                                "🏆 Shipped to Production with BuildGate"
+                                stringResource(Res.string.discover_section_graduated)
                             } else {
-                                "Karma-Boosted Apps Needing Closed Testers"
+                                stringResource(Res.string.discover_section_closed)
                             },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
@@ -295,9 +297,9 @@ fun DiscoveryPage(
                         )
                         Text(
                             text = if (showGraduatedTab) {
-                                "${graduatedListings.size} Graduated"
+                                stringResource(Res.string.discover_count_graduated, graduatedListings.size)
                             } else {
-                                "$openCount Open · ${closedTestListings.size} Total"
+                                stringResource(Res.string.discover_count_open_total, openCount, closedTestListings.size)
                             },
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
@@ -321,12 +323,12 @@ fun DiscoveryPage(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "🏆 First Graduates Coming Soon!",
+                                    text = stringResource(Res.string.discover_empty_graduated_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Once an app passes Google Play's 14-day review and its developer marks it Approved for Production in 14-Day Health, it will be spotlighted here so the community can check out the live release.",
+                                    text = stringResource(Res.string.discover_empty_graduated_body),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -397,8 +399,8 @@ private fun GraduatedShowcaseCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${listing.category} • Tested by ${listing.totalCombinedTesters} testers" +
-                            (listing.graduatedDateLabel?.let { " • Live $it" } ?: ""),
+                        text = stringResource(Res.string.discover_graduated_tested_by, listing.category, listing.totalCombinedTesters) +
+                            (listing.graduatedDateLabel?.let { stringResource(Res.string.discover_graduated_live_date, it) } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -410,7 +412,7 @@ private fun GraduatedShowcaseCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "🏆 Live on Play",
+                        text = stringResource(Res.string.discover_graduated_badge),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -436,18 +438,18 @@ private fun GraduatedShowcaseCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("📲 View on Google Play")
+                    Text(stringResource(Res.string.discover_btn_view_play))
                 }
                 OutlinedButton(
                     onClick = onOpenPlayStore,
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text("💬 Honest Review")
+                    Text(stringResource(Res.string.discover_btn_honest_review))
                 }
             }
             Text(
-                text = "Organic indie community support — Play Store reviews are optional and never tied to Karma.",
+                text = stringResource(Res.string.discover_graduated_policy_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

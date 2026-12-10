@@ -51,11 +51,14 @@ import dev.buildgate.app.entities.auth.repository.AuthRepository
 import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.features.verifysession.SessionUiEvent
 import dev.buildgate.app.features.verifysession.VerifySessionViewModel
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.session.QaSessionCoordinator
 import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.widgets.checkin.DailyCheckInCard
 import dev.buildgate.app.widgets.qr.QrHandoffCard
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -143,18 +146,18 @@ fun DailyQueuePage(
                     Column {
                         Text(
                             text = if (!sessionState.supportsDeviceVerification) {
-                                "📱 Phone Queue Launchpad"
+                                stringResource(Res.string.queue_title_web)
                             } else {
-                                "Daily Testing Queue Playlist"
+                                stringResource(Res.string.queue_title_android)
                             },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (remainingUnverifiedCount > 0) {
-                                "$remainingUnverifiedCount app(s) left today • Pause-safe bug logging active"
+                                stringResource(Res.string.queue_subtitle_remaining, remainingUnverifiedCount)
                             } else {
-                                "All queued apps verified for today!"
+                                stringResource(Res.string.queue_subtitle_done)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -184,17 +187,17 @@ fun DailyQueuePage(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
-                                text = "Your Daily Queue is Empty",
+                                text = stringResource(Res.string.queue_empty_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Enroll in closed-testing apps from Discovery to step through all your daily 60-second check-ins in one streamlined playlist.",
+                                text = stringResource(Res.string.queue_empty_body),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Button(onClick = onBrowseDiscovery, shape = RoundedCornerShape(12.dp)) {
-                                Text("Browse Discovery Hub")
+                                Text(stringResource(Res.string.queue_btn_browse_discovery))
                             }
                         }
                     }
@@ -220,7 +223,7 @@ fun DailyQueuePage(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Queue Step ${safeIndex + 1} of ${enrolledApps.size}",
+                                        text = stringResource(Res.string.queue_step_counter, safeIndex + 1, enrolledApps.size),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -234,7 +237,7 @@ fun DailyQueuePage(
                                             },
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
-                                            Text("⏸️ Log Bug")
+                                            Text(stringResource(Res.string.queue_btn_log_bug))
                                         }
                                         Button(
                                             onClick = {
@@ -252,7 +255,7 @@ fun DailyQueuePage(
                                             enabled = enrolledApps.size > 1,
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
-                                            Text("⏭️ Skip")
+                                            Text(stringResource(Res.string.queue_btn_skip))
                                         }
                                     }
                                 }
@@ -273,7 +276,7 @@ fun DailyQueuePage(
                                                 contentColor = MaterialTheme.colorScheme.error
                                             )
                                         ) {
-                                            Text("Leave Test")
+                                            Text(stringResource(Res.string.queue_btn_leave_test))
                                         }
                                     }
                                 }
@@ -294,13 +297,13 @@ fun DailyQueuePage(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "📱 Scan on Android to Run Today’s Queue ($remainingUnverifiedCount/${enrolledApps.size} Pending)",
+                                    text = stringResource(Res.string.queue_web_scan_title, remainingUnverifiedCount, enrolledApps.size),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "60-second foreground check-ins run on your Android phone with the Floating QA Overlay. Scan the QR code below or jump straight into your Android queue.",
+                                    text = stringResource(Res.string.queue_web_scan_body),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                                 )
@@ -308,18 +311,18 @@ fun DailyQueuePage(
                                     OutlinedButton(
                                         onClick = {
                                             platformVerifier.copyToClipboard("BuildGate Queue Link", "buildgate://queue")
-                                            scope.launch { snackbarHostState.showSnackbar("Copied buildgate://queue — open on your Android phone!") }
+                                            scope.launch { snackbarHostState.showSnackbar(getString(Res.string.queue_web_copied_link)) }
                                         },
                                         shape = RoundedCornerShape(10.dp)
                                     ) {
-                                        Text("📋 Copy Phone Queue Link")
+                                        Text(stringResource(Res.string.queue_btn_copy_phone_link))
                                     }
                                     currentQueueApp?.let { activeApp ->
                                         Button(
                                             onClick = { onOpenTriageForApp(activeApp.id) },
                                             shape = RoundedCornerShape(10.dp)
                                         ) {
-                                            Text("🐞 Open QA Hub")
+                                            Text(stringResource(Res.string.queue_btn_open_qa_hub))
                                         }
                                     }
                                 }
@@ -375,7 +378,7 @@ fun DailyQueuePage(
                 // Upcoming Playlist Items
                 item {
                     Text(
-                        text = "Playlist Overview",
+                        text = stringResource(Res.string.queue_playlist_overview),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -412,7 +415,7 @@ fun DailyQueuePage(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Streak: Day ${enr?.currentStreak ?: 0}/${app.targetDays}",
+                                    text = stringResource(Res.string.queue_streak_day, enr?.currentStreak ?: 0, app.targetDays),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -422,7 +425,7 @@ fun DailyQueuePage(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = if (doneToday) "✅ Verified" else if (isSelected) "▶️ Current" else "⏳ Queued",
+                                    text = if (doneToday) stringResource(Res.string.queue_status_verified) else if (isSelected) stringResource(Res.string.queue_status_current) else stringResource(Res.string.queue_status_queued),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.primary
@@ -433,7 +436,7 @@ fun DailyQueuePage(
                                         contentColor = MaterialTheme.colorScheme.error
                                     )
                                 ) {
-                                    Text("Leave")
+                                    Text(stringResource(Res.string.queue_btn_leave))
                                 }
                             }
                         }
@@ -451,22 +454,22 @@ fun DailyQueuePage(
 
         val previewNotice = when {
             targetEnrollment?.status == EnrollmentStatus.COMPLETED ->
-                "✅ Free exit — you completed the full 14-day test!"
+                stringResource(Res.string.queue_leave_preview_completed)
             verifiedDays == 0 ->
-                "✅ Free exit — Day 0 / 24h grace window (no Karma or Trust penalty)."
+                stringResource(Res.string.queue_leave_preview_day0)
             selectedReason == UnenrollReason.CRASHES_ON_LAUNCH ->
-                "🛡️ Free exit if you've submitted a bug/crash report for ${targetApp.title}; otherwise -15⚡ & -0.25★ Trust Score."
+                stringResource(Res.string.queue_leave_preview_crash, targetApp.title)
             else ->
-                "⚠️ Mid-campaign exit (Day $verifiedDays/${targetApp.targetDays}): -15⚡ Karma & -0.25★ Trust Score (free only within first 24h)."
+                stringResource(Res.string.queue_leave_preview_mid, verifiedDays, targetApp.targetDays)
         }
 
         AlertDialog(
             onDismissRequest = { pendingUnenrollApp = null },
-            title = { Text("Leave ${targetApp.title}?") },
+            title = { Text(stringResource(Res.string.queue_leave_dialog_title, targetApp.title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Why are you leaving this closed test?",
+                        text = stringResource(Res.string.queue_leave_dialog_prompt),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -536,28 +539,28 @@ fun DailyQueuePage(
                                             )
                                         }
                                         snackbarHostState.showSnackbar(
-                                            "Left ${targetApp.title} (${outcome.karmaDelta}⚡ Karma, ${outcome.trustDelta}★ Trust)"
+                                            getString(Res.string.queue_left_with_penalty, targetApp.title, outcome.karmaDelta, outcome.trustDelta.toString())
                                         )
                                     } else {
                                         snackbarHostState.showSnackbar(
-                                            "Left ${targetApp.title} (no penalty)"
+                                            getString(Res.string.queue_left_no_penalty, targetApp.title)
                                         )
                                     }
                                 },
                                 onFailure = { err ->
-                                    snackbarHostState.showSnackbar("Could not unenroll: ${err.message ?: "try again"}")
+                                    snackbarHostState.showSnackbar(getString(Res.string.queue_unenroll_failed, err.message ?: "try again"))
                                 }
                             )
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Confirm Leave")
+                    Text(stringResource(Res.string.queue_btn_confirm_leave))
                 }
             },
             dismissButton = {
                 OutlinedButton(onClick = { pendingUnenrollApp = null }) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         )
