@@ -105,7 +105,26 @@ fun ProductionPacketPage(
         .coerceAtLeast(app?.completedTestersCount ?: 0)
 
     val totalVerifiedDays = enrollments.sumOf { it.verifiedDaysCount }
-    val distinctDevices = feedback.map { "${it.deviceMetadata.model} (${it.deviceMetadata.osVersion})" }.distinct()
+    val telemetryDevices = extTelemetry.deviceSpecs.mapNotNull { spec ->
+        val model = spec.model.trim()
+        if (model.isBlank()) null else {
+            val detail = listOfNotNull(
+                spec.osVersion.trim().takeIf { it.isNotBlank() },
+                spec.deviceType.trim().takeIf { it.isNotBlank() }
+            ).joinToString(" · ")
+            if (detail.isNotBlank()) "$model ($detail)" else model
+        }
+    }
+    val feedbackDevices = feedback.mapNotNull { fb ->
+        val model = fb.deviceMetadata.model.trim()
+        val os = fb.deviceMetadata.osVersion.trim()
+        when {
+            model.isNotBlank() && os.isNotBlank() -> "$model ($os)"
+            model.isNotBlank() -> model
+            else -> null
+        }
+    }
+    val distinctDevices = (telemetryDevices + feedbackDevices).distinct()
     val fixedIssues = feedback.filter { it.status == FeedbackStatus.FIXED || it.status == FeedbackStatus.IN_PROGRESS }
     val bugCount = feedback.count { it.category == FeedbackCategory.BUG }
     val uxCount = feedback.count { it.category == FeedbackCategory.UX_FRICTION }

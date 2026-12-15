@@ -14,6 +14,13 @@ interface HeartbeatPayload {
   active_seconds?: number;
   version_code?: number;
   build_version?: string;
+  // Optional non-PII hardware coverage fields (stored only when app_listings.collect_device_specs = true)
+  os_version?: string;
+  device_model?: string;
+  device_type?: string;
+  screen_resolution?: string;
+  screen_dpi?: number;
+  app_version_name?: string;
 }
 
 const corsHeaders = {
@@ -104,6 +111,10 @@ Deno.serve(async (req) => {
     body.version_code !== undefined && Number.isFinite(Number(body.version_code))
       ? Math.floor(Number(body.version_code))
       : null;
+  const screenDpi =
+    body.screen_dpi !== undefined && Number.isFinite(Number(body.screen_dpi))
+      ? Math.floor(Number(body.screen_dpi))
+      : null;
 
   const { data, error } = await supabaseAdmin.rpc("record_deeplink_heartbeat_service", {
     p_package_name: packageName,
@@ -111,6 +122,12 @@ Deno.serve(async (req) => {
     p_anon_install_hash: anonHash,
     p_active_seconds: activeSeconds,
     p_version_code: versionCode,
+    p_os_version: body.os_version?.trim() || null,
+    p_device_model: body.device_model?.trim() || null,
+    p_device_type: body.device_type?.trim() || null,
+    p_screen_resolution: body.screen_resolution?.trim() || null,
+    p_screen_dpi: screenDpi,
+    p_app_version_name: (body.app_version_name ?? body.build_version)?.trim() || null,
   });
 
   if (error) {

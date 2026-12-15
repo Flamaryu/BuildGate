@@ -1986,8 +1986,30 @@ private fun HealthTabContent(
         code != null && code > 0L && code < app.minVersionCode
     }
 
-    val distinctModels = feedbackItems.map { it.deviceMetadata.model }.filter { it.isNotBlank() }.distinct()
-    val distinctOs = feedbackItems.map { it.deviceMetadata.osVersion }.filter { it.isNotBlank() }.distinct()
+    val feedbackModels = feedbackItems.map { it.deviceMetadata.model.trim() }.filter { it.isNotBlank() }.distinct()
+    val feedbackOs = feedbackItems.map { it.deviceMetadata.osVersion.trim() }.filter { it.isNotBlank() }.distinct()
+    val telemetryModelNames = extTelemetry.deviceSpecs.map { it.model.trim() }.filter { it.isNotBlank() }.distinct()
+    val telemetryOsNames = extTelemetry.osVersionCounts.map { it.label.trim() }.filter { it.isNotBlank() }.distinct()
+    val distinctModels = (telemetryModelNames + feedbackModels).distinct()
+    val distinctOs = (telemetryOsNames + feedbackOs).distinct()
+    val mergedOsCounts: List<Pair<String, Int>> = buildList {
+        val seen = mutableSetOf<String>()
+        extTelemetry.osVersionCounts.forEach { item ->
+            val label = item.label.trim()
+            if (label.isNotBlank()) {
+                seen += label.lowercase()
+                add(label to item.count)
+            }
+        }
+        feedbackOs.forEach { os ->
+            if (seen.add(os.lowercase())) {
+                add(os to feedbackItems.count { it.deviceMetadata.osVersion.trim().equals(os, ignoreCase = true) })
+            }
+        }
+    }
+    val extraFeedbackOnlyModels = feedbackModels.filter { m ->
+        telemetryModelNames.none { it.equals(m, ignoreCase = true) }
+    }
 
     val effectiveExternalCount = maxOf(app.externalTestersCount, extTelemetry.unique14dInstalls)
     val combinedTestersCount = (enrolledCount + effectiveExternalCount).coerceAtLeast(app.totalCombinedTesters)
@@ -2388,7 +2410,7 @@ private fun HealthTabContent(
             }
         }
 
-        // 3. Hardware & OS Coverage Matrix Card
+        // 3. Unified Hardware & OS Coverage Matrix Card (Deep-Link Heartbeats + Bug Reports)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
@@ -2396,41 +2418,159 @@ private fun HealthTabContent(
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "📱 Device & OS Coverage (${distinctModels.size} models · ${distinctOs.size} OS versions)",
+                    text = stringResource(Res.string.triage_device_coverage_title, distinctModels.size, distinctOs.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
-                if (distinctModels.isEmpty()) {
+                if (distinctModels.isEmpty() && distinctOs.isEmpty() && extTelemetry.deviceTypeCounts.isEmpty()) {
                     Text(
-                        text = "Hardware & OS specs will populate automatically as testers submit QA reports.",
+                        text = stringResource(Res.string.triage_device_coverage_empty),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        (distinctModels + distinctOs).distinct().forEach { tag ->
-                            Box(
+                    if (extTelemetry.deviceTypeCounts.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(Res.string.triage_device_coverage_section_types),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = tag,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
+                                extTelemetry.deviceTypeCounts.entries
+                                    .sortedByDescending { it.value }
+                                    .forEach { (typeLabel, typeCount) ->
+                                        val icon = when (typeLabel.lowercase()) {
+                                            "foldable" -> "📲"
+                                            "tablet" -> "📟"
+                                            "desktop/tv" -> "🖥️"
+                                            else -> "📱"
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        ) {
+                                            Text(
+                                                text = "$icon $typeLabel · $typeCount",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
                             }
                         }
                     }
+
+                    if (mergedOsCounts.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(Res.string.triage_device_coverage_section_os),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                mergedOsCounts.forEach { (osLabel, count) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = if (count > 0) "$osLabel · $count" else osLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (extTelemetry.deviceSpecs.isNotEmpty() || extraFeedbackOnlyModels.isNotEmpty()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = stringResource(Res.string.triage_device_coverage_section_models),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                extTelemetry.deviceSpecs.forEach { spec ->
+                                    val parts = buildList {
+                                        add(spec.model)
+                                        if (spec.screenResolution.isNotBlank()) add(spec.screenResolution)
+                                        spec.screenDpi?.takeIf { it > 0 }?.let { add("${it}dpi") }
+                                        if (spec.count > 1) add("${spec.count}×")
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = parts.joinToString(" · "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                                extraFeedbackOnlyModels.forEach { model ->
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                                    ) {
+                                        Text(
+                                            text = model,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (app.hasDeepLinkHandshake && !app.collectDeviceSpecs) {
+                    Text(
+                        text = stringResource(Res.string.triage_device_coverage_enable_tip),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }

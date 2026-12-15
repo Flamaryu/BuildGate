@@ -45,6 +45,7 @@ data class PublishAppUiState(
     val targetTesters: String = "16",
     val category: String = "Productivity",
     val enableDeepLinkHandshake: Boolean = false,
+    val collectDeviceSpecs: Boolean = false,
     val deepLinkScheme: String = "",
     val selectedSnippetLanguage: DeepLinkSnippetLanguage = DeepLinkSnippetLanguage.KOTLIN,
     val initialMissionTitle: String = "",
@@ -94,16 +95,35 @@ data class PublishAppUiState(
 </intent-filter>
         """.trimIndent()
 
+        val specsFlag = if (collectDeviceSpecs) "true" else "false"
+        val pyBool = if (collectDeviceSpecs) "true" else "false"
         return when (language) {
             DeepLinkSnippetLanguage.KOTLIN -> SplitDeepLinkSnippet(
                 manifestPath = "app/src/main/AndroidManifest.xml (inside main <activity>)",
                 manifestXml = manifestXml,
-                handlerPath = "MainActivity.kt (call from onCreate & onNewIntent; handles both BuildGate & External testers)",
+                handlerPath = "MainActivity.kt (call from onCreate & onNewIntent; handles BuildGate & External testers)",
                 handlerCode = """
-// 1. Save BuildGate tester token & confirm deep-link launch
+// Set to false anytime to stop sending optional non-PII device specs (OS, model, type, screen size/DPI)
+val COLLECT_DEVICE_SPECS = $specsFlag
+
 val prefs = getSharedPreferences("buildgate_prefs", MODE_PRIVATE)
 val installId = prefs.getString("bg_install_id", null)
     ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("bg_install_id", it).apply() }
+
+fun deviceSpecsJson(): String {
+    if (!COLLECT_DEVICE_SPECS) return ""
+    val dm = resources.displayMetrics
+    val swDp = resources.configuration.smallestScreenWidthDp
+    val aspect = maxOf(dm.widthPixels, dm.heightPixels).toFloat() / minOf(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
+    val dType = when {
+        swDp >= 600 -> "Tablet"
+        aspect < 1.35f -> "Foldable"
+        else -> "Phone"
+    }
+    val model = "${'$'}{android.os.Build.MANUFACTURER} ${'$'}{android.os.Build.MODEL}".trim().replace("\"", "")
+    val os = "Android ${'$'}{android.os.Build.VERSION.RELEASE} (API ${'$'}{android.os.Build.VERSION.SDK_INT})"
+    return ",\"os_version\":\"${'$'}os\",\"device_model\":\"${'$'}model\",\"device_type\":\"${'$'}dType\",\"screen_resolution\":\"${'$'}{dm.widthPixels}x${'$'}{dm.heightPixels}\",\"screen_dpi\":${'$'}{dm.densityDpi}"
+}
 
 fun postBg(json: String) = lifecycleScope.launch(Dispatchers.IO) {
     runCatching {
@@ -118,22 +138,23 @@ fun postBg(json: String) = lifecycleScope.launch(Dispatchers.IO) {
 intent?.data?.takeIf { it.scheme == "$scheme" && it.host == "buildgate-verify" }?.let { uri ->
     uri.getQueryParameter("bg_tester_token")?.let { tok ->
         prefs.edit().putString("bg_tester_token", tok).apply()
-        postBg("{\"package_name\":\"$pkg\",\"bg_tester_token\":\"${'$'}tok\",\"install_id\":\"${'$'}installId\",\"active_seconds\":0}")
+        postBg("{\"package_name\":\"$pkg\",\"bg_tester_token\":\"${'$'}tok\",\"install_id\":\"${'$'}installId\",\"active_seconds\":0${'$'}{deviceSpecsJson()}}")
     }
     uri.getQueryParameter("nonce")?.let { nonce ->
         postBg("{\"nonce\":\"${'$'}nonce\",\"package_name\":\"$pkg\"}")
     }
 }
 
-// 2. Home-screen auto-credit (BuildGate testers) + anonymous 0s / 10s / 60s telemetry (External testers)
+// Home-screen auto-credit (BuildGate testers) + anonymous 0s / 10s / 60s telemetry (External testers)
 lifecycleScope.launch {
-    val tok = prefs.getString("bg_tester_token", null)
-    val idField = if (tok != null) "\"bg_tester_token\":\"${'$'}tok\",\"install_id\":\"${'$'}installId\"" else "\"install_id\":\"${'$'}installId\""
-    postBg("{\"package_name\":\"$pkg\",${'$'}idField,\"active_seconds\":0}")
-    kotlinx.coroutines.delay(10_000L)
-    postBg("{\"package_name\":\"$pkg\",${'$'}idField,\"active_seconds\":10}")
-    kotlinx.coroutines.delay(50_000L)
-    postBg("{\"package_name\":\"$pkg\",${'$'}idField,\"active_seconds\":60}")
+    val specs = deviceSpecsJson()
+    for (sec in listOf(0, 10, 60)) {
+        if (sec == 10) kotlinx.coroutines.delay(10_000L)
+        if (sec == 60) kotlinx.coroutines.delay(50_000L)
+        val tok = prefs.getString("bg_tester_token", null)
+        val idField = if (tok != null) "\"bg_tester_token\":\"${'$'}tok\",\"install_id\":\"${'$'}installId\"" else "\"install_id\":\"${'$'}installId\""
+        postBg("{\"package_name\":\"$pkg\",${'$'}idField,\"active_seconds\":${'$'}sec${'$'}specs}")
+    }
 }
                 """.trimIndent()
             )
@@ -143,6 +164,9 @@ lifecycleScope.launch {
                 manifestXml = manifestXml,
                 handlerPath = "MainActivity.java (call from onCreate & onNewIntent; handles BuildGate & External testers)",
                 handlerCode = """
+// Set to false anytime to stop sending optional non-PII device specs
+final boolean COLLECT_DEVICE_SPECS = $specsFlag;
+
 SharedPreferences prefs = getSharedPreferences("buildgate_prefs", MODE_PRIVATE);
 String installId = prefs.getString("bg_install_id", null);
 if (installId == null) {
@@ -150,6 +174,17 @@ if (installId == null) {
     prefs.edit().putString("bg_install_id", installId).apply();
 }
 final String fInstallId = installId;
+String specsJson = "";
+if (COLLECT_DEVICE_SPECS) {
+    DisplayMetrics dm = getResources().getDisplayMetrics();
+    int swDp = getResources().getConfiguration().smallestScreenWidthDp;
+    String dType = swDp >= 600 ? "Tablet" : "Phone";
+    String model = (Build.MANUFACTURER + " " + Build.MODEL).trim().replace("\"", "");
+    String os = "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")";
+    specsJson = ",\"os_version\":\"" + os + "\",\"device_model\":\"" + model + "\",\"device_type\":\"" + dType +
+        "\",\"screen_resolution\":\"" + dm.widthPixels + "x" + dm.heightPixels + "\",\"screen_dpi\":" + dm.densityDpi;
+}
+final String fSpecs = specsJson;
 ExecutorService bgExec = Executors.newSingleThreadExecutor();
 java.util.function.Consumer<String> postBg = json -> bgExec.execute(() -> {
     try {
@@ -168,22 +203,45 @@ if (uri != null && "$scheme".equals(uri.getScheme()) && "buildgate-verify".equal
     if (nonce != null) postBg.accept("{\"nonce\":\"" + nonce + "\",\"package_name\":\"$pkg\"}");
 }
 
-String tok = prefs.getString("bg_tester_token", null);
-String idField = tok != null
-    ? "\"bg_tester_token\":\"" + tok + "\",\"install_id\":\"" + fInstallId + "\""
-    : "\"install_id\":\"" + fInstallId + "\"";
+Runnable sendPing = () -> {};
 Handler h = new Handler(Looper.getMainLooper());
-postBg.accept("{\"package_name\":\"$pkg\"," + idField + ",\"active_seconds\":0}");
-h.postDelayed(() -> postBg.accept("{\"package_name\":\"$pkg\"," + idField + ",\"active_seconds\":10}"), 10000);
-h.postDelayed(() -> postBg.accept("{\"package_name\":\"$pkg\"," + idField + ",\"active_seconds\":60}"), 60000);
+for (int sec : new int[]{0, 10, 60}) {
+    final int s = sec;
+    h.postDelayed(() -> {
+        String tok = prefs.getString("bg_tester_token", null);
+        String idField = tok != null
+            ? "\"bg_tester_token\":\"" + tok + "\",\"install_id\":\"" + fInstallId + "\""
+            : "\"install_id\":\"" + fInstallId + "\"";
+        postBg.accept("{\"package_name\":\"$pkg\"," + idField + ",\"active_seconds\":" + s + fSpecs + "}");
+    }, sec * 1000L);
+}
                 """.trimIndent()
             )
 
             DeepLinkSnippetLanguage.FLUTTER -> SplitDeepLinkSnippet(
                 manifestPath = "android/app/src/main/AndroidManifest.xml (inside MainActivity)",
                 manifestXml = manifestXml,
-                handlerPath = "lib/main.dart (pubspec: app_links, shared_preferences; built-in dart:io HttpClient)",
+                handlerPath = "lib/buildgate_service.dart (pubspec: app_links, shared_preferences; built-in dart:io HttpClient)",
                 handlerCode = """
+// Set to false anytime to stop sending optional non-PII device specs (OS, screen size/DPI, device type)
+const bool kCollectDeviceSpecs = $specsFlag;
+
+Map<String, dynamic> _buildNonPiiSpecs() {
+  if (!kCollectDeviceSpecs) return const {};
+  final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+  final phys = view?.physicalSize;
+  final dpr = view?.devicePixelRatio ?? 1.0;
+  final shortestDp = phys != null ? (phys.shortestSide / dpr) : 390.0;
+  final aspect = phys != null && phys.shortestSide > 0 ? (phys.longestSide / phys.shortestSide) : 2.0;
+  final dType = shortestDp >= 600 ? 'Tablet' : (aspect < 1.35 ? 'Foldable' : 'Phone');
+  return {
+    'os_version': Platform.operatingSystemVersion.split(' ').take(3).join(' '),
+    'device_type': dType,
+    if (phys != null) 'screen_resolution': '${'$'}{phys.width.round()}x${'$'}{phys.height.round()}',
+    'screen_dpi': (dpr * 160).round(),
+  };
+}
+
 Future<void> postBg(Map<String, dynamic> body) async {
   try {
     final req = await HttpClient().postUrl(Uri.parse('$endpoint'));
@@ -208,14 +266,18 @@ Future<void> initBuildGate() async {
     }
   });
 
-  final tok = prefs.getString('bg_tester_token');
+  final specs = _buildNonPiiSpecs();
   for (final sec in [0, 10, 60]) {
-    Future.delayed(Duration(seconds: sec), () => postBg({
-      'package_name': '$pkg',
-      if (tok != null) 'bg_tester_token': tok,
-      'install_id': installId,
-      'active_seconds': sec,
-    }));
+    Future.delayed(Duration(seconds: sec), () {
+      final tok = prefs.getString('bg_tester_token');
+      postBg({
+        'package_name': '$pkg',
+        if (tok != null) 'bg_tester_token': tok,
+        'install_id': installId,
+        'active_seconds': sec,
+        ...specs,
+      });
+    });
   }
 }
                 """.trimIndent()
@@ -226,8 +288,25 @@ Future<void> initBuildGate() async {
                 manifestXml = manifestXml,
                 handlerPath = "App.tsx (React Native / Expo Linking + AsyncStorage)",
                 handlerCode = """
-import { Linking } from 'react-native';
+import { Dimensions, Linking, PixelRatio, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// Set to false anytime to stop sending optional non-PII device specs
+const COLLECT_DEVICE_SPECS = $specsFlag;
+
+const getNonPiiSpecs = () => {
+  if (!COLLECT_DEVICE_SPECS) return {};
+  const { width, height } = Dimensions.get('window');
+  const pr = PixelRatio.get();
+  const shortest = Math.min(width, height);
+  const dType = shortest >= 600 ? 'Tablet' : (Math.max(width, height) / Math.max(shortest, 1) < 1.35 ? 'Foldable' : 'Phone');
+  return {
+    os_version: `Android API ${'$'}{Platform.Version}`,
+    device_type: dType,
+    screen_resolution: `${'$'}{Math.round(width * pr)}x${'$'}{Math.round(height * pr)}`,
+    screen_dpi: Math.round(pr * 160),
+  };
+};
 
 const postBg = (body: Record<string, unknown>) =>
   fetch('$endpoint', {
@@ -255,11 +334,11 @@ const handleUrl = async ({ url }: { url: string }) => {
   if (initial) await handleUrl({ url: initial });
   Linking.addEventListener('url', handleUrl);
 
-  const tok = await AsyncStorage.getItem('bg_tester_token');
-  const base = { package_name: '$pkg', install_id: installId, ...(tok ? { bg_tester_token: tok } : {}) };
-  postBg({ ...base, active_seconds: 0 });
-  setTimeout(() => postBg({ ...base, active_seconds: 10 }), 10_000);
-  setTimeout(() => postBg({ ...base, active_seconds: 60 }), 60_000);
+  const specs = getNonPiiSpecs();
+  [0, 10, 60].forEach((sec) => setTimeout(async () => {
+    const tok = await AsyncStorage.getItem('bg_tester_token');
+    postBg({ package_name: '$pkg', install_id: installId, ...(tok ? { bg_tester_token: tok } : {}), active_seconds: sec, ...specs });
+  }, sec * 1000));
 })();
                 """.trimIndent()
             )
@@ -269,6 +348,9 @@ const handleUrl = async ({ url }: { url: string }) => {
                 manifestXml = manifestXml,
                 handlerPath = "BuildGateVerifier.cs (attach to a GameObject in your first scene)",
                 handlerCode = """
+// Set to false anytime to stop sending optional non-PII device specs
+private const bool COLLECT_DEVICE_SPECS = $specsFlag;
+
 void Awake() {
     if (!PlayerPrefs.HasKey("bg_install_id"))
         PlayerPrefs.SetString("bg_install_id", System.Guid.NewGuid().ToString());
@@ -288,15 +370,25 @@ void OnDeepLink(string url) {
         StartCoroutine(PostJson($"{{\"nonce\":\"{nonce}\",\"package_name\":\"$pkg\"}}"));
     }
 }
+string BuildSpecsJson() {
+    if (!COLLECT_DEVICE_SPECS) return "";
+    int dpi = Screen.dpi > 0 ? Mathf.RoundToInt(Screen.dpi) : 320;
+    float shortestIn = Mathf.Min(Screen.width, Screen.height) / (float)dpi;
+    string dType = shortestIn >= 4.5f ? "Tablet" : "Phone";
+    string model = SystemInfo.deviceModel.Replace("\"", "");
+    string os = SystemInfo.operatingSystem.Replace("\"", "");
+    return $",\"os_version\":\"{os}\",\"device_model\":\"{model}\",\"device_type\":\"{dType}\",\"screen_resolution\":\"{Screen.width}x{Screen.height}\",\"screen_dpi\":{dpi},\"app_version_name\":\"{Application.version}\"";
+}
 IEnumerator HeartbeatLoop() {
     string id = PlayerPrefs.GetString("bg_install_id");
-    string tok = PlayerPrefs.GetString("bg_tester_token", "");
-    string idField = string.IsNullOrEmpty(tok) ? $"\"install_id\":\"{id}\"" : $"\"bg_tester_token\":\"{tok}\",\"install_id\":\"{id}\"";
-    yield return PostJson($"{{\"package_name\":\"$pkg\",{idField},\"active_seconds\":0}}");
-    yield return new WaitForSecondsRealtime(10f);
-    yield return PostJson($"{{\"package_name\":\"$pkg\",{idField},\"active_seconds\":10}}");
-    yield return new WaitForSecondsRealtime(50f);
-    yield return PostJson($"{{\"package_name\":\"$pkg\",{idField},\"active_seconds\":60}}");
+    string specs = BuildSpecsJson();
+    foreach (int sec in new[] { 0, 10, 60 }) {
+        if (sec == 10) yield return new WaitForSecondsRealtime(10f);
+        if (sec == 60) yield return new WaitForSecondsRealtime(50f);
+        string tok = PlayerPrefs.GetString("bg_tester_token", "");
+        string idField = string.IsNullOrEmpty(tok) ? $"\"install_id\":\"{id}\"" : $"\"bg_tester_token\":\"{tok}\",\"install_id\":\"{id}\"";
+        yield return PostJson($"{{\"package_name\":\"$pkg\",{idField},\"active_seconds\":{sec}{specs}}}");
+    }
 }
 IEnumerator PostJson(string json) {
     using var req = UnityWebRequest.Post("$endpoint", json, "application/json");
@@ -311,6 +403,9 @@ IEnumerator PostJson(string json) {
                 handlerPath = "buildgate_verify.gd (Autoload script in Godot 4)",
                 handlerCode = """
 const CFG = "user://buildgate.cfg"
+# Set to false anytime to stop sending optional non-PII device specs
+const COLLECT_DEVICE_SPECS := $pyBool
+
 func _ready() -> void:
     var cfg = ConfigFile.new(); cfg.load(CFG)
     var install_id = cfg.get_value("bg", "install_id", "")
@@ -324,14 +419,22 @@ func _ready() -> void:
                 cfg.save(CFG)
             if "nonce=" in arg:
                 _post({"nonce": arg.get_slice("nonce=", 1).get_slice("&", 0), "package_name": "$pkg"})
-    var tok = cfg.get_value("bg", "tok", "")
-    _ping(tok, install_id, 0)
-    await get_tree().create_timer(10.0).timeout; _ping(tok, install_id, 10)
-    await get_tree().create_timer(50.0).timeout; _ping(tok, install_id, 60)
+    _ping(cfg, install_id, 0)
+    await get_tree().create_timer(10.0).timeout; _ping(cfg, install_id, 10)
+    await get_tree().create_timer(50.0).timeout; _ping(cfg, install_id, 60)
 
-func _ping(tok: String, iid: String, sec: int) -> void:
+func _ping(cfg: ConfigFile, iid: String, sec: int) -> void:
+    var tok = cfg.get_value("bg", "tok", "")
     var d = {"package_name": "$pkg", "install_id": iid, "active_seconds": sec}
     if tok != "": d["bg_tester_token"] = tok
+    if COLLECT_DEVICE_SPECS:
+        var sz = DisplayServer.screen_get_size()
+        var dpi = DisplayServer.screen_get_dpi()
+        d["os_version"] = OS.get_name() + " " + OS.get_version()
+        d["device_model"] = OS.get_model_name()
+        d["device_type"] = "Tablet" if min(sz.x, sz.y) / max(float(dpi), 160.0) >= 4.5 else "Phone"
+        d["screen_resolution"] = "%dx%d" % [sz.x, sz.y]
+        d["screen_dpi"] = dpi
     _post(d)
 
 func _post(payload: Dictionary) -> void:
@@ -376,6 +479,7 @@ class PublishAppViewModel(
                 targetTesters = existing.targetTesters.toString(),
                 category = existing.category,
                 enableDeepLinkHandshake = existing.hasDeepLinkHandshake,
+                collectDeviceSpecs = existing.collectDeviceSpecs,
                 deepLinkScheme = existing.deepLinkScheme.orEmpty(),
                 iconUrl = existing.iconUrl
             )
@@ -410,6 +514,7 @@ class PublishAppViewModel(
     fun onTargetTestersChanged(v: String) { _uiState.update { it.copy(targetTesters = v) } }
     fun onCategoryChanged(v: String) { _uiState.update { it.copy(category = v) } }
     fun onToggleDeepLinkHandshake(enabled: Boolean) { _uiState.update { it.copy(enableDeepLinkHandshake = enabled) } }
+    fun onToggleCollectDeviceSpecs(enabled: Boolean) { _uiState.update { it.copy(collectDeviceSpecs = enabled) } }
     fun onDeepLinkSchemeChanged(v: String) { _uiState.update { it.copy(deepLinkScheme = v.lowercase().trim()) } }
     fun onSnippetLanguageSelected(lang: DeepLinkSnippetLanguage) { _uiState.update { it.copy(selectedSnippetLanguage = lang) } }
     fun onInitialMissionTitleChanged(v: String) { _uiState.update { it.copy(initialMissionTitle = v) } }
@@ -477,6 +582,7 @@ class PublishAppViewModel(
                 playStoreOptInUrl = s.playStoreOptInUrl.trim(),
                 googleGroupUrl = s.googleGroupUrl.trim(),
                 deepLinkScheme = if (s.enableDeepLinkHandshake) s.resolvedDeepLinkScheme else null,
+                collectDeviceSpecs = s.enableDeepLinkHandshake && s.collectDeviceSpecs,
                 currentBuildVersion = s.currentBuildVersion.trim().ifBlank { "v1.0.0" },
                 minVersionCode = (s.minVersionCode.toLongOrNull() ?: 1L).coerceAtLeast(1L),
                 targetDays = s.targetDays.coerceIn(14, 30),

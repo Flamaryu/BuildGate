@@ -13,6 +13,8 @@ import dev.buildgate.app.entities.enrollment.domain.VerificationOutcome
 import dev.buildgate.app.entities.enrollment.model.Enrollment
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import dev.buildgate.app.entities.enrollment.model.ExternalTelemetrySummary
+import dev.buildgate.app.entities.enrollment.model.TelemetryDeviceSpec
+import dev.buildgate.app.entities.enrollment.model.TelemetryLabelCount
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.enrollment.repository.UnenrollOutcome
 import dev.buildgate.app.entities.enrollment.repository.UnenrollReason
@@ -75,6 +77,7 @@ private data class InsertAppListingPayload(
     @SerialName("play_store_opt_in_url") val playStoreOptInUrl: String,
     @SerialName("google_group_url") val googleGroupUrl: String,
     @SerialName("deep_link_scheme") val deepLinkScheme: String? = null,
+    @SerialName("collect_device_specs") val collectDeviceSpecs: Boolean = false,
     @SerialName("current_build_version") val currentBuildVersion: String,
     @SerialName("min_version_code") val minVersionCode: Long,
     @SerialName("target_days") val targetDays: Int,
@@ -443,6 +446,7 @@ class SupabaseAppListingRepository(
                 playStoreOptInUrl = listing.playStoreOptInUrl,
                 googleGroupUrl = listing.googleGroupUrl,
                 deepLinkScheme = listing.deepLinkScheme,
+                collectDeviceSpecs = listing.collectDeviceSpecs,
                 currentBuildVersion = listing.currentBuildVersion,
                 minVersionCode = listing.minVersionCode,
                 targetDays = listing.targetDays,
@@ -466,6 +470,7 @@ class SupabaseAppListingRepository(
             set("play_store_opt_in_url", listing.playStoreOptInUrl)
             set("google_group_url", listing.googleGroupUrl)
             set("deep_link_scheme", listing.deepLinkScheme)
+            set("collect_device_specs", listing.collectDeviceSpecs)
             set("current_build_version", listing.currentBuildVersion)
             set("min_version_code", listing.minVersionCode)
             set("target_days", listing.targetDays)
@@ -953,11 +958,40 @@ class SupabaseEnrollmentRepository(
                 "get_external_telemetry_summary",
                 buildJsonObject { put("p_app_id", numericAppId) }
             ).decodeAs<JsonObject>()
+            val deviceTypesMap = (json["device_types"] as? JsonObject)
+                ?.mapNotNull { (k, v) -> v.jsonPrimitive.intOrNull?.let { k to it } }
+                ?.toMap()
+                ?: emptyMap()
+            val osCounts = (json["os_versions"] as? kotlinx.serialization.json.JsonArray)
+                ?.mapNotNull { el ->
+                    val obj = el as? JsonObject ?: return@mapNotNull null
+                    val label = obj["label"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val cnt = obj["count"]?.jsonPrimitive?.intOrNull ?: 1
+                    TelemetryLabelCount(label = label, count = cnt)
+                }
+                ?: emptyList()
+            val modelSpecs = (json["models"] as? kotlinx.serialization.json.JsonArray)
+                ?.mapNotNull { el ->
+                    val obj = el as? JsonObject ?: return@mapNotNull null
+                    val model = obj["model"]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    TelemetryDeviceSpec(
+                        model = model,
+                        deviceType = obj["device_type"]?.jsonPrimitive?.content?.ifBlank { "Phone" } ?: "Phone",
+                        osVersion = obj["os_version"]?.jsonPrimitive?.content.orEmpty(),
+                        screenResolution = obj["screen_resolution"]?.jsonPrimitive?.content.orEmpty(),
+                        screenDpi = obj["screen_dpi"]?.jsonPrimitive?.intOrNull,
+                        count = obj["count"]?.jsonPrimitive?.intOrNull ?: 1
+                    )
+                }
+                ?: emptyList()
             ExternalTelemetrySummary(
                 openedToday = json["opened_today"]?.jsonPrimitive?.intOrNull ?: 0,
                 active10sToday = json["active_10s_today"]?.jsonPrimitive?.intOrNull ?: 0,
                 verified60sToday = json["verified_60s_today"]?.jsonPrimitive?.intOrNull ?: 0,
-                unique14dInstalls = json["unique_14d_installs"]?.jsonPrimitive?.intOrNull ?: 0
+                unique14dInstalls = json["unique_14d_installs"]?.jsonPrimitive?.intOrNull ?: 0,
+                deviceTypeCounts = deviceTypesMap,
+                osVersionCounts = osCounts,
+                deviceSpecs = modelSpecs
             )
         }.getOrDefault(ExternalTelemetrySummary())
     }

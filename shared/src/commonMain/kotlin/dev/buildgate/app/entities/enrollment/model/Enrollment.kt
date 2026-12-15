@@ -50,9 +50,28 @@ data class Enrollment(
 }
 
 @Serializable
+data class TelemetryLabelCount(
+    val label: String,
+    val count: Int = 0
+)
+
+@Serializable
+data class TelemetryDeviceSpec(
+    val model: String,
+    @SerialName("device_type") val deviceType: String = "Phone",
+    @SerialName("os_version") val osVersion: String = "",
+    @SerialName("screen_resolution") val screenResolution: String = "",
+    @SerialName("screen_dpi") val screenDpi: Int? = null,
+    val count: Int = 1
+)
+
+@Serializable
 data class ExternalTelemetrySummary(
     @SerialName("opened_today") val openedToday: Int = 0,
     @SerialName("active_10s_today") val active10sToday: Int = 0,
     @SerialName("verified_60s_today") val verified60sToday: Int = 0,
-    @SerialName("unique_14d_installs") val unique14dInstalls: Int = 0
+    @SerialName("unique_14d_installs") val unique14dInstalls: Int = 0,
+    @SerialName("device_types") val deviceTypeCounts: Map<String, Int> = emptyMap(),
+    @SerialName("os_versions") val osVersionCounts: List<TelemetryLabelCount> = emptyList(),
+    @SerialName("models") val deviceSpecs: List<TelemetryDeviceSpec> = emptyList()
 )

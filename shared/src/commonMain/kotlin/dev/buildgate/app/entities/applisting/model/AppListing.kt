@@ -46,6 +46,7 @@ data class AppListing(
     @SerialName("play_store_opt_in_url") val playStoreOptInUrl: String,
     @SerialName("google_group_url") val googleGroupUrl: String,
     @SerialName("deep_link_scheme") val deepLinkScheme: String? = null,
+    @SerialName("collect_device_specs") val collectDeviceSpecs: Boolean = false,
     @SerialName("current_build_version") val currentBuildVersion: String = "1.0.0",
     @SerialName("min_version_code") val minVersionCode: Long = 1L,
     @SerialName("target_days") val targetDays: Int = 14,
