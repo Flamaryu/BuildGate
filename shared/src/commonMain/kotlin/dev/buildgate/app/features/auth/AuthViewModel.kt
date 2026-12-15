@@ -328,6 +328,25 @@ class AuthViewModel(
         authRepository.clearPasswordRecoveryPending()
     }
 
+    fun updateCommunityLaunchAlerts(enabled: Boolean) {
+        viewModelScope.launch {
+            val res = authRepository.updateCommunityLaunchAlerts(enabled)
+            res.fold(
+                onSuccess = {
+                    _eventChannel.send(
+                        AuthUiEvent.ShowMessage(
+                            if (enabled) "🚀 Community Launch Alerts enabled"
+                            else "🔕 Community Launch Alerts muted"
+                        )
+                    )
+                },
+                onFailure = { err ->
+                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update notification preference."))
+                }
+            )
+        }
+    }
+
     fun deleteAccount() {
         viewModelScope.launch {
             _isBusy.value = true

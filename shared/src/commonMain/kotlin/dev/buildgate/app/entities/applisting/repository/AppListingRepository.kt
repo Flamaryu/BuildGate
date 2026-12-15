@@ -10,6 +10,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
+data class GraduationResult(
+    val verifiedPlayTitle: String? = null,
+    val notifiedTesters: Int = 0,
+    val notifiedCommunity: Int = 0,
+    val bonusesAwardedCount: Int = 0,
+    val totalBonusKarma: Int = 0
+)
+
 interface AppListingRepository {
     fun getListings(): Flow<List<AppListing>>
     fun observeListingByIdOrPackage(idOrPackage: String): Flow<AppListing?>
@@ -33,6 +41,10 @@ interface AppListingRepository {
     suspend fun markAppGraduated(
         appId: String,
         productionPlayUrl: String? = null,
+        graduationNote: String? = null
+    ): Result<GraduationResult>
+    suspend fun updateGraduatedAppNote(
+        appId: String,
         graduationNote: String? = null
     ): Result<Unit>
     suspend fun reopenAppForBetaTesting(
@@ -291,17 +303,32 @@ class DemoAppListingRepository : AppListingRepository {
         appId: String,
         productionPlayUrl: String?,
         graduationNote: String?
-    ): Result<Unit> = runCatching {
+    ): Result<GraduationResult> = runCatching {
         val nowIso = BuildGateClock.nowIso()
         listingsState.update { list ->
             list.map { item ->
                 if (item.id == appId) {
                     item.copy(
                         graduatedAtIso = item.graduatedAtIso ?: nowIso,
+                        playVerifiedAtIso = nowIso,
                         productionPlayUrl = productionPlayUrl?.takeIf { it.isNotBlank() }
                             ?: "https://play.google.com/store/apps/details?id=${item.packageName}",
                         graduationNote = graduationNote?.takeIf { it.isNotBlank() }
                     )
+                } else item
+            }
+        }
+        GraduationResult(notifiedTesters = 12, notifiedCommunity = 25, bonusesAwardedCount = 4, totalBonusKarma = 200)
+    }
+
+    override suspend fun updateGraduatedAppNote(
+        appId: String,
+        graduationNote: String?
+    ): Result<Unit> = runCatching {
+        listingsState.update { list ->
+            list.map { item ->
+                if (item.id == appId) {
+                    item.copy(graduationNote = graduationNote?.takeIf { it.isNotBlank() })
                 } else item
             }
         }

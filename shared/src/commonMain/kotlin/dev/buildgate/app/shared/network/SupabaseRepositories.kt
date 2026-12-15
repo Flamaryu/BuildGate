@@ -3,6 +3,7 @@ package dev.buildgate.app.shared.network
 import dev.buildgate.app.entities.applisting.model.AppBoostType
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
+import dev.buildgate.app.entities.applisting.repository.GraduationResult
 import dev.buildgate.app.entities.auth.model.AuthSession
 import dev.buildgate.app.entities.auth.model.AuthUser
 import dev.buildgate.app.entities.auth.repository.AuthRepository
@@ -47,6 +48,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.isSuccess
@@ -61,10 +63,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
@@ -288,6 +292,21 @@ class SupabaseAuthRepository(
 
     override suspend fun linkGoogleIdentity(): Result<Unit> = runCatching {
         client.auth.linkIdentity(Google)
+    }
+
+    override suspend fun updateCommunityLaunchAlerts(enabled: Boolean): Result<Boolean> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        client.postgrest.rpc(
+            "update_notification_preferences",
+            buildJsonObject {
+                put("p_notify_community_launches", enabled)
+            }
+        )
+        sessionState.update { current ->
+            val p = current.profile
+            if (p != null) current.copy(profile = p.copy(notifyCommunityLaunches = enabled)) else current
+        }
+        enabled
     }
 
     override suspend fun createWebHubHandoffUrl(redirectTo: String): String {
@@ -551,14 +570,65 @@ class SupabaseAppListingRepository(
         appId: String,
         productionPlayUrl: String?,
         graduationNote: String?
+    ): Result<GraduationResult> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
+        val token = client.auth.currentAccessTokenOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: error("Please sign in again before graduating your app.")
+        val baseUrl = client.supabaseUrl.trimEnd('/')
+        val bodyJson = buildJsonObject {
+            put("app_id", numericAppId)
+            productionPlayUrl?.takeIf { it.isNotBlank() }?.let { put("production_play_url", it.trim()) }
+            graduationNote?.takeIf { it.isNotBlank() }?.let { put("graduation_note", it.trim()) }
+        }.toString()
+
+        val http = HttpClient {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 20_000
+                connectTimeoutMillis = 10_000
+            }
+        }
+        val (statusOk, responseText) = try {
+            val response = http.post("$baseUrl/functions/v1/verify-and-graduate-app") {
+                header("Authorization", "Bearer $token")
+                header("apikey", client.supabaseKey)
+                setBody(ByteArrayContent(bodyJson.encodeToByteArray(), ContentType.Application.Json))
+            }
+            response.status.isSuccess() to response.bodyAsText()
+        } finally {
+            http.close()
+        }
+
+        val payload = runCatching { Json.parseToJsonElement(responseText).jsonObject }.getOrNull()
+        val okFlag = payload?.get("ok")?.jsonPrimitive?.content == "true"
+        if (!statusOk || !okFlag) {
+            val errMsg = payload?.get("error")?.jsonPrimitive?.content
+                ?.takeIf { it.isNotBlank() }
+                ?: "Could not verify your app on Google Play Store right now."
+            error(errMsg)
+        }
+
+        refreshAll()
+        GraduationResult(
+            verifiedPlayTitle = payload?.get("verified_play_title")?.jsonPrimitive?.content?.takeIf { it.isNotBlank() },
+            notifiedTesters = payload?.get("notified_testers")?.jsonPrimitive?.intOrNull ?: 0,
+            notifiedCommunity = payload?.get("notified_community")?.jsonPrimitive?.intOrNull ?: 0,
+            bonusesAwardedCount = payload?.get("bonuses_awarded_count")?.jsonPrimitive?.intOrNull ?: 0,
+            totalBonusKarma = payload?.get("total_bonus_karma")?.jsonPrimitive?.intOrNull ?: 0
+        )
+    }
+
+    override suspend fun updateGraduatedAppNote(
+        appId: String,
+        graduationNote: String?
     ): Result<Unit> = runCatching {
         runCatching { client.auth.awaitInitialization() }
         val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
         client.postgrest.rpc(
-            "mark_app_graduated",
+            "update_graduated_app_note",
             buildJsonObject {
                 put("p_app_id", numericAppId)
-                productionPlayUrl?.takeIf { it.isNotBlank() }?.let { put("p_production_play_url", it.trim()) }
                 graduationNote?.takeIf { it.isNotBlank() }?.let { put("p_graduation_note", it.trim()) }
             }
         )

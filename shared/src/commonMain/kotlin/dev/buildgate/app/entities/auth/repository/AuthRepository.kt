@@ -32,6 +32,7 @@ interface AuthRepository {
     suspend fun updateEmail(newEmail: String): Result<Unit>
     suspend fun updatePassword(newPassword: String): Result<Unit>
     suspend fun linkGoogleIdentity(): Result<Unit>
+    suspend fun updateCommunityLaunchAlerts(enabled: Boolean): Result<Boolean> = Result.success(enabled)
     suspend fun createWebHubHandoffUrl(redirectTo: String = "https://buildgatehub.com/hub"): String = redirectTo
     fun clearPasswordRecoveryPending() {}
     suspend fun registerCurrentDevice(device: DeviceMetadata)

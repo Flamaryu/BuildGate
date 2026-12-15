@@ -11,6 +11,7 @@ enum class KarmaReason {
     DEEPLINK_VERIFIED_BONUS,
     TRIAGED_BUG_BOUNTY,
     DAY_14_COMPLETION_BONUS,
+    GRADUATION_COMPLETION_BONUS,
     EARLY_UPGRADER_BONUS,
     FEATURED_SPOTLIGHT_SPEND,
     PRIORITY_BOUNTY_POOL_SPEND,
@@ -43,5 +44,6 @@ data class TesterProfile(
     @SerialName("karma_points") val karmaPoints: Int = 50,
     @SerialName("trusted_score") val trustedScore: Double = 5.0,
     @SerialName("completed_campaigns_count") val completedCampaignsCount: Int = 0,
-    @SerialName("registered_devices") val registeredDevices: List<DeviceMetadata> = emptyList()
+    @SerialName("registered_devices") val registeredDevices: List<DeviceMetadata> = emptyList(),
+    @SerialName("notify_community_launches") val notifyCommunityLaunches: Boolean = true
 )

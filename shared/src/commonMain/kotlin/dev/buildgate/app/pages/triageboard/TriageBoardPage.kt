@@ -1893,15 +1893,76 @@ private fun HealthTabContent(
         mutableStateOf(app.graduationNote ?: "")
     }
     var isGraduating by remember(app.id) { mutableStateOf(false) }
+    var showEditLaunchNoteDialog by remember(app.id) { mutableStateOf(false) }
+    var isSavingLaunchNote by remember(app.id) { mutableStateOf(false) }
+
+    if (showEditLaunchNoteDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isSavingLaunchNote) showEditLaunchNoteDialog = false },
+            title = { Text(stringResource(Res.string.triage_grad_edit_note_title), fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = stringResource(Res.string.triage_grad_edit_note_sub),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = graduateNote,
+                        onValueChange = { graduateNote = it.take(200) },
+                        label = { Text("Optional 1-line launch note") },
+                        placeholder = { Text("Now live on Google Play — thanks for testing!") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (isSavingLaunchNote) return@Button
+                        isSavingLaunchNote = true
+                        scope.launch {
+                            appListingRepo.updateGraduatedAppNote(
+                                appId = app.id,
+                                graduationNote = graduateNote.trim()
+                            ).fold(
+                                onSuccess = {
+                                    isSavingLaunchNote = false
+                                    showEditLaunchNoteDialog = false
+                                    onShowMessage("✅ Launch note updated in Discover → Live on Play!")
+                                },
+                                onFailure = { err ->
+                                    isSavingLaunchNote = false
+                                    onShowMessage(err.message ?: "Couldn't update launch note right now.")
+                                }
+                            )
+                        }
+                    },
+                    enabled = !isSavingLaunchNote
+                ) {
+                    Text(if (isSavingLaunchNote) stringResource(Res.string.common_saving) else stringResource(Res.string.common_save))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showEditLaunchNoteDialog = false },
+                    enabled = !isSavingLaunchNote
+                ) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+            }
+        )
+    }
 
     if (showGraduateDialog) {
         AlertDialog(
             onDismissRequest = { if (!isGraduating) showGraduateDialog = false },
-            title = { Text("🏆 Mark Approved for Production?", fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(Res.string.triage_grad_dialog_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Congrats! Marking ${app.title} as approved will remove it from active testing queues, notify all testers who helped, and spotlight it in Discover → Live on Play.",
+                        text = stringResource(Res.string.triage_grad_dialog_body, app.title),
                         style = MaterialTheme.typography.bodySmall
                     )
                     OutlinedTextField(
@@ -1932,21 +1993,30 @@ private fun HealthTabContent(
                                 productionPlayUrl = graduatePlayUrl.trim(),
                                 graduationNote = graduateNote.trim()
                             ).fold(
-                                onSuccess = {
+                                onSuccess = { result ->
                                     isGraduating = false
                                     showGraduateDialog = false
-                                    onShowMessage("🏆 ${app.title} is now spotlighted in Live on Play and removed from active queues!")
+                                    val bonusNote = if (result.bonusesAwardedCount > 0) {
+                                        " Awarded +${result.totalBonusKarma}⚡ pro-rated bonuses to ${result.bonusesAwardedCount} active tester(s)."
+                                    } else ""
+                                    val communityNote = if (result.notifiedCommunity > 0) {
+                                        " Notified ${result.notifiedCommunity} community member(s)!"
+                                    } else ""
+                                    onShowMessage("✅ Verified live on Google Play! ${app.title} is now in Live on Play.$bonusNote$communityNote")
                                 },
                                 onFailure = { err ->
                                     isGraduating = false
-                                    onShowMessage(err.message ?: "Couldn't mark app graduated right now.")
+                                    onShowMessage(err.message ?: "Couldn't verify app on Google Play right now.")
                                 }
                             )
                         }
                     },
                     enabled = !isGraduating
                 ) {
-                    Text(if (isGraduating) "Graduating..." else "Confirm Graduation 🏆")
+                    Text(
+                        if (isGraduating) stringResource(Res.string.triage_grad_btn_verifying)
+                        else stringResource(Res.string.triage_grad_btn_confirm)
+                    )
                 }
             },
             dismissButton = {
@@ -1954,7 +2024,7 @@ private fun HealthTabContent(
                     onClick = { showGraduateDialog = false },
                     enabled = !isGraduating
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(Res.string.common_cancel))
                 }
             }
         )
@@ -2754,7 +2824,11 @@ private fun HealthTabContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "🏆 Approved & Live on Google Play (${app.graduatedDateLabel ?: "Graduated"})",
+                        text = if (app.isPlayVerified) {
+                            "✅ Play-Verified & Live on Google Play (${app.graduatedDateLabel ?: "Graduated"})"
+                        } else {
+                            "🏆 Approved & Live on Google Play (${app.graduatedDateLabel ?: "Graduated"})"
+                        },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -2764,6 +2838,16 @@ private fun HealthTabContent(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)
                     )
+                    OutlinedButton(
+                        onClick = {
+                            graduateNote = app.graduationNote ?: ""
+                            showEditLaunchNoteDialog = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(stringResource(Res.string.triage_grad_edit_note_btn))
+                    }
                     OutlinedButton(
                         onClick = { showReopenDialog = true },
                         modifier = Modifier.fillMaxWidth(),

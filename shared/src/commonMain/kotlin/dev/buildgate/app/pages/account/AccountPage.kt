@@ -973,6 +973,33 @@ fun AccountPage(
                                     }
                                 }
                             }
+
+                            HorizontalDivider()
+
+                            // 5. Community Launch Alerts preference
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(Res.string.account_community_launches_title),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.account_community_launches_sub),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = profile.notifyCommunityLaunches,
+                                    onCheckedChange = { viewModel.updateCommunityLaunchAlerts(it) }
+                                )
+                            }
                         }
                     }
                 }
@@ -1337,7 +1364,8 @@ private enum class KarmaSourceGroup(val icon: String, val title: String) {
             KarmaReason.DEEPLINK_VERIFIED_BONUS -> DEEPLINK_PROOF
             KarmaReason.TRIAGED_BUG_BOUNTY,
             KarmaReason.EARLY_UPGRADER_BONUS -> BUG_BOUNTIES
-            KarmaReason.DAY_14_COMPLETION_BONUS -> CAMPAIGN_FINISHES
+            KarmaReason.DAY_14_COMPLETION_BONUS,
+            KarmaReason.GRADUATION_COMPLETION_BONUS -> CAMPAIGN_FINISHES
             KarmaReason.FEATURED_SPOTLIGHT_SPEND,
             KarmaReason.PRIORITY_BOUNTY_POOL_SPEND,
             KarmaReason.BUILD_RETEST_PING_SPEND,

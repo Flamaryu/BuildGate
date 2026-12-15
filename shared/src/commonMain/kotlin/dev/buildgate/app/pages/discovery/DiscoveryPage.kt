@@ -412,10 +412,16 @@ private fun GraduatedShowcaseCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = stringResource(Res.string.discover_graduated_badge),
+                        text = if (listing.isPlayVerified) {
+                            stringResource(Res.string.discover_graduated_verified_badge)
+                        } else {
+                            stringResource(Res.string.discover_graduated_badge)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

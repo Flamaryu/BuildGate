@@ -604,4 +604,18 @@
     <string name="triage_device_coverage_section_os">OS Versions</string>
     <string name="triage_device_coverage_section_models">Tested Devices &amp; Screens</string>
     <string name="triage_device_coverage_enable_tip">💡 Tip: Enable "Collect Optional Non-PII Device Specs" in ✏️ Edit App &amp; Build to auto-capture OS, device type &amp; screen dimensions from every BuildGate and external tester launch.</string>
+
+    <!-- ================================================================ -->
+    <!-- Verified Production Graduation v2 (BG-033)                       -->
+    <!-- ================================================================ -->
+    <string name="account_community_launches_title">🚀 Community Launch Alerts</string>
+    <string name="account_community_launches_sub">Get notified when BuildGate apps pass Google Play review and launch publicly.</string>
+    <string name="discover_graduated_verified_badge">✅ Play-Verified</string>
+    <string name="triage_grad_dialog_title">🏆 Verify &amp; Graduate to Production?</string>
+    <string name="triage_grad_dialog_body">BuildGate will verify that %1$s is publicly live on Google Play (not 404 or Early Access).\n\n• Active mid-clock testers are removed from daily queues with ZERO penalty and receive a pro-rated Graduation Bonus (15–100⚡).\n• Both your testers and the BuildGate community will be notified of your launch.</string>
+    <string name="triage_grad_btn_verifying">Verifying on Google Play…</string>
+    <string name="triage_grad_btn_confirm">Verify &amp; Graduate 🏆</string>
+    <string name="triage_grad_edit_note_btn">✏️ Edit Launch Note</string>
+    <string name="triage_grad_edit_note_title">✏️ Edit Public Launch Note</string>
+    <string name="triage_grad_edit_note_sub">Updates your 1-line note in Discover → Live on Play without re-sending notifications.</string>
 </resources>

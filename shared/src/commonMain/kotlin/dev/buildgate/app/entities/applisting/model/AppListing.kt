@@ -66,7 +66,8 @@ data class AppListing(
     @SerialName("external_testers_count") val externalTestersCount: Int = 0,
     @SerialName("graduated_at") val graduatedAtIso: String? = null,
     @SerialName("production_play_url") val productionPlayUrl: String? = null,
-    @SerialName("graduation_note") val graduationNote: String? = null
+    @SerialName("graduation_note") val graduationNote: String? = null,
+    @SerialName("play_verified_at") val playVerifiedAtIso: String? = null
 ) {
     val hasDeepLinkHandshake: Boolean
         get() = !deepLinkScheme.isNullOrBlank()
@@ -79,6 +80,9 @@ data class AppListing(
 
     val isGraduated: Boolean
         get() = !graduatedAtIso.isNullOrBlank()
+
+    val isPlayVerified: Boolean
+        get() = !playVerifiedAtIso.isNullOrBlank()
 
     val graduatedDateLabel: String?
         get() = graduatedAtIso?.take(10)?.takeIf { it.length == 10 }
