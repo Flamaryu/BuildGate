@@ -133,6 +133,8 @@ class QaOverlayService : Service() {
     private var pendingPreviewPath: String? = null
     private var prefilledBugTitle: String = ""
     private var prefilledBugDesc: String = ""
+    private var pendingFailedMissionId: String? = null
+    private val failedMissionIds: MutableSet<String> = mutableSetOf()
     private var selectedFeedbackCategory: FeedbackCategory = FeedbackCategory.BUG
     private var lastAutoVerifiedToken: String? = null
 
@@ -740,12 +742,21 @@ class QaOverlayService : Service() {
                     }
                     sheet.addView(emptyText)
                 } else {
-                    missions.take(4).forEach { mission ->
+                    missions.sortedByDescending { it.isRequired }.take(6).forEach { mission ->
+                        val isFailed = mission.isCompleted && failedMissionIds.contains(mission.id)
                         val itemCard = LinearLayout(this).apply {
                             orientation = LinearLayout.VERTICAL
                             background = roundedBg(
-                                fillColor = if (mission.isCompleted) Color.parseColor("#064E3B") else Color.parseColor("#27273A"),
-                                strokeColor = if (mission.isCompleted) Color.parseColor("#34D399") else Color.parseColor("#475569"),
+                                fillColor = when {
+                                    isFailed -> Color.parseColor("#450A0A")
+                                    mission.isCompleted -> Color.parseColor("#064E3B")
+                                    else -> Color.parseColor("#27273A")
+                                },
+                                strokeColor = when {
+                                    isFailed -> Color.parseColor("#F87171")
+                                    mission.isCompleted -> Color.parseColor("#34D399")
+                                    else -> Color.parseColor("#475569")
+                                },
                                 radiusDp = 12
                             )
                             setPadding(dp(10), dp(8), dp(10), dp(8))
@@ -757,7 +768,13 @@ class QaOverlayService : Service() {
 
                         val titleTv = TextView(this).apply {
                             val reqTag = if (mission.isRequired) " [REQUIRED]" else ""
-                            text = (if (mission.isCompleted) "✅ " else "○ ") + mission.title + reqTag
+                            val prefix = when {
+                                isFailed -> "❌ "
+                                mission.isCompleted -> "✅ "
+                                else -> "○ "
+                            }
+                            val statusSuffix = if (isFailed) " (Bug Logged)" else ""
+                            text = prefix + mission.title + reqTag + statusSuffix
                             setTextColor(Color.WHITE)
                             typeface = Typeface.DEFAULT_BOLD
                             textSize = 12f
@@ -779,12 +796,12 @@ class QaOverlayService : Service() {
                         }
 
                         val passBtn = Button(this).apply {
-                            text = if (mission.isCompleted) "Passed ✅" else "✅ Pass"
+                            text = if (mission.isCompleted && !isFailed) "Passed ✅" else "✅ Pass"
                             isAllCaps = false
                             textSize = 11.5f
                             setTextColor(Color.WHITE)
                             background = roundedBg(
-                                fillColor = if (mission.isCompleted) Color.parseColor("#047857") else Color.parseColor("#059669"),
+                                fillColor = if (mission.isCompleted && !isFailed) Color.parseColor("#047857") else Color.parseColor("#059669"),
                                 strokeColor = Color.parseColor("#34D399"),
                                 radiusDp = 8
                             )
@@ -793,30 +810,37 @@ class QaOverlayService : Service() {
                                 marginEnd = dp(6)
                             }
                             setOnClickListener {
-                                val nextDone = !mission.isCompleted
-                                GlobalQaSession.coordinator.markMissionCompleted(mission.id, nextDone)
-                                val activeAppId = snap.activeApp?.id ?: ""
-                                if (activeAppId.isNotBlank()) {
-                                    QaMediaCaptureBus.publishMissionResult(
-                                        OverlayMissionResult(
-                                            missionId = mission.id,
-                                            appId = activeAppId,
-                                            testerId = snap.testerId ?: "tester_1",
-                                            passed = nextDone
+                                if (isFailed) {
+                                    // Switch from Failed -> Passed (stays completed)
+                                    failedMissionIds.remove(mission.id)
+                                    GlobalQaSession.coordinator.markMissionCompleted(mission.id, true)
+                                } else {
+                                    val nextDone = !mission.isCompleted
+                                    failedMissionIds.remove(mission.id)
+                                    GlobalQaSession.coordinator.markMissionCompleted(mission.id, nextDone)
+                                    val activeAppId = snap.activeApp?.id ?: ""
+                                    if (activeAppId.isNotBlank()) {
+                                        QaMediaCaptureBus.publishMissionResult(
+                                            OverlayMissionResult(
+                                                missionId = mission.id,
+                                                appId = activeAppId,
+                                                testerId = snap.testerId ?: "tester_1",
+                                                passed = nextDone
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                                 rebuildOverlayContent(OverlayMode.MISSIONS_CHECKLIST)
                             }
                         }
 
                         val failBtn = Button(this).apply {
-                            text = "❌ Fail & Bug"
+                            text = if (isFailed) "❌ Failed (Logged)" else "❌ Fail & Bug"
                             isAllCaps = false
                             textSize = 11.5f
                             setTextColor(Color.WHITE)
                             background = roundedBg(
-                                fillColor = Color.parseColor("#991B1B"),
+                                fillColor = if (isFailed) Color.parseColor("#7F1D1D") else Color.parseColor("#991B1B"),
                                 strokeColor = Color.parseColor("#F87171"),
                                 radiusDp = 8
                             )
@@ -826,6 +850,7 @@ class QaOverlayService : Service() {
                                 GlobalQaSession.coordinator.pauseForFeedback("Failed Mission: ${mission.title}")
                                 clearPendingAttachments()
                                 selectedFeedbackCategory = FeedbackCategory.BUG
+                                pendingFailedMissionId = mission.id
                                 prefilledBugTitle = "[Mission Failed] ${mission.title}"
                                 prefilledBugDesc = "Mission: ${mission.instructions}\n\nWhat went wrong: "
                                 switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
@@ -964,6 +989,7 @@ class QaOverlayService : Service() {
                     setOnClickListener {
                         prefilledBugTitle = ""
                         prefilledBugDesc = ""
+                        pendingFailedMissionId = null
                         selectedFeedbackCategory = FeedbackCategory.BUG
                         clearPendingAttachments()
                         GlobalQaSession.coordinator.resumeFromFeedback()
@@ -1005,6 +1031,28 @@ class QaOverlayService : Service() {
                                     localPreviewUri = pendingPreviewPath
                                 )
                             )
+                        }
+                        val failedMissionId = pendingFailedMissionId
+                        pendingFailedMissionId = null
+                        if (failedMissionId != null) {
+                            val wasAlreadyCompleted = snap.activeAppMissions.firstOrNull { it.id == failedMissionId }?.isCompleted == true
+                            failedMissionIds.add(failedMissionId)
+                            GlobalQaSession.coordinator.markMissionCompleted(failedMissionId, true)
+                            if (!wasAlreadyCompleted && activeApp != null) {
+                                QaMediaCaptureBus.publishMissionResult(
+                                    OverlayMissionResult(
+                                        missionId = failedMissionId,
+                                        appId = activeApp.id,
+                                        testerId = snap.testerId ?: "tester_1",
+                                        passed = false
+                                    )
+                                )
+                            }
+                            android.widget.Toast.makeText(
+                                this@QaOverlayService,
+                                "Bug logged & QA mission marked done (Failed)",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
                         }
                         prefilledBugTitle = ""
                         prefilledBugDesc = ""
