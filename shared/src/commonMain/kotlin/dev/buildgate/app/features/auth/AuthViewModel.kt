@@ -104,6 +104,56 @@ class AuthViewModel(
         )
     }
 
+    private fun friendlyAuthError(err: Throwable, fallback: String): String {
+        val raw = err.message.orEmpty()
+        return when {
+            raw.contains("missing email or phone", ignoreCase = true) ->
+                "Please enter your email address and password."
+            raw.contains("invalid login credentials", ignoreCase = true) ||
+                raw.contains("invalid_credentials", ignoreCase = true) ->
+                "Incorrect email or password. Try again or tap Forgot Password."
+            raw.contains("email not confirmed", ignoreCase = true) ->
+                "Please confirm your email address using the link in your inbox before signing in."
+            raw.contains("already registered", ignoreCase = true) ||
+                raw.contains("user_already_exists", ignoreCase = true) ||
+                raw.contains("profiles_email_lower_unique_idx", ignoreCase = true) ->
+                "That email is already registered — switch to Sign In instead."
+            raw.contains("profiles_username_lower_unique_idx", ignoreCase = true) ->
+                "That handle was just taken — pick one of the suggestions."
+            raw.contains("weak_password", ignoreCase = true) ||
+                raw.contains("password should be at least", ignoreCase = true) ->
+                "Please choose a stronger password (at least 6 characters)."
+            raw.contains("same_password", ignoreCase = true) ||
+                raw.contains("different from the old password", ignoreCase = true) ->
+                "Your new password must be different from your current password."
+            raw.contains("rate limit", ignoreCase = true) ||
+                raw.contains("over_email_send_rate_limit", ignoreCase = true) ||
+                raw.contains("too many requests", ignoreCase = true) ->
+                "Too many attempts right now — please wait a minute and try again."
+            raw.contains("manual linking", ignoreCase = true) ->
+                "Google account linking isn't enabled yet. Try signing in with Google directly."
+            raw.contains("unable to resolve host", ignoreCase = true) ||
+                raw.contains("timeout", ignoreCase = true) ||
+                raw.contains("failed to connect", ignoreCase = true) ->
+                "Couldn't connect right now. Check your internet connection and try again."
+            else -> {
+                // Strip any supabase-kt URL / Headers / Http Method diagnostic dump
+                val cleaned = raw
+                    .substringBefore("URL:")
+                    .substringBefore("Headers:")
+                    .substringBefore("Http Method:")
+                    .lineSequence()
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() && !it.equals("validation_failed", ignoreCase = true) }
+                    .firstOrNull()
+                    ?.removeSuffix(": validation_failed")
+                    ?.trim()
+                    .orEmpty()
+                if (cleaned.length in 4..140) cleaned else fallback
+            }
+        }
+    }
+
     fun signInWithGoogle() {
         viewModelScope.launch {
             _isBusy.value = true
@@ -118,24 +168,38 @@ class AuthViewModel(
                     }
                     _eventChannel.send(AuthUiEvent.ShowMessage(msg))
                 },
-                onFailure = { _eventChannel.send(AuthUiEvent.ShowMessage(it.message ?: "Google Sign-In failed")) }
+                onFailure = { _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(it, "Couldn't sign in with Google right now."))) }
             )
         }
     }
 
     fun signInWithEmail() {
+        val cleanEmail = _emailInput.value.trim()
+        val pass = _passwordInput.value
+        if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
+            viewModelScope.launch {
+                _eventChannel.send(AuthUiEvent.ShowMessage("Please enter a valid email address."))
+            }
+            return
+        }
+        if (pass.isBlank()) {
+            viewModelScope.launch {
+                _eventChannel.send(AuthUiEvent.ShowMessage("Please enter your password."))
+            }
+            return
+        }
         viewModelScope.launch {
             _isBusy.value = true
-            val res = authRepository.signInWithEmail(_emailInput.value, _passwordInput.value)
+            val res = authRepository.signInWithEmail(cleanEmail, pass)
             _isBusy.value = false
             res.fold(
                 onSuccess = { session ->
                     val displayName = session.profile?.username?.takeIf { it.isNotBlank() }
                         ?: session.user?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
-                        ?: _emailInput.value.trim().substringBefore("@").ifBlank { "BuildGate Tester" }
+                        ?: cleanEmail.substringBefore("@").ifBlank { "BuildGate Tester" }
                     _eventChannel.send(AuthUiEvent.ShowMessage("Signed in as $displayName"))
                 },
-                onFailure = { _eventChannel.send(AuthUiEvent.ShowMessage(it.message ?: "Sign-in failed")) }
+                onFailure = { _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(it, "Couldn't sign in. Check your email and password."))) }
             )
         }
     }
@@ -151,7 +215,13 @@ class AuthViewModel(
         }
         if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
             viewModelScope.launch {
-                _eventChannel.send(AuthUiEvent.ShowMessage("Enter a valid email address."))
+                _eventChannel.send(AuthUiEvent.ShowMessage("Please enter a valid email address."))
+            }
+            return
+        }
+        if (_passwordInput.value.length < 6) {
+            viewModelScope.launch {
+                _eventChannel.send(AuthUiEvent.ShowMessage("Password must be at least 6 characters."))
             }
             return
         }
@@ -175,17 +245,7 @@ class AuthViewModel(
             res.fold(
                 onSuccess = { _eventChannel.send(AuthUiEvent.ShowMessage("Account created! +50 Starter Karma added")) },
                 onFailure = { err ->
-                    val raw = err.message.orEmpty()
-                    val friendly = when {
-                        raw.contains("already registered", ignoreCase = true) ||
-                            raw.contains("user_already_exists", ignoreCase = true) ||
-                            raw.contains("profiles_email_lower_unique_idx", ignoreCase = true) ->
-                            "That email is already registered — switch to Sign In instead."
-                        raw.contains("profiles_username_lower_unique_idx", ignoreCase = true) ->
-                            "That display name was just taken — pick one of the suggestions."
-                        else -> raw.ifBlank { "Sign-up failed" }
-                    }
-                    _eventChannel.send(AuthUiEvent.ShowMessage(friendly))
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(err, "Couldn't create your account right now.")))
                 }
             )
         }
@@ -220,7 +280,7 @@ class AuthViewModel(
                     _eventChannel.send(AuthUiEvent.ShowMessage("📩 Password reset link sent to $clean — check your inbox!"))
                 },
                 onFailure = { err ->
-                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't send password reset email right now."))
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(err, "Couldn't send password reset email right now.")))
                 }
             )
         }
@@ -247,7 +307,7 @@ class AuthViewModel(
                     _eventChannel.send(AuthUiEvent.ShowMessage("✅ Handle updated to @$saved"))
                 },
                 onFailure = { err ->
-                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update handle."))
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(err, "Couldn't update handle right now.")))
                 }
             )
         }
@@ -273,7 +333,7 @@ class AuthViewModel(
                     )
                 },
                 onFailure = { err ->
-                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update email address."))
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(err, "Couldn't update email address right now.")))
                 }
             )
         }
@@ -296,7 +356,7 @@ class AuthViewModel(
                     _eventChannel.send(AuthUiEvent.ShowMessage("✅ Password updated!"))
                 },
                 onFailure = { err ->
-                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update password."))
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(err, "Couldn't update password right now.")))
                 }
             )
         }
@@ -312,13 +372,7 @@ class AuthViewModel(
                     _eventChannel.send(AuthUiEvent.ShowMessage("Opening Google to link your account..."))
                 },
                 onFailure = { err ->
-                    val raw = err.message.orEmpty()
-                    val friendly = if (raw.contains("manual linking", ignoreCase = true)) {
-                        "Enable 'Manual Linking' in Supabase Authentication settings to link Google to an email account."
-                    } else {
-                        raw.ifBlank { "Couldn't start Google account linking." }
-                    }
-                    _eventChannel.send(AuthUiEvent.ShowMessage(friendly))
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(err, "Couldn't start Google account linking right now.")))
                 }
             )
         }
@@ -380,7 +434,7 @@ class AuthViewModel(
                     _eventChannel.send(AuthUiEvent.ShowMessage("Your account and all associated data have been permanently deleted."))
                 },
                 onFailure = {
-                    _eventChannel.send(AuthUiEvent.ShowMessage("Could not delete account: ${it.message ?: "unknown error"}"))
+                    _eventChannel.send(AuthUiEvent.ShowMessage(friendlyAuthError(it, "Couldn't delete your account right now. Please try again.")))
                 }
             )
         }
