@@ -45,5 +45,7 @@ data class TesterProfile(
     @SerialName("trusted_score") val trustedScore: Double = 5.0,
     @SerialName("completed_campaigns_count") val completedCampaignsCount: Int = 0,
     @SerialName("registered_devices") val registeredDevices: List<DeviceMetadata> = emptyList(),
-    @SerialName("notify_community_launches") val notifyCommunityLaunches: Boolean = true
+    @SerialName("notify_community_launches") val notifyCommunityLaunches: Boolean = true,
+    @SerialName("notify_new_apps_digest") val notifyNewAppsDigest: Boolean = true,
+    @SerialName("timezone_offset_minutes") val timezoneOffsetMinutes: Int = 0
 )

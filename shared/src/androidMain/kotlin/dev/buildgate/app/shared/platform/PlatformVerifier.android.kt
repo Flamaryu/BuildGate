@@ -205,6 +205,10 @@ class AndroidPlatformVerifier(
         )
     }
 
+    override fun getLocalTimezoneOffsetMinutes(): Int =
+        runCatching { java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000 }
+            .getOrDefault(0)
+
     private fun gcd(a: Int, b: Int): Int {
         var x = a
         var y = b

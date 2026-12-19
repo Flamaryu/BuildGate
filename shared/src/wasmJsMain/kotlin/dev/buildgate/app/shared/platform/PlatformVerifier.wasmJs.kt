@@ -114,9 +114,16 @@ private external fun wasmDownloadTextFile(filename: String, mimeType: String, co
 )
 private external fun wasmShowInlineMediaLightbox(url: String, isVideo: Boolean, title: String): Boolean
 
+@OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+@JsFun("() => -(new Date().getTimezoneOffset())")
+private external fun wasmLocalTimezoneOffsetMinutes(): Int
+
 class WasmJsPlatformVerifier : PlatformVerifier {
     override val supportsDeviceVerification: Boolean = false
     override val supportsFloatingOverlay: Boolean = false
+
+    override fun getLocalTimezoneOffsetMinutes(): Int =
+        runCatching { wasmLocalTimezoneOffsetMinutes() }.getOrDefault(0)
 
     override fun inspectInstalledApp(packageName: String): InstalledPackageInfo =
         InstalledPackageInfo(isInstalled = false)

@@ -976,7 +976,7 @@ fun AccountPage(
 
                             HorizontalDivider()
 
-                            // 5. Community Launch Alerts preference
+                            // 5. Daily Community Launch Digest (6:00 PM local)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -998,6 +998,33 @@ fun AccountPage(
                                 Switch(
                                     checked = profile.notifyCommunityLaunches,
                                     onCheckedChange = { viewModel.updateCommunityLaunchAlerts(it) }
+                                )
+                            }
+
+                            HorizontalDivider()
+
+                            // 6. Daily New Apps Looking for Testers Digest (11:00 AM local)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(Res.string.account_new_apps_digest_title),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.account_new_apps_digest_sub),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = profile.notifyNewAppsDigest,
+                                    onCheckedChange = { viewModel.updateNewAppsDigestAlerts(it) }
                                 )
                             }
                         }

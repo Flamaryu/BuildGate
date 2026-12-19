@@ -335,8 +335,27 @@ class AuthViewModel(
                 onSuccess = {
                     _eventChannel.send(
                         AuthUiEvent.ShowMessage(
-                            if (enabled) "🚀 Community Launch Alerts enabled"
-                            else "🔕 Community Launch Alerts muted"
+                            if (enabled) "🚀 Daily Live on Play Digest enabled (6 PM local)"
+                            else "🔕 Daily Live on Play Digest muted"
+                        )
+                    )
+                },
+                onFailure = { err ->
+                    _eventChannel.send(AuthUiEvent.ShowMessage(err.message ?: "Couldn't update notification preference."))
+                }
+            )
+        }
+    }
+
+    fun updateNewAppsDigestAlerts(enabled: Boolean) {
+        viewModelScope.launch {
+            val res = authRepository.updateNewAppsDigestAlerts(enabled)
+            res.fold(
+                onSuccess = {
+                    _eventChannel.send(
+                        AuthUiEvent.ShowMessage(
+                            if (enabled) "🧪 Daily New Apps Digest enabled (11 AM local)"
+                            else "🔕 Daily New Apps Digest muted"
                         )
                     )
                 },

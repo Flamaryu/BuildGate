@@ -23,5 +23,8 @@
       "bucket_name": "buildgate-media",
       "remote": true
     }
-  ]
+  ],
+  "triggers": {
+    "crons": ["0 * * * *"]
+  }
 }

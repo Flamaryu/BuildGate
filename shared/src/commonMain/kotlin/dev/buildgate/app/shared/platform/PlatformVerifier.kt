@@ -46,6 +46,10 @@ interface PlatformVerifier {
 
     fun monotonicElapsedMs(): Long
     fun captureDeviceMetadata(): DeviceMetadata
+    /**
+     * Local timezone offset from UTC in minutes (e.g., EST = -300, IST = +330).
+     */
+    fun getLocalTimezoneOffsetMinutes(): Int = 0
 }
 
 expect fun getPlatformVerifier(): PlatformVerifier

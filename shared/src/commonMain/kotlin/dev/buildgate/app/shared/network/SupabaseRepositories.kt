@@ -307,6 +307,7 @@ class SupabaseAuthRepository(
             "update_notification_preferences",
             buildJsonObject {
                 put("p_notify_community_launches", enabled)
+                put("p_timezone_offset_minutes", dev.buildgate.app.shared.platform.getPlatformVerifier().getLocalTimezoneOffsetMinutes())
             }
         )
         sessionState.update { current ->
@@ -314,6 +315,39 @@ class SupabaseAuthRepository(
             if (p != null) current.copy(profile = p.copy(notifyCommunityLaunches = enabled)) else current
         }
         enabled
+    }
+
+    override suspend fun updateNewAppsDigestAlerts(enabled: Boolean): Result<Boolean> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        client.postgrest.rpc(
+            "update_notification_preferences",
+            buildJsonObject {
+                put("p_notify_new_apps_digest", enabled)
+                put("p_timezone_offset_minutes", dev.buildgate.app.shared.platform.getPlatformVerifier().getLocalTimezoneOffsetMinutes())
+            }
+        )
+        sessionState.update { current ->
+            val p = current.profile
+            if (p != null) current.copy(profile = p.copy(notifyNewAppsDigest = enabled)) else current
+        }
+        enabled
+    }
+
+    override suspend fun syncTimezoneOffset(offsetMinutes: Int) {
+        val current = sessionState.value
+        val profile = current.profile ?: return
+        val clamped = offsetMinutes.coerceIn(-720, 840)
+        if (profile.timezoneOffsetMinutes == clamped) return
+        runCatching {
+            client.postgrest.rpc(
+                "update_notification_preferences",
+                buildJsonObject { put("p_timezone_offset_minutes", clamped) }
+            )
+            sessionState.update { cur ->
+                val p = cur.profile
+                if (p != null) cur.copy(profile = p.copy(timezoneOffsetMinutes = clamped)) else cur
+            }
+        }
     }
 
     override suspend fun createWebHubHandoffUrl(redirectTo: String): String {
@@ -338,6 +372,10 @@ class SupabaseAuthRepository(
     override suspend fun registerCurrentDevice(device: DeviceMetadata) {
         val current = sessionState.value
         val profile = current.profile ?: return
+        // Quietly keep user's local timezone synced for 11 AM / 6 PM local daily digests
+        runCatching {
+            syncTimezoneOffset(dev.buildgate.app.shared.platform.getPlatformVerifier().getLocalTimezoneOffsetMinutes())
+        }
         if (profile.registeredDevices.any { it.model == device.model && it.osVersion == device.osVersion }) return
         val updatedDevices = profile.registeredDevices + device
         runCatching {

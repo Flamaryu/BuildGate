@@ -4,6 +4,7 @@ export interface Env {
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
   PUBLIC_ORIGIN: string;
+  DIGEST_CRON_SECRET?: string;
 }
 
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB (covers WebP/PNG screenshots & 15s 720p MP4 clips)
@@ -743,5 +744,29 @@ export default {
 
     // Serve Kotlin/WasmJS Web Companion & .well-known/assetlinks.json from Workers Static Assets
     return env.ASSETS.fetch(request);
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (!env.SUPABASE_URL || !env.DIGEST_CRON_SECRET) {
+      console.warn("Daily digest cron skipped: missing SUPABASE_URL or DIGEST_CRON_SECRET");
+      return;
+    }
+    const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/send-daily-digests`;
+    ctx.waitUntil(
+      fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-cron-secret": env.DIGEST_CRON_SECRET,
+        },
+      })
+        .then(async (res) => {
+          const text = await res.text();
+          console.log(`send-daily-digests HTTP ${res.status}: ${text}`);
+        })
+        .catch((err) => {
+          console.error("send-daily-digests cron error:", err);
+        })
+    );
   },
 } satisfies ExportedHandler<Env>;
