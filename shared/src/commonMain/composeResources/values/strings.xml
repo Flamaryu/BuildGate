@@ -394,7 +394,7 @@
     <string name="account_web_hub_body">Manage campaigns faster on your computer at buildgatehub.com/hub — watch 15s bug clips inline, copy bugs as GitHub Issues, and download .md/.csv Play Packets.</string>
     <string name="account_appearance_title">Appearance</string>
     <string name="account_reminders_title">🔔 Daily Streak Reminders</string>
-    <string name="account_reminders_body">Notify me 2h before UTC midnight if apps remain in my Daily Queue (%1$d left today)</string>
+    <string name="account_reminders_body">Notify me at 9:00 PM local time if apps remain in my Daily Queue (%1$d left today)</string>
     <string name="account_reminders_test_sent">🔔 Test reminder sent! Check your notification shade.</string>
     <string name="account_reminders_enable_hint">Enable Notifications for BuildGate in Android Settings to test.</string>
     <string name="account_reminders_btn_test">Send Test Queue Notification</string>

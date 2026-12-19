@@ -89,15 +89,15 @@ actual fun sendTestDailyQueueReminder(pendingCount: Int, pendingAppTitles: List<
 }
 
 private fun computeNextReminderTriggerMillis(): Long {
-    val now = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-    val target = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-        set(Calendar.HOUR_OF_DAY, 22)
+    val now = Calendar.getInstance(TimeZone.getDefault())
+    val target = Calendar.getInstance(TimeZone.getDefault()).apply {
+        set(Calendar.HOUR_OF_DAY, 21)
         set(Calendar.MINUTE, 0)
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
     }
     if (!target.after(now)) {
-        // Already past 22:00 UTC today; schedule for tomorrow 22:00 UTC
+        // Already past 9:00 PM local time today; schedule for tomorrow 9:00 PM local
         target.add(Calendar.DAY_OF_YEAR, 1)
     }
     return target.timeInMillis
@@ -142,7 +142,7 @@ internal fun postDailyQueueNotification(
             "Daily Streak Reminders",
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Reminds you 2 hours before UTC midnight when apps remain in your BuildGate Daily Queue."
+            description = "Reminds you at 9:00 PM local time when apps remain in your BuildGate Daily Queue."
         }
         nm.createNotificationChannel(channel)
     }
