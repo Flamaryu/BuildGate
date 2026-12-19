@@ -75,6 +75,8 @@ fun PublishAppPage(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val platformVerifier: PlatformVerifier = koinInject()
+    val appListingRepo: dev.buildgate.app.entities.applisting.repository.AppListingRepository = koinInject()
+    var isSuggestingMission by remember { mutableStateOf(false) }
     var showKarmaSheet by remember { mutableStateOf(false) }
     val launchIconPicker = rememberAppIconPicker(
         onPicked = { viewModel.onIconPicked(it) },
@@ -441,6 +443,51 @@ fun PublishAppPage(
                             minLines = 2,
                             shape = RoundedCornerShape(12.dp)
                         )
+
+                        OutlinedButton(
+                            onClick = {
+                                if (isSuggestingMission) return@OutlinedButton
+                                if (state.title.isBlank()) {
+                                    scope.launch { snackbarHostState.showSnackbar("Enter your App Title in Step 1 first so AI can tailor a mission.") }
+                                    return@OutlinedButton
+                                }
+                                isSuggestingMission = true
+                                scope.launch {
+                                    appListingRepo.generateQaMissionsWithAi(
+                                        appId = editAppId,
+                                        appTitle = state.title.trim(),
+                                        category = state.category,
+                                        shortSummary = state.shortSummary.trim(),
+                                        buildVersion = state.currentBuildVersion.trim().ifBlank { "v1.0.0" },
+                                        count = 1
+                                    ).fold(
+                                        onSuccess = { res ->
+                                            isSuggestingMission = false
+                                            val first = res.missions.firstOrNull()
+                                            if (first != null) {
+                                                viewModel.onInitialMissionTitleChanged(first.title)
+                                                viewModel.onInitialMissionInstructionsChanged(first.instructions)
+                                                snackbarHostState.showSnackbar("✨ Suggested a tailored first QA mission!")
+                                            }
+                                        },
+                                        onFailure = { err ->
+                                            isSuggestingMission = false
+                                            snackbarHostState.showSnackbar(err.message ?: "Couldn't generate mission right now.")
+                                        }
+                                    )
+                                }
+                            },
+                            enabled = !isSuggestingMission,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = if (isSuggestingMission) stringResource(Res.string.publish_ai_suggesting)
+                                else stringResource(Res.string.publish_ai_suggest_mission),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }

@@ -51,6 +51,7 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-031` | Deep-Link Handshake v2: Home-Screen Auto-Credit & External Tester Telemetry | Anti-Cheat / Developer | 0 | 1 | Per-enrollment opaque `bg_tester_token` (backfilled retroactively for No-Code → Deep-Link upgrades) auto-verifies BuildGate testers at 60s from home-screen opens (`+15⚡` + quiet FCM push), while anonymous SHA-256 `install_id` heartbeats track external tester daily opens (`0s / 10s+ / 60s+` & `14d Unique`) into `📈 14-Day Health` & Play Production Packet |
 | `BG-032` | Deep-Link Handshake v3: Optional Non-PII Device Specs & Transparency Guide | Anti-Cheat / Developer | 0 | 1 | Opt-in `COLLECT_DEVICE_SPECS` toggle + server-side `app_listings.collect_device_specs` gate captures non-PII OS, model, form factor (`Phone/Tablet/Foldable`), screen resolution, DPI & app version across all 6 language snippets; adds inline "What It Does / Does NOT Do" & Play Data Safety guide, unified `📱 Device & OS Coverage Matrix` in `📈 14-Day Health`, and auto-feeds Play Production Packet (`Q3` & `Q6`) |
 | `BG-033` | Verified Production Graduation v2 (Play Check, Pro-Rated Tester Bonuses & Community Launch Alerts) | Developer / Community | 0 | 1 | `verify-and-graduate-app` Edge Function verifies the package is publicly live (`HTTP 200`, non-Early Access) on Google Play before graduating (`✅ Play-Verified`), guards graduated apps against any negative Karma penalty, awards mid-clock active testers a pro-rated Graduation Bonus (`15–100⚡` + `+0.10★` trust), and notifies both testers and the opt-out BuildGate community |
+| `BG-011` | AI QA Mission Generator + Play Production Packet v2 (Gemini) | AI / Developer | 0 | 1 | Rate-limited `ai-qa-assistant` Edge Function (Gemini 3.5 Flash-Lite) powers 1-tap QA mission generation in QA Missions Studio & Publish Wizard, plus streamlined, grammar-clean, inline-editable Play Production Access answers with **✨ AI Polish** |
 
 ---
 
@@ -77,7 +78,6 @@ High-priority features approved for upcoming milestones.
 
 | ID | Feature | Area | Votes / Engagement | Times Suggested | Priority | Summary |
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
-| `BG-011` | **AI QA Mission Generator (Gemini)** | AI / Developer | 0 | 1 | P1 | Paste app description or release notes ➔ AI generates concrete, testable QA missions |
 | `BG-030` | **Launch Day Spotlight (`-150⚡` Karma Ping for Graduated Apps)** | Economy / Growth | 0 | 1 | P1 | Let owners of `🏆 Live on Play` graduated apps spend `-150⚡` (1×/30d cooldown) to pin their app for 72h and send a policy-safe, zero-Karma-for-reviewers launch announcement push (with an Account opt-out toggle) |
 | `BG-012` | **Randomized / Stratified Mission Assignment** | AI / QA | 0 | 1 | P1 | Randomly assigns different missions across your 16+ testers so every screen/flow gets coverage instead of everyone testing screen 1 |
 | `BG-024` | **Passkeys (WebAuthn Biometric Sign-In)** | Auth | 0 | 1 | P2 | Passwordless Face/Fingerprint sign-in via Android Credential Manager + WebAuthn (`assetlinks.json` prepped) |

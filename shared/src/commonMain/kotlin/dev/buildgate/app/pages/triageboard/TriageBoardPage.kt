@@ -1492,6 +1492,182 @@ private fun QaMissionsStudio(
     missionState: MissionUiState,
     missionsViewModel: ManageMissionsViewModel
 ) {
+    val appListingRepo: dev.buildgate.app.entities.applisting.repository.AppListingRepository = koinInject()
+    val scope = rememberCoroutineScope()
+    var aiFocusNotes by remember(app.id) { mutableStateOf("") }
+    var isGeneratingMissions by remember(app.id) { mutableStateOf(false) }
+    var aiSuggestions by remember(app.id) {
+        mutableStateOf<List<dev.buildgate.app.entities.applisting.repository.AiMissionSuggestion>>(emptyList())
+    }
+    var addedSuggestionTitles by remember(app.id) { mutableStateOf<Set<String>>(emptySet()) }
+    var aiError by remember(app.id) { mutableStateOf<String?>(null) }
+
+    val aiGeneratorCard: @Composable () -> Unit = {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = stringResource(Res.string.missions_ai_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = stringResource(Res.string.missions_ai_sub),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = aiFocusNotes,
+                    onValueChange = { aiFocusNotes = it.take(400) },
+                    label = { Text(stringResource(Res.string.missions_ai_focus_label)) },
+                    placeholder = { Text(stringResource(Res.string.missions_ai_focus_placeholder)) },
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                Button(
+                    onClick = {
+                        if (isGeneratingMissions) return@Button
+                        isGeneratingMissions = true
+                        aiError = null
+                        scope.launch {
+                            appListingRepo.generateQaMissionsWithAi(
+                                appId = app.id,
+                                appTitle = app.title,
+                                category = app.category,
+                                shortSummary = app.shortSummary,
+                                buildVersion = app.currentBuildVersion,
+                                releaseNotes = aiFocusNotes.trim(),
+                                existingMissionTitles = missionState.missions.map { it.title },
+                                count = 4
+                            ).fold(
+                                onSuccess = { res ->
+                                    isGeneratingMissions = false
+                                    aiSuggestions = res.missions
+                                    addedSuggestionTitles = emptySet()
+                                },
+                                onFailure = { err ->
+                                    isGeneratingMissions = false
+                                    aiError = err.message ?: "Couldn't generate missions right now."
+                                }
+                            )
+                        }
+                    },
+                    enabled = !isGeneratingMissions,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(
+                        text = if (isGeneratingMissions) stringResource(Res.string.missions_ai_btn_generating)
+                        else stringResource(Res.string.missions_ai_btn_generate),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+                if (!aiError.isNullOrBlank()) {
+                    Text(
+                        text = aiError!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (aiSuggestions.isNotEmpty()) {
+                    aiSuggestions.forEach { suggestion ->
+                        val alreadyAdded = addedSuggestionTitles.contains(suggestion.title)
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = (if (suggestion.isRequired) "⭐ " else "• ") + suggestion.title,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (alreadyAdded) return@OutlinedButton
+                                            addedSuggestionTitles = addedSuggestionTitles + suggestion.title
+                                            scope.launch {
+                                                appListingRepo.createMission(
+                                                    TestMission(
+                                                        id = "",
+                                                        appId = app.id,
+                                                        buildVersion = app.currentBuildVersion,
+                                                        title = suggestion.title,
+                                                        instructions = suggestion.instructions,
+                                                        isRequired = suggestion.isRequired
+                                                    )
+                                                )
+                                            }
+                                        },
+                                        enabled = !alreadyAdded,
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            text = if (alreadyAdded) stringResource(Res.string.missions_ai_btn_added)
+                                            else stringResource(Res.string.missions_ai_btn_add),
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = suggestion.instructions,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                    val remainingToAdd = aiSuggestions.filterNot { addedSuggestionTitles.contains(it.title) }
+                    if (remainingToAdd.size > 1) {
+                        OutlinedButton(
+                            onClick = {
+                                addedSuggestionTitles = addedSuggestionTitles + remainingToAdd.map { it.title }
+                                scope.launch {
+                                    remainingToAdd.forEach { s ->
+                                        appListingRepo.createMission(
+                                            TestMission(
+                                                id = "",
+                                                appId = app.id,
+                                                buildVersion = app.currentBuildVersion,
+                                                title = s.title,
+                                                instructions = s.instructions,
+                                                isRequired = s.isRequired
+                                            )
+                                        )
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(stringResource(Res.string.missions_ai_btn_add_all), maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     if (isWide) {
         Row(
             modifier = Modifier.fillMaxSize(),
@@ -1544,13 +1720,15 @@ private fun QaMissionsStudio(
                 }
             }
 
-            // Right: Create / Edit Mission Editor
+            // Right: AI Generator + Create / Edit Mission Editor
             Column(
                 modifier = Modifier
                     .weight(0.85f)
                     .fillMaxHeight()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                aiGeneratorCard()
                 MissionEditorCard(
                     state = missionState,
                     onTitleChange = { missionsViewModel.onTitleChanged(it) },
@@ -1569,6 +1747,7 @@ private fun QaMissionsStudio(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            aiGeneratorCard()
             MissionEditorCard(
                 state = missionState,
                 onTitleChange = { missionsViewModel.onTitleChanged(it) },

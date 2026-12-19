@@ -618,4 +618,23 @@
     <string name="triage_grad_edit_note_btn">✏️ Edit Launch Note</string>
     <string name="triage_grad_edit_note_title">✏️ Edit Public Launch Note</string>
     <string name="triage_grad_edit_note_sub">Updates your 1-line note in Discover → Live on Play without re-sending notifications.</string>
+
+    <!-- ================================================================ -->
+    <!-- Play Packet v2 + BG-011 AI QA Mission Generator                  -->
+    <!-- ================================================================ -->
+    <string name="packet_ai_polish_btn">✨ AI Polish All 6 Answers (Gemini)</string>
+    <string name="packet_ai_repolish">✨ Re-Polish with Gemini</string>
+    <string name="packet_ai_polishing">✨ Polishing with Gemini…</string>
+    <string name="packet_btn_reset">Reset</string>
+    <string name="publish_ai_suggest_mission">✨ Suggest First Mission with AI</string>
+    <string name="publish_ai_suggesting">✨ Generating Mission…</string>
+    <string name="missions_ai_title">✨ AI QA Mission Generator</string>
+    <string name="missions_ai_sub">Paste release notes or focus areas (optional) — Gemini generates concrete, testable QA missions for your testers.</string>
+    <string name="missions_ai_focus_label">Release notes or focus area (optional)</string>
+    <string name="missions_ai_focus_placeholder">e.g. New Google Sign-In flow, offline caching, landscape layout…</string>
+    <string name="missions_ai_btn_generate">✨ Generate QA Missions</string>
+    <string name="missions_ai_btn_generating">✨ Generating…</string>
+    <string name="missions_ai_btn_add">+ Add</string>
+    <string name="missions_ai_btn_added">Added ✓</string>
+    <string name="missions_ai_btn_add_all">+ Add All Suggestions</string>
 </resources>

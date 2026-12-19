@@ -2,6 +2,10 @@ package dev.buildgate.app.shared.network
 
 import dev.buildgate.app.entities.applisting.model.AppBoostType
 import dev.buildgate.app.entities.applisting.model.AppListing
+import dev.buildgate.app.entities.applisting.repository.AiGeneratedMissions
+import dev.buildgate.app.entities.applisting.repository.AiMissionSuggestion
+import dev.buildgate.app.entities.applisting.repository.AiPlayPacketContext
+import dev.buildgate.app.entities.applisting.repository.AiPolishedPacket
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.applisting.repository.GraduationResult
 import dev.buildgate.app.entities.auth.model.AuthSession
@@ -64,10 +68,13 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
@@ -651,6 +658,115 @@ class SupabaseAppListingRepository(
             }
         )
         refreshAll()
+    }
+
+    private suspend fun invokeAiQaAssistant(body: JsonObject): JsonObject {
+        runCatching { client.auth.awaitInitialization() }
+        val token = client.auth.currentAccessTokenOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: error("Please sign in to use Gemini AI features.")
+        val baseUrl = client.supabaseUrl.trimEnd('/')
+        val http = HttpClient {
+            install(HttpTimeout) {
+                requestTimeoutMillis = 25_000
+                connectTimeoutMillis = 10_000
+            }
+        }
+        val (statusOk, responseText) = try {
+            val response = http.post("$baseUrl/functions/v1/ai-qa-assistant") {
+                header("Authorization", "Bearer $token")
+                header("apikey", client.supabaseKey)
+                setBody(ByteArrayContent(body.toString().encodeToByteArray(), ContentType.Application.Json))
+            }
+            response.status.isSuccess() to response.bodyAsText()
+        } finally {
+            http.close()
+        }
+        val payload = runCatching { Json.parseToJsonElement(responseText).jsonObject }.getOrNull()
+        val okFlag = payload?.get("ok")?.jsonPrimitive?.content == "true"
+        if (!statusOk || !okFlag || payload == null) {
+            val errMsg = payload?.get("error")?.jsonPrimitive?.content
+                ?.takeIf { it.isNotBlank() }
+                ?: "AI assistant couldn't complete that request right now."
+            error(errMsg)
+        }
+        return payload
+    }
+
+    override suspend fun polishPlayPacketWithAi(context: AiPlayPacketContext): Result<AiPolishedPacket> = runCatching {
+        val body = buildJsonObject {
+            put("action", "polish_play_packet")
+            context.appId?.toLongOrNull()?.let { put("app_id", it) }
+            put(
+                "context",
+                buildJsonObject {
+                    put("app_title", context.appTitle)
+                    put("category", context.category)
+                    put("short_summary", context.shortSummary)
+                    put("build_version", context.buildVersion)
+                    put("target_days", context.targetDays)
+                    put("buildgate_testers", context.buildGateTesters)
+                    put("external_testers", context.externalTesters)
+                    put("completed_testers", context.completedTesters)
+                    put("total_verified_sessions", context.totalVerifiedSessions)
+                    put("mission_titles", JsonArray(context.missionTitles.map { JsonPrimitive(it) }))
+                    put("bug_count", context.bugCount)
+                    put("ux_count", context.uxCount)
+                    put("idea_count", context.ideaCount)
+                    put("fixed_titles", JsonArray(context.fixedTitles.map { JsonPrimitive(it) }))
+                    put("open_count", context.openCount)
+                    put("distinct_devices", JsonArray(context.distinctDevices.map { JsonPrimitive(it) }))
+                }
+            )
+        }
+        val payload = invokeAiQaAssistant(body)
+        val answersObj = payload["answers"]?.jsonObject ?: error("AI response missing answers.")
+        val list = listOf("q1", "q2", "q3", "q4", "q5", "q6").map { key ->
+            answersObj[key]?.jsonPrimitive?.content?.trim().orEmpty()
+        }
+        if (list.any { it.isBlank() }) error("AI returned incomplete answers. Please try again.")
+        AiPolishedPacket(
+            answers = list,
+            remainingToday = payload["remaining_today"]?.jsonPrimitive?.intOrNull
+        )
+    }
+
+    override suspend fun generateQaMissionsWithAi(
+        appId: String?,
+        appTitle: String,
+        category: String,
+        shortSummary: String,
+        buildVersion: String,
+        releaseNotes: String,
+        existingMissionTitles: List<String>,
+        count: Int
+    ): Result<AiGeneratedMissions> = runCatching {
+        val body = buildJsonObject {
+            put("action", "generate_missions")
+            appId?.toLongOrNull()?.let { put("app_id", it) }
+            put("app_title", appTitle)
+            put("category", category)
+            put("short_summary", shortSummary)
+            put("build_version", buildVersion)
+            put("release_notes", releaseNotes)
+            put("count", count.coerceIn(1, 5))
+            put("existing_mission_titles", JsonArray(existingMissionTitles.map { JsonPrimitive(it) }))
+        }
+        val payload = invokeAiQaAssistant(body)
+        val missionsArr = payload["missions"]?.jsonArray ?: error("AI response missing missions.")
+        val parsed = missionsArr.mapNotNull { el ->
+            val obj = runCatching { el.jsonObject }.getOrNull() ?: return@mapNotNull null
+            val title = obj["title"]?.jsonPrimitive?.content?.trim().orEmpty()
+            val instructions = obj["instructions"]?.jsonPrimitive?.content?.trim().orEmpty()
+            val isRequired = obj["is_required"]?.jsonPrimitive?.booleanOrNull ?: false
+            if (title.isBlank() || instructions.isBlank()) null
+            else AiMissionSuggestion(title = title, instructions = instructions, isRequired = isRequired)
+        }
+        if (parsed.isEmpty()) error("AI returned no usable missions.")
+        AiGeneratedMissions(
+            missions = parsed,
+            remainingToday = payload["remaining_today"]?.jsonPrimitive?.intOrNull
+        )
     }
 
     override fun getMissionsForApp(appId: String): Flow<List<TestMission>> =

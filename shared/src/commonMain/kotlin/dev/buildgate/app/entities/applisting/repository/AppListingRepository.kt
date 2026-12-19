@@ -18,6 +18,42 @@ data class GraduationResult(
     val totalBonusKarma: Int = 0
 )
 
+data class AiPlayPacketContext(
+    val appId: String? = null,
+    val appTitle: String,
+    val category: String,
+    val shortSummary: String,
+    val buildVersion: String,
+    val targetDays: Int,
+    val buildGateTesters: Int,
+    val externalTesters: Int,
+    val completedTesters: Int,
+    val totalVerifiedSessions: Int,
+    val missionTitles: List<String>,
+    val bugCount: Int,
+    val uxCount: Int,
+    val ideaCount: Int,
+    val fixedTitles: List<String>,
+    val openCount: Int,
+    val distinctDevices: List<String>
+)
+
+data class AiPolishedPacket(
+    val answers: List<String>,
+    val remainingToday: Int? = null
+)
+
+data class AiMissionSuggestion(
+    val title: String,
+    val instructions: String,
+    val isRequired: Boolean = false
+)
+
+data class AiGeneratedMissions(
+    val missions: List<AiMissionSuggestion>,
+    val remainingToday: Int? = null
+)
+
 interface AppListingRepository {
     fun getListings(): Flow<List<AppListing>>
     fun observeListingByIdOrPackage(idOrPackage: String): Flow<AppListing?>
@@ -52,6 +88,17 @@ interface AppListingRepository {
         newBuildVersion: String? = null,
         targetDays: Int? = null
     ): Result<Unit>
+    suspend fun polishPlayPacketWithAi(context: AiPlayPacketContext): Result<AiPolishedPacket>
+    suspend fun generateQaMissionsWithAi(
+        appId: String? = null,
+        appTitle: String,
+        category: String,
+        shortSummary: String,
+        buildVersion: String,
+        releaseNotes: String = "",
+        existingMissionTitles: List<String> = emptyList(),
+        count: Int = 4
+    ): Result<AiGeneratedMissions>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -354,4 +401,38 @@ class DemoAppListingRepository : AppListingRepository {
             }
         }
     }
+
+    override suspend fun polishPlayPacketWithAi(context: AiPlayPacketContext): Result<AiPolishedPacket> =
+        Result.failure(IllegalStateException("Sign in to a live BuildGate account to use Gemini AI Polish."))
+
+    override suspend fun generateQaMissionsWithAi(
+        appId: String?,
+        appTitle: String,
+        category: String,
+        shortSummary: String,
+        buildVersion: String,
+        releaseNotes: String,
+        existingMissionTitles: List<String>,
+        count: Int
+    ): Result<AiGeneratedMissions> = Result.success(
+        AiGeneratedMissions(
+            missions = listOf(
+                AiMissionSuggestion(
+                    title = "Test first-run onboarding & permissions",
+                    instructions = "Launch $appTitle cold, step through onboarding, and verify permission prompts behave cleanly.",
+                    isRequired = true
+                ),
+                AiMissionSuggestion(
+                    title = "Verify core $category workflow end-to-end",
+                    instructions = "Complete the main user flow on $buildVersion, background the app for 15s, and resume to check state persistence.",
+                    isRequired = true
+                ),
+                AiMissionSuggestion(
+                    title = "Check offline & rotation edge cases",
+                    instructions = "Toggle Airplane Mode briefly and rotate the screen during active use to confirm graceful error handling.",
+                    isRequired = false
+                )
+            ).take(count)
+        )
+    )
 }

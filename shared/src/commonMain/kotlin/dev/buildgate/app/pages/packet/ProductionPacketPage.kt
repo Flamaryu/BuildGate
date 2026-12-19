@@ -20,10 +20,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.buildgate.app.entities.applisting.repository.AiPlayPacketContext
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
@@ -61,8 +64,15 @@ private data class PlayQuestionDraft(
 
 private fun fitLimit(raw: String, maxChars: Int = 300): String {
     val clean = raw.replace(Regex("\\s+"), " ").trim()
-    return if (clean.length <= maxChars) clean else clean.take(maxChars - 1).trimEnd() + "…"
+    if (clean.length <= maxChars) return clean
+    val sliced = clean.take(maxChars - 3)
+    val lastSpace = sliced.lastIndexOf(' ')
+    val base = if (lastSpace > maxChars - 80) sliced.substring(0, lastSpace) else sliced
+    return base.trimEnd('.', ',', ';', ':', ' ') + "..."
 }
+
+private fun plural(count: Int, singular: String, plural: String = "${singular}s"): String =
+    "$count ${if (count == 1) singular else plural}"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,24 +136,101 @@ fun ProductionPacketPage(
     }
     val distinctDevices = (telemetryDevices + feedbackDevices).distinct()
     val fixedIssues = feedback.filter { it.status == FeedbackStatus.FIXED || it.status == FeedbackStatus.IN_PROGRESS }
+    val openBugCount = feedback.count { it.status == FeedbackStatus.OPEN && it.category == FeedbackCategory.BUG }
     val bugCount = feedback.count { it.category == FeedbackCategory.BUG }
     val uxCount = feedback.count { it.category == FeedbackCategory.UX_FRICTION }
     val ideaCount = feedback.count { it.category == FeedbackCategory.IDEA }
 
-    val questionDrafts = remember(
-        app, buildGateActiveCount, externalTestersCount, combinedActiveCount, targetDays, completed14Count, totalVerifiedDays, missions, feedback, distinctDevices, fixedIssues
+    var editedAnswers by remember(appId) { mutableStateOf<Map<Int, String>>(emptyMap()) }
+    var isAiPolishing by remember(appId) { mutableStateOf(false) }
+    var isAiPolished by remember(appId) { mutableStateOf(false) }
+
+    val baseQuestionDrafts = remember(
+        app, buildGateActiveCount, externalTestersCount, combinedActiveCount, targetDays, completed14Count, totalVerifiedDays, missions, feedback, distinctDevices, fixedIssues, openBugCount
     ) {
-        val title = app?.title ?: "this app"
-        val buildVer = app?.currentBuildVersion ?: "v1.0.0"
-        val category = app?.category ?: "Android"
-        val summary = app?.shortSummary?.takeIf { it.isNotBlank() } ?: "solving everyday user workflows cleanly"
-        val deviceSummary = distinctDevices.take(3).joinToString(", ").ifBlank { "multiple Android phone models & OS versions" }
-        val topFixes = fixedIssues.take(2).joinToString("; ") { it.title }
-            .ifBlank { "resolved UI layout polish, stability edge cases, and onboarding clarity on $buildVer" }
+        val title = app?.title?.trim().takeIf { !it.isNullOrBlank() } ?: "This app"
+        val buildVer = app?.currentBuildVersion?.trim().takeIf { !it.isNullOrBlank() } ?: "v1.0.0"
+        val category = app?.category?.trim().takeIf { !it.isNullOrBlank() } ?: "Android"
+        val rawSummary = app?.shortSummary?.trim()?.trimEnd('.').orEmpty()
+        val deviceSummary = distinctDevices.take(3).joinToString(", ")
+        val missionNames = missions.map { it.title.trim() }.filter { it.isNotBlank() }.take(2)
+        val topFixes = fixedIssues.map { it.title.trim() }.filter { it.isNotBlank() }.take(2)
+
         val cohortBreakdown = if (externalTestersCount > 0) {
-            "$combinedActiveCount real Android testers ($buildGateActiveCount via BuildGate Hub + $externalTestersCount external testers)"
+            "${plural(combinedActiveCount, "real Android tester")} ($buildGateActiveCount via BuildGate Hub and $externalTestersCount external)"
         } else {
-            "$combinedActiveCount real Android testers through BuildGate Hub and Android developer communities"
+            "${plural(combinedActiveCount, "real Android tester")} through BuildGate Hub and indie Android developer communities"
+        }
+
+        val engagementMetrics = buildList {
+            if (completed14Count > 0) add("$completed14Count completed the full ${targetDays}-day track")
+            if (totalVerifiedDays > 0) add("${plural(totalVerifiedDays, "verified daily session")} logged")
+        }.joinToString(" with ")
+
+        val q2Text = buildString {
+            append("${plural(combinedActiveCount, "tester")} opted in")
+            if (engagementMetrics.isNotBlank()) append(" ($engagementMetrics)")
+            append(". ")
+            if (missions.isNotEmpty()) {
+                val missionHighlight = if (missionNames.isNotEmpty()) " including ${missionNames.joinToString(" & ")}" else ""
+                append("Testers ran ${plural(missions.size, "guided QA mission")}$missionHighlight")
+            } else {
+                append("Testers completed daily foreground sessions across core flows")
+            }
+            if (feedback.isNotEmpty()) {
+                append(" and submitted ${plural(feedback.size, "structured report")}.")
+            } else {
+                append(".")
+            }
+        }
+
+        val feedbackBreakdown = buildList {
+            if (bugCount > 0) add(plural(bugCount, "bug"))
+            if (uxCount > 0) add(plural(uxCount, "UX note"))
+            if (ideaCount > 0) add(plural(ideaCount, "feature idea"))
+        }.joinToString(", ")
+
+        val q3Text = if (feedback.isNotEmpty()) {
+            val deviceClause = if (deviceSummary.isNotBlank()) {
+                " across ${plural(distinctDevices.size, "device configuration")} ($deviceSummary)"
+            } else {
+                " across multiple Android devices and OS versions"
+            }
+            "Received ${plural(feedback.size, "report")} ($feedbackBreakdown) with screenshots and device metadata$deviceClause."
+        } else {
+            val deviceClause = if (deviceSummary.isNotBlank()) {
+                " across ${plural(distinctDevices.size, "device")} ($deviceSummary)"
+            } else {
+                " across multiple Android devices"
+            }
+            "Testers validated core user flows$deviceClause during daily closed-test sessions with no critical crashes reported."
+        }
+
+        val q4Text = if (rawSummary.isNotBlank()) {
+            "$title is designed for Android users in the $category category. $rawSummary."
+        } else {
+            "$title is designed for everyday Android users in the $category category looking for a fast, reliable mobile experience."
+        }
+
+        val q5Text = if (fixedIssues.isNotEmpty()) {
+            val fixDetail = if (topFixes.isNotEmpty()) ": ${topFixes.joinToString("; ")}" else ""
+            "Resolved ${plural(fixedIssues.size, "priority issue")} in build $buildVer$fixDetail, then re-verified updates with closed-test participants."
+        } else {
+            "Validated build $buildVer through daily closed-test sessions, refining onboarding clarity, UI responsiveness, and edge-case stability."
+        }
+
+        val q6Text = buildString {
+            if (openBugCount == 0) {
+                append("Zero critical bugs remain open on build $buildVer")
+            } else {
+                append("All release-blocking issues were triaged for build $buildVer")
+            }
+            if (deviceSummary.isNotBlank()) {
+                append(", core QA checks pass on tested devices ($deviceSummary)")
+            } else {
+                append(", core QA checks pass across tested Android devices")
+            }
+            append(", and tester retention stayed steady across the ${targetDays}-day closed test.")
         }
 
         listOf(
@@ -151,45 +238,42 @@ fun ProductionPacketPage(
                 number = 1,
                 question = "How did you recruit testers for your closed test?",
                 answer = fitLimit(
-                    "Recruited $cohortBreakdown using our Google Group and Play Web Opt-In link, prioritizing diverse devices and active daily participation across the ${targetDays}-day window."
+                    "Recruited $cohortBreakdown via our Google Group and Play opt-in link, focusing on diverse Android devices and consistent daily participation over $targetDays days."
                 )
             ),
             PlayQuestionDraft(
                 number = 2,
                 question = "Describe the engagement you received from testers during your closed test.",
-                answer = fitLimit(
-                    "$combinedActiveCount testers opted in ($completed14Count completed ${targetDays}d on BuildGate; $totalVerifiedDays verified daily sessions). Testers completed ${missions.size.coerceAtLeast(1)} guided QA mission(s) with active foreground sessions and submitted ${feedback.size} structured report(s)."
-                )
+                answer = fitLimit(q2Text)
             ),
             PlayQuestionDraft(
                 number = 3,
                 question = "Provide a summary of the feedback that you received from testers.",
-                answer = fitLimit(
-                    "Received ${feedback.size} report(s) ($bugCount bugs, $uxCount UX friction notes, $ideaCount feature ideas) with screenshots, screen clips, and device specs across ${distinctDevices.size.coerceAtLeast(1)} device config(s) ($deviceSummary)."
-                )
+                answer = fitLimit(q3Text)
             ),
             PlayQuestionDraft(
                 number = 4,
                 question = "Who is the intended audience of your app?",
-                answer = fitLimit(
-                    "$title is built for Android users in the $category category looking for a fast, reliable mobile experience focused on $summary."
-                )
+                answer = fitLimit(q4Text)
             ),
             PlayQuestionDraft(
                 number = 5,
                 question = "What changes did you make to your app based on what you learned during your closed test?",
-                answer = fitLimit(
-                    "Triaged ${fixedIssues.size} priority item(s) and shipped build $buildVer: $topFixes. Re-verified fixes with testers via direct reply threads."
-                )
+                answer = fitLimit(q5Text)
             ),
             PlayQuestionDraft(
                 number = 6,
                 question = "How did you decide that your app is ready for production?",
-                answer = fitLimit(
-                    "All critical bugs and UX blockers reported during the ${targetDays}-day closed test are resolved on build $buildVer, core QA missions pass across tested Android devices ($deviceSummary), and daily tester retention remained stable."
-                )
+                answer = fitLimit(q6Text)
             )
         )
+    }
+
+    val questionDrafts = remember(baseQuestionDrafts, editedAnswers) {
+        baseQuestionDrafts.map { base ->
+            val overrideText = editedAnswers[base.number]
+            if (overrideText != null) base.copy(answer = overrideText) else base
+        }
     }
 
     val packetMarkdown = remember(app, questionDrafts, combinedActiveCount, buildGateActiveCount, externalTestersCount, targetDays) {
@@ -419,6 +503,63 @@ fun ProductionPacketPage(
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = {
+                                if (isAiPolishing) return@Button
+                                isAiPolishing = true
+                                scope.launch {
+                                    val ctx = AiPlayPacketContext(
+                                        appId = app?.id ?: appId,
+                                        appTitle = app?.title ?: "Android App",
+                                        category = app?.category ?: "Android",
+                                        shortSummary = app?.shortSummary.orEmpty(),
+                                        buildVersion = app?.currentBuildVersion ?: "v1.0.0",
+                                        targetDays = targetDays,
+                                        buildGateTesters = buildGateActiveCount,
+                                        externalTesters = externalTestersCount,
+                                        completedTesters = completed14Count,
+                                        totalVerifiedSessions = totalVerifiedDays,
+                                        missionTitles = missions.map { it.title }.take(8),
+                                        bugCount = bugCount,
+                                        uxCount = uxCount,
+                                        ideaCount = ideaCount,
+                                        fixedTitles = fixedIssues.map { it.title }.take(8),
+                                        openCount = openBugCount,
+                                        distinctDevices = distinctDevices.take(8)
+                                    )
+                                    appListingRepository.polishPlayPacketWithAi(ctx).fold(
+                                        onSuccess = { res ->
+                                            isAiPolishing = false
+                                            isAiPolished = true
+                                            editedAnswers = res.answers.mapIndexed { idx, ans -> (idx + 1) to ans }.toMap()
+                                            val quotaNote = res.remainingToday?.let { " ($it AI uses left today)" }.orEmpty()
+                                            snackbarHostState.showSnackbar("✨ All 6 answers polished with Gemini!$quotaNote")
+                                        },
+                                        onFailure = { err ->
+                                            isAiPolishing = false
+                                            snackbarHostState.showSnackbar(err.message ?: "Couldn't polish answers right now.")
+                                        }
+                                    )
+                                }
+                            },
+                            enabled = !isAiPolishing,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = if (isAiPolishing) stringResource(Res.string.packet_ai_polishing)
+                                else if (isAiPolished) stringResource(Res.string.packet_ai_repolish)
+                                else stringResource(Res.string.packet_ai_polish_btn),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         OutlinedButton(
@@ -497,25 +638,39 @@ fun ProductionPacketPage(
                                 Text(stringResource(Res.string.packet_btn_copy))
                             }
                         }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                                .padding(12.dp)
+                        val isModified = editedAnswers.containsKey(draft.number)
+                        val isOverLimit = draft.answer.length > draft.charLimit
+                        OutlinedTextField(
+                            value = draft.answer,
+                            onValueChange = { updated ->
+                                editedAnswers = editedAnswers + (draft.number to updated)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 3,
+                            isError = isOverLimit,
+                            textStyle = MaterialTheme.typography.bodySmall,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = draft.answer,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = FontFamily.Default,
-                                color = MaterialTheme.colorScheme.onSurface
+                                text = (if (isAiPolished && isModified) "✨ " else "") +
+                                    stringResource(Res.string.packet_char_count, draft.answer.length, draft.charLimit),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isOverLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
+                            if (isModified) {
+                                TextButton(
+                                    onClick = { editedAnswers = editedAnswers - draft.number },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                                ) {
+                                    Text(stringResource(Res.string.packet_btn_reset), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
                         }
-                        Text(
-                            text = stringResource(Res.string.packet_char_count, draft.answer.length, draft.charLimit),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                     }
                 }
             }
