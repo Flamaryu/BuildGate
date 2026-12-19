@@ -621,7 +621,8 @@ class SupabaseAppListingRepository(
         val token = client.auth.currentAccessTokenOrNull()
             ?.takeIf { it.isNotBlank() }
             ?: error("Please sign in again before graduating your app.")
-        val baseUrl = client.supabaseUrl.trimEnd('/')
+        val rawBase = client.supabaseUrl.trim().trimEnd('/')
+        val baseUrl = if (rawBase.startsWith("http://") || rawBase.startsWith("https://")) rawBase else "https://$rawBase"
         val bodyJson = buildJsonObject {
             put("app_id", numericAppId)
             productionPlayUrl?.takeIf { it.isNotBlank() }?.let { put("production_play_url", it.trim()) }
@@ -703,7 +704,8 @@ class SupabaseAppListingRepository(
         val token = client.auth.currentAccessTokenOrNull()
             ?.takeIf { it.isNotBlank() }
             ?: error("Please sign in to use Gemini AI features.")
-        val baseUrl = client.supabaseUrl.trimEnd('/')
+        val rawBase = client.supabaseUrl.trim().trimEnd('/')
+        val baseUrl = if (rawBase.startsWith("http://") || rawBase.startsWith("https://")) rawBase else "https://$rawBase"
         val http = HttpClient {
             install(HttpTimeout) {
                 requestTimeoutMillis = 25_000
