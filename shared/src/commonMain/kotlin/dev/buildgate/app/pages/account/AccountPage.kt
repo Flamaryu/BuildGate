@@ -20,6 +20,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -684,48 +686,65 @@ fun AccountPage(
             }
 
             item {
+                var languageMenuExpanded by remember { mutableStateOf(false) }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = stringResource(Res.string.account_language_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = stringResource(Res.string.account_language_sub),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            dev.buildgate.app.shared.i18n.BuildGateLanguage.entries.chunked(2).forEach { rowLangs ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    rowLangs.forEach { lang ->
-                                        FilterChip(
-                                            selected = selectedLanguage == lang,
-                                            onClick = {
-                                                dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.setLanguage(lang)
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = "${lang.flag} ${lang.nativeLabel}",
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
-                                            },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.account_language_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = stringResource(Res.string.account_language_sub),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Box {
+                            OutlinedButton(
+                                onClick = { languageMenuExpanded = true },
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text(
+                                    text = "${selectedLanguage.flag} ${selectedLanguage.nativeLabel} ▾",
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = languageMenuExpanded,
+                                onDismissRequest = { languageMenuExpanded = false }
+                            ) {
+                                dev.buildgate.app.shared.i18n.BuildGateLanguage.entries.forEach { lang ->
+                                    val isSelected = selectedLanguage == lang
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = "${lang.flag} ${lang.nativeLabel}" + if (isSelected) "  ✓" else "",
+                                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                            )
+                                        },
+                                        onClick = {
+                                            languageMenuExpanded = false
+                                            dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.setLanguage(lang)
+                                        }
+                                    )
                                 }
                             }
                         }
