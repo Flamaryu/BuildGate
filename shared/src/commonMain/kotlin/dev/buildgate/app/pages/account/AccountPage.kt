@@ -893,8 +893,9 @@ fun AccountPage(
                     }
                 }
 
-                // Account & Security Card: Change Handle, Email, Password, or Link Google Sign-In
+                // Account & Security Card: Change Handle, Email, Password, Link Google & Digests (collapsible)
                 item {
+                    var accountSettingsExpanded by remember { mutableStateOf(false) }
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
@@ -905,18 +906,48 @@ fun AccountPage(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                text = stringResource(Res.string.account_security_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = stringResource(Res.string.account_security_sub),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { accountSettingsExpanded = !accountSettingsExpanded },
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.account_security_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = stringResource(Res.string.account_security_sub),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { accountSettingsExpanded = !accountSettingsExpanded },
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = if (accountSettingsExpanded) {
+                                            stringResource(Res.string.ledger_btn_hide)
+                                        } else {
+                                            stringResource(Res.string.ledger_btn_show)
+                                        },
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
 
-                            // 1. Public Handle
+                            if (accountSettingsExpanded) {
+                                HorizontalDivider()
+
+                                // 1. Public Handle
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1096,6 +1127,7 @@ fun AccountPage(
                                     checked = profile.notifyNewAppsDigest,
                                     onCheckedChange = { viewModel.updateNewAppsDigestAlerts(it) }
                                 )
+                            }
                             }
                         }
                     }
