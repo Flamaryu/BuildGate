@@ -1845,6 +1845,10 @@ private fun MissionStudioCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            InlineTranslateBlock(
+                sourceText = if (mission.instructions.isNotBlank()) "${mission.title}\n${mission.instructions}" else mission.title,
+                appId = mission.appId
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3377,6 +3381,10 @@ private fun SelectedFeedbackDetailContent(
     )
 
     Text(text = item.description, style = MaterialTheme.typography.bodyMedium)
+    InlineTranslateBlock(
+        sourceText = "${item.title}\n\n${item.description}",
+        appId = item.appId
+    )
 
     Row(
         modifier = Modifier
@@ -3574,6 +3582,10 @@ private fun FeedbackRepliesThread(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+                        InlineTranslateBlock(
+                            sourceText = comment.body,
+                            appId = null
+                        )
                     }
                 }
             }
@@ -3758,6 +3770,92 @@ private fun FeedbackComposerSection(
             ) {
                 Text(if (submitState.isSubmitting) "Uploading..." else "Submit Report with Hardware Specs")
             }
+        }
+    }
+}
+
+@Composable
+private fun InlineTranslateBlock(
+    sourceText: String,
+    appId: String? = null
+) {
+    if (sourceText.isBlank()) return
+    val appListingRepo: dev.buildgate.app.entities.applisting.repository.AppListingRepository = koinInject()
+    val scope = rememberCoroutineScope()
+    val targetLang = dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.effectiveLanguageCode()
+    var translatedText by remember(sourceText, targetLang) { mutableStateOf<String?>(null) }
+    var isVisible by remember(sourceText, targetLang) { mutableStateOf(false) }
+    var isLoading by remember(sourceText, targetLang) { mutableStateOf(false) }
+    var errorMsg by remember(sourceText, targetLang) { mutableStateOf<String?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(
+            onClick = {
+                if (isLoading) return@TextButton
+                if (translatedText != null) {
+                    isVisible = !isVisible
+                    return@TextButton
+                }
+                isLoading = true
+                errorMsg = null
+                scope.launch {
+                    appListingRepo.translateText(
+                        text = sourceText,
+                        targetLang = targetLang,
+                        appId = appId
+                    ).fold(
+                        onSuccess = { out ->
+                            isLoading = false
+                            translatedText = out
+                            isVisible = true
+                        },
+                        onFailure = { err ->
+                            isLoading = false
+                            errorMsg = err.message ?: "Translation unavailable right now."
+                        }
+                    )
+                }
+            },
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+        ) {
+            Text(
+                text = when {
+                    isLoading -> stringResource(Res.string.translate_btn_loading)
+                    isVisible && translatedText != null -> stringResource(Res.string.translate_btn_hide)
+                    else -> stringResource(Res.string.translate_btn)
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (isVisible && !translatedText.isNullOrBlank()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = stringResource(Res.string.translate_badge, targetLang.uppercase()),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = translatedText!!,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+        if (!errorMsg.isNullOrBlank()) {
+            Text(
+                text = errorMsg!!,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }

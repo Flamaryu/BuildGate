@@ -53,6 +53,7 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-033` | Verified Production Graduation v2 (Play Check, Pro-Rated Tester Bonuses & Community Launch Alerts) | Developer / Community | 0 | 1 | `verify-and-graduate-app` Edge Function verifies the package is publicly live (`HTTP 200`, non-Early Access) on Google Play before graduating (`✅ Play-Verified`), guards graduated apps against any negative Karma penalty, awards mid-clock active testers a pro-rated Graduation Bonus (`15–100⚡` + `+0.10★` trust), and notifies both testers and the opt-out BuildGate community |
 | `BG-011` | AI QA Mission Generator + Play Production Packet v2 (Gemini) | AI / Developer | 0 | 1 | Rate-limited `ai-qa-assistant` Edge Function (Gemini 3.5 Flash-Lite) powers 1-tap QA mission generation in QA Missions Studio & Publish Wizard, plus streamlined, grammar-clean, inline-editable Play Production Access answers with **✨ AI Polish** |
 | `BG-034` | Timezone-Aware Daily Digests (New Apps Looking for Testers + Live on Play) | Retention / Community | 0 | 1 | Hourly Cloudflare Worker Cron (`0 * * * *`) ➔ `send-daily-digests` Edge Function ➔ `dispatch_hourly_daily_digests()` sends once-a-day local-timezone roundups at **11:00 AM local** (new apps needing testers) and **6:00 PM local** (newly Play-verified launches), with automatic Android/Web timezone sync & separate Account Settings opt-out toggles |
+| `BG-028` | Hybrid Multi-Language UI (9 Languages) + On-Demand Cached `🌐 Translate` in QA Hub | Global / AI | 0 | 1 | System/Browser auto-detected UI + Account Settings Language Picker (`en/es/pt/fr/de/hi/id/ja/ko`), plus 1-tap `🌐 Translate` on QA Hub bug reports, comments & missions backed by Supabase `translation_cache` + Gemini 3.5 Flash-Lite |
 
 ---
 
@@ -96,7 +97,6 @@ Strong ideas under evaluation — move to **Planned** once scoped or **Rejected*
 | `BG-007` | **GitHub Issues / Linear / Discord Webhook Sync** | Integrations | 0 | 0 | Push triaged bugs (with screenshot, video clip, device specs) directly to a developer's repo or Discord channel |
 | `BG-008` | **Tester Reliability Tiers & Anti-Churn Score** | Anti-Cheat | 0 | 0 | Surface 14-day completion rate & accepted bug ratio; prioritize reliable testers' apps and throttle Day-2 uninstallers |
 | `BG-009` | **Optional Logcat / Crash Stack-Trace Attachment** | Android QA | 0 | 0 | Lightweight optional helper to attach recent crash logs alongside screenshots and 15s clips |
-| `BG-028` | **On-Demand `🌐 Translate` for Bugs, Replies & Missions** | Global / UX | 0 | 1 | Free inline translation of user-generated bug reports, replies, and QA missions into the reader's device language (Google ML Kit on-device for Android + Cloudflare Workers AI / cached `/api/translate` for Web) |
 
 ---
 

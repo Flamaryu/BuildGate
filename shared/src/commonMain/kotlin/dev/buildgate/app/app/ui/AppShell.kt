@@ -89,7 +89,9 @@ import org.koin.compose.koinInject
 fun AppShell() {
     KoinApplication(application = { modules(appModule) }) {
         val themeMode by BuildGateThemePreferences.themeMode.collectAsState()
-        BuildGateTheme(themeMode = themeMode) {
+        val selectedLanguage by dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.selectedLanguage.collectAsState()
+        androidx.compose.runtime.key(selectedLanguage) {
+            BuildGateTheme(themeMode = themeMode) {
             val navController = rememberNavController()
             var activeTabName by rememberSaveable { mutableStateOf(TopLevelTab.DISCOVERY.name) }
             var showKarmaSheet by remember { mutableStateOf(false) }
@@ -567,6 +569,7 @@ fun AppShell() {
                     onDismiss = { showNotificationsSheet = false }
                 )
             }
+        }
         }
     }
 }

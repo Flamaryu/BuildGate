@@ -86,6 +86,7 @@ fun AccountPage(
     val displayNameStatus by viewModel.displayNameStatus.collectAsState()
     val isCheckingDisplayName by viewModel.isCheckingDisplayName.collectAsState()
     val themeMode by BuildGateThemePreferences.themeMode.collectAsState()
+    val selectedLanguage by dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.selectedLanguage.collectAsState()
     val remindersEnabled by DailyQueueReminderPreferences.enabled.collectAsState()
     val scope = rememberCoroutineScope()
     val enrollmentRepo: EnrollmentRepository = koinInject()
@@ -672,6 +673,56 @@ fun AccountPage(
                                             selected = themeMode == mode,
                                             onClick = { BuildGateThemePreferences.setThemeMode(mode) },
                                             label = { Text("${mode.icon} ${mode.label}") },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(Res.string.account_language_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(Res.string.account_language_sub),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            dev.buildgate.app.shared.i18n.BuildGateLanguage.entries.chunked(2).forEach { rowLangs ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    rowLangs.forEach { lang ->
+                                        FilterChip(
+                                            selected = selectedLanguage == lang,
+                                            onClick = {
+                                                dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.setLanguage(lang)
+                                            },
+                                            label = {
+                                                Text(
+                                                    text = "${lang.flag} ${lang.nativeLabel}",
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            },
                                             modifier = Modifier.weight(1f)
                                         )
                                     }

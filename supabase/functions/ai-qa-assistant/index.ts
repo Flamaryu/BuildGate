@@ -15,7 +15,16 @@ const corsHeaders = {
 };
 
 const DAILY_LIMIT_PER_USER = 20;
+const DAILY_TRANSLATE_LIMIT_PER_USER = 60;
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+async function sha256Hex(text: string): Promise<string> {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 function jsonResponse(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -111,7 +120,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const action = String(body.action ?? "").trim();
-  if (action !== "polish_play_packet" && action !== "generate_missions") {
+  if (action !== "polish_play_packet" && action !== "generate_missions" && action !== "translate") {
     return jsonResponse({ ok: false, error: "Unsupported AI action" }, 400);
   }
 
@@ -126,15 +135,99 @@ Deno.serve(async (req: Request) => {
   }
   const userId = userData.user.id;
 
-  // 2. Enforce daily per-user rate limit
+  // 2. Enforce daily per-user rate limit (translations have a higher separate cap, and cache hits are free!)
   const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
     auth: { persistSession: false },
   });
   const sinceIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  // Fast path: cached translation lookup (does not consume daily quota)
+  if (action === "translate") {
+    const rawText = String(body.text ?? "").trim().slice(0, 2000);
+    const targetLang = String(body.target_lang ?? "en").trim().toLowerCase().slice(0, 10) || "en";
+    if (!rawText) {
+      return jsonResponse({ ok: false, error: "Text is required for translation." }, 400);
+    }
+    const sourceHash = await sha256Hex(rawText);
+    const { data: cachedRow } = await serviceClient
+      .from("translation_cache")
+      .select("translated_text")
+      .eq("source_hash", sourceHash)
+      .eq("target_lang", targetLang)
+      .maybeSingle();
+
+    if (cachedRow?.translated_text) {
+      return jsonResponse({
+        ok: true,
+        translated_text: cachedRow.translated_text,
+        target_lang: targetLang,
+        cached: true,
+      });
+    }
+
+    const { count: usedTranslate } = await serviceClient
+      .from("ai_usage_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("action", "translate")
+      .gte("created_at", sinceIso);
+
+    if ((usedTranslate ?? 0) >= DAILY_TRANSLATE_LIMIT_PER_USER) {
+      return jsonResponse(
+        { ok: false, error: `Daily translation limit reached (${DAILY_TRANSLATE_LIMIT_PER_USER}/day).` },
+        429,
+      );
+    }
+
+    try {
+      const systemPrompt = [
+        `You are a precise software-QA translator. Translate the user's text naturally into ISO language "${targetLang}".`,
+        "Return a JSON object: { \"translated_text\": string }.",
+        "Rules:",
+        "- Preserve code snippets, package names (e.g. com.example.app), URLs, version numbers, and technical Android terms accurately.",
+        "- If the text is already in the target language, return it cleanly as-is.",
+        "- Do not add commentary or extra formatting.",
+      ].join("\n");
+      const parsed = await callGeminiJson(geminiApiKey, systemPrompt, rawText);
+      const translated = String(parsed.translated_text ?? "").trim();
+      if (!translated) {
+        return jsonResponse({ ok: false, error: "Translation returned empty text." }, 502);
+      }
+
+      await serviceClient.from("translation_cache").upsert(
+        {
+          source_hash: sourceHash,
+          target_lang: targetLang,
+          translated_text: translated,
+        },
+        { onConflict: "source_hash,target_lang" },
+      );
+
+      const appIdNum = Number(body.app_id);
+      await serviceClient.from("ai_usage_logs").insert({
+        user_id: userId,
+        app_id: Number.isFinite(appIdNum) && appIdNum > 0 ? appIdNum : null,
+        action: "translate",
+      });
+
+      return jsonResponse({
+        ok: true,
+        translated_text: translated,
+        target_lang: targetLang,
+        cached: false,
+      });
+    } catch (err) {
+      console.error("translate error:", err);
+      const msg = err instanceof Error ? err.message : "Translation failed";
+      return jsonResponse({ ok: false, error: msg }, 502);
+    }
+  }
+
   const { count: usedToday } = await serviceClient
     .from("ai_usage_logs")
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId)
+    .in("action", ["polish_play_packet", "generate_missions"])
     .gte("created_at", sinceIso);
 
   const usedCount = usedToday ?? 0;

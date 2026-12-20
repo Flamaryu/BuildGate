@@ -639,4 +639,14 @@
     <string name="missions_ai_btn_add">+ Add</string>
     <string name="missions_ai_btn_added">Added ✓</string>
     <string name="missions_ai_btn_add_all">+ Add All Suggestions</string>
+
+    <!-- ================================================================ -->
+    <!-- Hybrid UI Languages + BG-028 On-Demand QA Translation            -->
+    <!-- ================================================================ -->
+    <string name="account_language_title">🌐 App &amp; Hub Language</string>
+    <string name="account_language_sub">Defaults to your phone or browser language. Override anytime below — also sets your target language for 🌐 Translate in QA Hub.</string>
+    <string name="translate_btn">🌐 Translate</string>
+    <string name="translate_btn_loading">🌐 Translating…</string>
+    <string name="translate_btn_hide">Hide translation</string>
+    <string name="translate_badge">🌐 Translated (%1$s)</string>
 </resources>

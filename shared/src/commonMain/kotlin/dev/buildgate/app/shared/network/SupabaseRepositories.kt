@@ -809,6 +809,33 @@ class SupabaseAppListingRepository(
         )
     }
 
+    private val localTranslationCache = mutableMapOf<String, String>()
+
+    override suspend fun translateText(
+        text: String,
+        targetLang: String,
+        appId: String?
+    ): Result<String> = runCatching {
+        val cleanText = text.trim()
+        val cleanLang = targetLang.trim().lowercase().ifBlank { "en" }
+        if (cleanText.isBlank()) return@runCatching cleanText
+        val cacheKey = "$cleanLang::$cleanText"
+        localTranslationCache[cacheKey]?.let { return@runCatching it }
+
+        val body = buildJsonObject {
+            put("action", "translate")
+            put("text", cleanText.take(2000))
+            put("target_lang", cleanLang)
+            appId?.toLongOrNull()?.let { put("app_id", it) }
+        }
+        val payload = invokeAiQaAssistant(body)
+        val translated = payload["translated_text"]?.jsonPrimitive?.content?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: error("Translation returned empty text.")
+        localTranslationCache[cacheKey] = translated
+        translated
+    }
+
     override fun getMissionsForApp(appId: String): Flow<List<TestMission>> =
         missionsState.map { list -> list.filter { it.appId == appId } }
 

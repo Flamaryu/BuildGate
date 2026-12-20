@@ -99,6 +99,11 @@ interface AppListingRepository {
         existingMissionTitles: List<String> = emptyList(),
         count: Int = 4
     ): Result<AiGeneratedMissions>
+    suspend fun translateText(
+        text: String,
+        targetLang: String,
+        appId: String? = null
+    ): Result<String>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -435,4 +440,10 @@ class DemoAppListingRepository : AppListingRepository {
             ).take(count)
         )
     )
+
+    override suspend fun translateText(
+        text: String,
+        targetLang: String,
+        appId: String?
+    ): Result<String> = Result.success(text)
 }
