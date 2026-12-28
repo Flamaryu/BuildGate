@@ -38,6 +38,7 @@ import dev.buildgate.app.resources.profile_badge_live_play
 import dev.buildgate.app.resources.profile_badge_live_short
 import dev.buildgate.app.resources.profile_badge_showcase_short
 import dev.buildgate.app.resources.profile_badge_testing_short
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.LocalBgColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -215,7 +216,7 @@ fun PortfolioSecondaryButton(
         onClick = onClick,
         modifier = modifier.height(44.dp),
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, bgColors.cardBorder),
+        border = BorderStroke(1.dp, bgColors.line),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = tint
@@ -258,11 +259,11 @@ fun PortfolioStatusBadge(
     val bgColors = LocalBgColors.current
     val (bg, fg, label, leadingIcon) = when (kind) {
         PortfolioAppKind.LIVE -> Quad(
-            bgColors.verifiedContainer.copy(alpha = if (bgColors.isDark) 0.75f else 1f),
-            bgColors.verified,
+            bgColors.doneContainer.copy(alpha = if (bgColors.isDark) 0.75f else 1f),
+            bgColors.done,
             if (longLabel) stringResource(Res.string.profile_badge_live_play)
             else stringResource(Res.string.profile_badge_live_short),
-            if (longLabel) ProfileIcons.Check else null
+            if (longLabel) BgIcons.Check else null
         )
         PortfolioAppKind.TESTING -> Quad(
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (bgColors.isDark) 0.55f else 0.85f),

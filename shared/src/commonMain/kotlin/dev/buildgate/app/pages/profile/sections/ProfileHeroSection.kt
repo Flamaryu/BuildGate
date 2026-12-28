@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.components.CoverGlassIconButton
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.components.architecturalGridBackdrop
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
@@ -82,7 +82,7 @@ object ProfileHeroSection : ProfileSection {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     CoverGlassIconButton(
-                        icon = ProfileIcons.Back,
+                        icon = BgIcons.Back,
                         contentDescription = stringResource(Res.string.common_back),
                         onClick = actions.onBack
                     )
@@ -111,7 +111,7 @@ object ProfileHeroSection : ProfileSection {
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(
-                                    imageVector = ProfileIcons.Lock,
+                                    imageVector = BgIcons.Lock,
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(12.dp)
@@ -127,14 +127,14 @@ object ProfileHeroSection : ProfileSection {
                     }
 
                     CoverGlassIconButton(
-                        icon = ProfileIcons.Share,
+                        icon = BgIcons.Share,
                         contentDescription = stringResource(Res.string.profile_btn_share),
                         onClick = actions.onShare
                     )
 
                     Box {
                         CoverGlassIconButton(
-                            icon = ProfileIcons.More,
+                            icon = BgIcons.More,
                             contentDescription = "More options",
                             onClick = { menuExpanded = true }
                         )
@@ -147,7 +147,7 @@ object ProfileHeroSection : ProfileSection {
                                     text = { Text(stringResource(Res.string.profile_btn_edit)) },
                                     leadingIcon = {
                                         Icon(
-                                            ProfileIcons.Edit,
+                                            BgIcons.Edit,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -162,7 +162,7 @@ object ProfileHeroSection : ProfileSection {
                                         text = { Text(stringResource(Res.string.profile_btn_choose_featured)) },
                                         leadingIcon = {
                                             Icon(
-                                                ProfileIcons.Pin,
+                                                BgIcons.Pin,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -177,7 +177,7 @@ object ProfileHeroSection : ProfileSection {
                                     text = { Text(stringResource(Res.string.profile_btn_add_showcase)) },
                                     leadingIcon = {
                                         Icon(
-                                            ProfileIcons.Add,
+                                            BgIcons.Add,
                                             contentDescription = null,
                                             modifier = Modifier.size(18.dp)
                                         )
@@ -192,7 +192,7 @@ object ProfileHeroSection : ProfileSection {
                                 text = { Text(stringResource(Res.string.profile_btn_share)) },
                                 leadingIcon = {
                                     Icon(
-                                        ProfileIcons.Share,
+                                        BgIcons.Share,
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -212,7 +212,7 @@ object ProfileHeroSection : ProfileSection {
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            ProfileIcons.Flag,
+                                            BgIcons.Flag,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error,
                                             modifier = Modifier.size(18.dp)
@@ -235,7 +235,7 @@ object ProfileHeroSection : ProfileSection {
                     .fillMaxWidth()
                     .padding(top = coverHeight - 1.dp)
                     .height(1.dp)
-                    .background(bgColors.cardBorder.copy(alpha = 0.6f))
+                    .background(bgColors.line.copy(alpha = 0.6f))
             )
 
             // Overlapping circular avatar + verified publisher badge
@@ -256,7 +256,6 @@ object ProfileHeroSection : ProfileSection {
                         handle = state.profile.username,
                         avatarUrl = state.profile.avatarUrl,
                         size = avatarSize - 8.dp,
-                        ringWidth = 2.5.dp,
                         onClick = if (state.isOwner) actions.onEditProfile else null
                     )
                 }
@@ -271,12 +270,12 @@ object ProfileHeroSection : ProfileSection {
                             .background(MaterialTheme.colorScheme.background)
                             .padding(2.5.dp)
                             .clip(CircleShape)
-                            .background(bgColors.verified)
-                            .border(1.dp, bgColors.verified.copy(alpha = 0.4f), CircleShape),
+                            .background(bgColors.done)
+                            .border(1.dp, bgColors.done.copy(alpha = 0.4f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = ProfileIcons.Check,
+                            imageVector = BgIcons.Check,
                             contentDescription = "Verified Publisher",
                             tint = Color(0xFF022C22),
                             modifier = Modifier.size(13.dp)

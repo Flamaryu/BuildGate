@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 import dev.buildgate.app.resources.Res
@@ -57,16 +57,16 @@ object ProfileLinksSection : ProfileSection {
 
         val items = buildList<Triple<ImageVector, String, String>> {
             p.playDeveloperUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(ProfileIcons.GooglePlay, stringResource(Res.string.profile_link_play), it))
+                add(Triple(BgIcons.GooglePlay, stringResource(Res.string.profile_link_play), it))
             }
             p.githubUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(ProfileIcons.GitHub, "GitHub", it))
+                add(Triple(BgIcons.GitHub, "GitHub", it))
             }
             p.xUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(ProfileIcons.X, "X", it))
+                add(Triple(BgIcons.X, "X", it))
             }
             p.websiteUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(ProfileIcons.Globe, stringResource(Res.string.profile_link_website), it))
+                add(Triple(BgIcons.Globe, stringResource(Res.string.profile_link_website), it))
             }
         }
 
@@ -75,7 +75,7 @@ object ProfileLinksSection : ProfileSection {
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, bgColors.cardBorder),
+                border = BorderStroke(1.dp, bgColors.line),
                 modifier = Modifier.clickable(onClick = actions.onEditProfile)
             ) {
                 Row(
@@ -84,7 +84,7 @@ object ProfileLinksSection : ProfileSection {
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = ProfileIcons.Add,
+                        imageVector = BgIcons.Add,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(15.dp)
@@ -111,7 +111,7 @@ object ProfileLinksSection : ProfileSection {
                 Surface(
                     shape = RoundedCornerShape(11.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, bgColors.cardBorder),
+                    border = BorderStroke(1.dp, bgColors.line),
                     modifier = Modifier
                         .size(40.dp)
                         .clickable { actions.onOpenUrl(url) }
@@ -134,7 +134,7 @@ object ProfileLinksSection : ProfileSection {
                 Surface(
                     shape = RoundedCornerShape(11.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, bgColors.cardBorder.copy(alpha = 0.7f)),
+                    border = BorderStroke(1.dp, bgColors.line.copy(alpha = 0.7f)),
                     modifier = Modifier
                         .height(40.dp)
                         .clickable(onClick = actions.onEditProfile)
@@ -144,7 +144,7 @@ object ProfileLinksSection : ProfileSection {
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = ProfileIcons.Edit,
+                            imageVector = BgIcons.Edit,
                             contentDescription = "Edit links",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(15.dp)

@@ -515,7 +515,7 @@ fun AppShell() {
                             onTabSelected = { onTabSelected(it) }
                         )
                         VerticalDivider(
-                            color = LocalBgColors.current.cardBorder
+                            color = LocalBgColors.current.line
                         )
                         movableNavHost(Modifier.weight(1f))
                     }
@@ -523,7 +523,7 @@ fun AppShell() {
                     Scaffold(
                         bottomBar = {
                             Column {
-                                HorizontalDivider(color = LocalBgColors.current.cardBorder, thickness = 1.dp)
+                                HorizontalDivider(color = LocalBgColors.current.line, thickness = 1.dp)
                                 NavigationBar(
                                     containerColor = MaterialTheme.colorScheme.surface,
                                     contentColor = MaterialTheme.colorScheme.onSurface,
@@ -916,7 +916,6 @@ private fun DesktopBrandSidebar(
                                     handle = username,
                                     avatarUrl = avatarUrl,
                                     size = 30.dp,
-                                    ringWidth = 2.dp
                                 )
                             }
                             Text(
@@ -929,7 +928,7 @@ private fun DesktopBrandSidebar(
                             Text(
                                 text = if (isDemoMode) stringResource(Res.string.shell_status_demo) else if (isSignedIn) stringResource(Res.string.shell_status_live) else "⚪",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isSignedIn && !isDemoMode) LocalBgColors.current.verified
+                                color = if (isSignedIn && !isDemoMode) LocalBgColors.current.done
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

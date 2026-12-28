@@ -52,10 +52,9 @@ import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.features.verifysession.SessionUiEvent
 import dev.buildgate.app.features.verifysession.VerifySessionViewModel
 import dev.buildgate.app.resources.*
-import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgChunkyButton
-import dev.buildgate.app.shared.designsystem.BgGradients
+import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.session.QaSessionCoordinator
 import dev.buildgate.app.shared.time.BuildGateClock
@@ -183,10 +182,7 @@ fun DailyQueuePage(
         ) {
             if (enrolledApps.isEmpty()) {
                 item {
-                    BgCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        accentBrush = BgGradients.karmaFlame
-                    ) {
+                    BgCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
@@ -200,9 +196,8 @@ fun DailyQueuePage(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            BgChunkyButton(
+                            BgButton(
                                 text = stringResource(Res.string.queue_btn_browse_discovery),
-                                leadingEmoji = "🔍",
                                 onClick = onBrowseDiscovery
                             )
                         }

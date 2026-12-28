@@ -33,7 +33,6 @@ import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.widgets.checkin.DailyCheckInCard
 import dev.buildgate.app.widgets.qr.QrHandoffCard
-import dev.buildgate.app.widgets.retention.RetentionTracker14Day
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -158,11 +157,6 @@ fun SessionVerificationPage(
                     )
                 }
 
-                RetentionTracker14Day(
-                    verifiedDaysCount = state.enrollment?.currentStreak ?: 0,
-                    testerName = stringResource(Res.string.session_your_streak, selectedApp.targetDays),
-                    targetDays = selectedApp.targetDays
-                )
             } else {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Text(

@@ -43,7 +43,7 @@ import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.testerprofile.model.DeveloperProfileLookupResult
 import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
 import dev.buildgate.app.pages.profile.components.PortfolioSecondaryButton
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.dialogs.EditDeveloperProfileDialog
 import dev.buildgate.app.pages.profile.dialogs.FeaturedAppPickerDialog
 import dev.buildgate.app.pages.profile.dialogs.PortfolioAppDetailDialog
@@ -427,7 +427,7 @@ private fun NotFoundOrPrivateState(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    imageVector = ProfileIcons.Back,
+                    imageVector = BgIcons.Back,
                     contentDescription = stringResource(Res.string.common_back)
                 )
             }
@@ -442,7 +442,7 @@ private fun NotFoundOrPrivateState(
                 modifier = Modifier.widthIn(max = 420.dp),
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, bgColors.cardBorder)
+                border = BorderStroke(1.dp, bgColors.line)
             ) {
                 Column(
                     modifier = Modifier
@@ -452,7 +452,7 @@ private fun NotFoundOrPrivateState(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Icon(
-                        imageVector = if (isPrivate) ProfileIcons.Lock else ProfileIcons.Layers,
+                        imageVector = if (isPrivate) BgIcons.Lock else BgIcons.Layers,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(28.dp)
@@ -480,7 +480,7 @@ private fun NotFoundOrPrivateState(
                     Spacer(modifier = Modifier.height(6.dp))
                     PortfolioSecondaryButton(
                         text = stringResource(Res.string.common_back),
-                        icon = ProfileIcons.Back,
+                        icon = BgIcons.Back,
                         onClick = onBack
                     )
                 }

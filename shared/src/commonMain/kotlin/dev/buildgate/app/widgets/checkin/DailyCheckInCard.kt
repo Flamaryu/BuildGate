@@ -34,11 +34,10 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.resources.*
-import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgChunkyButton
-import dev.buildgate.app.shared.designsystem.BgGradients
-import dev.buildgate.app.shared.designsystem.BgPill
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgTag
 import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.ui.AppIconView
@@ -126,10 +125,7 @@ fun DailyCheckInCard(
     }
 
     val bgColors = LocalBgColors.current
-    BgCard(
-        modifier = modifier.fillMaxWidth(),
-        accentBrush = BgGradients.categoryAccent(app.category)
-    ) {
+    BgCard(modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -155,7 +151,7 @@ fun DailyCheckInCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (app.ownerUsername.isNotBlank()) {
-                        BgPill(
+                        BgTag(
                             text = "@${app.ownerUsername}",
                             onClick = if (onDeveloperClick != null) {
                                 { onDeveloperClick(app.ownerUsername) }
@@ -178,10 +174,10 @@ fun DailyCheckInCard(
                     )
                 }
 
-                BgPill(
+                BgTag(
                     text = if (isInstalled) stringResource(Res.string.checkin_badge_installed) else stringResource(Res.string.checkin_badge_not_installed),
-                    containerColor = if (isInstalled) bgColors.verifiedContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = if (isInstalled) bgColors.verified else MaterialTheme.colorScheme.onSecondaryContainer
+                    containerColor = if (isInstalled) bgColors.doneContainer else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = if (isInstalled) bgColors.done else MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
 
@@ -477,14 +473,14 @@ fun DailyCheckInCard(
                     OutlinedButton(
                         onClick = onOptInClick,
                         modifier = Modifier.weight(1f),
-                        shape = BgRadius.buttonShape
+                        shape = BgRadius.controlShape
                     ) {
                         Text(stringResource(Res.string.checkin_btn_install_play), fontWeight = FontWeight.Bold)
                     }
                 }
 
                 val blockedByFullRoster = !isEnrolled && app.isRosterFull
-                BgChunkyButton(
+                BgButton(
                     text = when {
                         isReadyToClaim && !isVerifiedToday -> stringResource(Res.string.checkin_btn_claim)
                         blockedByFullRoster -> stringResource(Res.string.checkin_btn_roster_full, app.activeTestersCount, app.targetTesters)
@@ -494,11 +490,7 @@ fun DailyCheckInCard(
                         !isEnrolled -> stringResource(Res.string.checkin_btn_enroll_start)
                         else -> stringResource(Res.string.checkin_btn_launch_start)
                     },
-                    tone = when {
-                        isReadyToClaim && !isVerifiedToday -> BgButtonTone.VERIFIED
-                        isVerifiedToday -> BgButtonTone.VERIFIED
-                        else -> BgButtonTone.PRIMARY
-                    },
+                    style = BgButtonStyle.PRIMARY,
                     enabled = (isReadyToClaim && !isVerifiedToday) || (isInstalled && !isSessionRunning && !isVerifiedToday && !blockedByFullRoster),
                     onClick = {
                         if (isReadyToClaim && !isVerifiedToday) onClaimSessionClick()

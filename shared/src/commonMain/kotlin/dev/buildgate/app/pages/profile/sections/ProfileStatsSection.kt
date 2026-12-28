@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 import dev.buildgate.app.resources.Res
@@ -54,7 +54,7 @@ object ProfileStatsSection : ProfileSection {
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, bgColors.cardBorder)
+            border = BorderStroke(1.dp, bgColors.line)
         ) {
             Row(
                 modifier = Modifier
@@ -68,23 +68,23 @@ object ProfileStatsSection : ProfileSection {
                     label = stringResource(Res.string.profile_stat_shipped_short),
                     modifier = Modifier.weight(1f)
                 )
-                StatDivider(color = bgColors.cardBorder)
+                StatDivider(color = bgColors.line)
                 StatCell(
                     value = p.bugsTriagedCount.toString(),
                     label = stringResource(Res.string.profile_stat_triaged_short),
                     modifier = Modifier.weight(1f)
                 )
-                StatDivider(color = bgColors.cardBorder)
+                StatDivider(color = bgColors.line)
                 StatCell(
                     value = p.testersHelpedCount.toString(),
                     label = stringResource(Res.string.profile_stat_tested_short),
                     modifier = Modifier.weight(1f)
                 )
-                StatDivider(color = bgColors.cardBorder)
+                StatDivider(color = bgColors.line)
                 StatCell(
                     value = formattedTrust,
                     label = stringResource(Res.string.profile_stat_trust_short),
-                    trailingStarColor = bgColors.karma,
+                    trailingStarColor = bgColors.today,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -128,7 +128,7 @@ private fun StatCell(
             )
             if (trailingStarColor != null) {
                 Icon(
-                    imageVector = ProfileIcons.Star,
+                    imageVector = BgIcons.Star,
                     contentDescription = null,
                     tint = trailingStarColor,
                     modifier = Modifier.size(15.dp)

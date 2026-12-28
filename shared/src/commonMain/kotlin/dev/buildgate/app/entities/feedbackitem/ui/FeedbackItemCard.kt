@@ -24,7 +24,7 @@ import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgPill
+import dev.buildgate.app.shared.designsystem.BgTag
 import dev.buildgate.app.shared.designsystem.LocalBgColors
 import org.jetbrains.compose.resources.stringResource
 
@@ -57,10 +57,10 @@ fun FeedbackItemCard(
                 ) {
                     CategoryTag(category = item.category)
                     if (item.bountyAwarded) {
-                        BgPill(
+                        BgTag(
                             text = "+25⚡",
-                            containerColor = bgColors.karmaContainer,
-                            contentColor = bgColors.karma
+                            containerColor = bgColors.todayContainer,
+                            contentColor = bgColors.onTodayContainer
                         )
                     }
                 }
@@ -127,7 +127,7 @@ fun FeedbackItemCard(
                     )
                 }
 
-                BgPill(
+                BgTag(
                     text = if (item.hasUserUpvoted) "▲ ${item.upvotes} ✓" else "▲ ${item.upvotes}",
                     containerColor = if (item.hasUserUpvoted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
                     contentColor = if (item.hasUserUpvoted) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
@@ -159,12 +159,12 @@ private fun MediaBadge(label: String) {
 fun CategoryTag(category: FeedbackCategory) {
     val bgColors = LocalBgColors.current
     val (label, bg, fg) = when (category) {
-        FeedbackCategory.BUG -> Triple(stringResource(Res.string.card_fb_cat_bug), bgColors.coralContainer, bgColors.coral)
+        FeedbackCategory.BUG -> Triple(stringResource(Res.string.card_fb_cat_bug), bgColors.problemContainer, bgColors.onProblemContainer)
         FeedbackCategory.UX_FRICTION -> Triple(stringResource(Res.string.card_fb_cat_ux), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-        FeedbackCategory.IDEA -> Triple(stringResource(Res.string.card_fb_cat_idea), bgColors.verifiedContainer, bgColors.verified)
+        FeedbackCategory.IDEA -> Triple(stringResource(Res.string.card_fb_cat_idea), bgColors.doneContainer, bgColors.done)
     }
 
-    BgPill(text = label, containerColor = bg, contentColor = fg)
+    BgTag(text = label, containerColor = bg, contentColor = fg)
 }
 
 @Composable
@@ -173,10 +173,10 @@ fun StatusTag(status: FeedbackStatus) {
     val (label, bg, fg) = when (status) {
         FeedbackStatus.OPEN -> Triple(stringResource(Res.string.card_fb_status_open), MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
         FeedbackStatus.IN_PROGRESS -> Triple(stringResource(Res.string.card_fb_status_in_progress), MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary)
-        FeedbackStatus.FIXED -> Triple(stringResource(Res.string.card_fb_status_fixed), bgColors.verifiedContainer, bgColors.verified)
+        FeedbackStatus.FIXED -> Triple(stringResource(Res.string.card_fb_status_fixed), bgColors.doneContainer, bgColors.done)
         FeedbackStatus.WONT_FIX -> Triple(stringResource(Res.string.card_fb_status_wont_fix), MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
         FeedbackStatus.SPAM -> Triple(stringResource(Res.string.card_fb_status_spam), MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
     }
 
-    BgPill(text = label, containerColor = bg, contentColor = fg)
+    BgTag(text = label, containerColor = bg, contentColor = fg)
 }

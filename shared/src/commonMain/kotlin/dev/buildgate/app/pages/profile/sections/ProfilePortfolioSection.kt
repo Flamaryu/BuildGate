@@ -35,7 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.components.PortfolioSecondaryButton
 import dev.buildgate.app.pages.profile.components.PortfolioStatusBadge
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.PortfolioAppKind
 import dev.buildgate.app.pages.profile.model.ProfileActions
@@ -106,7 +106,7 @@ object ProfilePortfolioSection : ProfileSection {
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = ProfileIcons.Add,
+                            imageVector = BgIcons.Add,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp)
@@ -218,7 +218,7 @@ private fun PortfolioSegmentedControl(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(trackBg)
-            .border(1.dp, bgColors.cardBorder, RoundedCornerShape(999.dp))
+            .border(1.dp, bgColors.line, RoundedCornerShape(999.dp))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -231,7 +231,7 @@ private fun PortfolioSegmentedControl(
                     .background(if (isActive) activeBg else Color.Transparent)
                     .then(
                         if (isActive) {
-                            Modifier.border(1.dp, bgColors.cardBorder.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
+                            Modifier.border(1.dp, bgColors.line.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
                         } else Modifier
                     )
                     .clickable { onSelect(kind) }
@@ -269,7 +269,7 @@ private fun PortfolioAppTile(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, bgColors.cardBorder)
+        border = BorderStroke(1.dp, bgColors.line)
     ) {
         Column(
             modifier = Modifier
@@ -307,7 +307,7 @@ private fun PortfolioAppTile(
                         )
                         if (isPinnedFeatured) {
                             Icon(
-                                imageVector = ProfileIcons.Pin,
+                                imageVector = BgIcons.Pin,
                                 contentDescription = "Pinned featured app",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(12.dp)
@@ -354,7 +354,7 @@ private fun EmptyTabCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, bgColors.cardBorder)
+        border = BorderStroke(1.dp, bgColors.line)
     ) {
         Column(
             modifier = Modifier
@@ -365,9 +365,9 @@ private fun EmptyTabCard(
         ) {
             Icon(
                 imageVector = when (kind) {
-                    PortfolioAppKind.LIVE -> ProfileIcons.GooglePlay
-                    PortfolioAppKind.TESTING -> ProfileIcons.Flask
-                    PortfolioAppKind.EXTERNAL -> ProfileIcons.Layers
+                    PortfolioAppKind.LIVE -> BgIcons.GooglePlay
+                    PortfolioAppKind.TESTING -> BgIcons.Flask
+                    PortfolioAppKind.EXTERNAL -> BgIcons.Layers
                 },
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
@@ -383,7 +383,7 @@ private fun EmptyTabCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 PortfolioSecondaryButton(
                     text = stringResource(Res.string.profile_btn_add_showcase),
-                    icon = ProfileIcons.Add,
+                    icon = BgIcons.Add,
                     onClick = onAddShowcase
                 )
             }

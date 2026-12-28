@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.components.PortfolioStatusBadge
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.components.architecturalGridBackdrop
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.PortfolioAppKind
@@ -92,7 +92,7 @@ object ProfileFeaturedAppSection : ProfileSection {
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(
-                            imageVector = ProfileIcons.Pin,
+                            imageVector = BgIcons.Pin,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(14.dp)
@@ -115,7 +115,7 @@ object ProfileFeaturedAppSection : ProfileSection {
                     .clickable { actions.onOpenAppDetails(app) },
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, bgColors.cardBorder)
+                border = BorderStroke(1.dp, bgColors.line)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     FeaturedAppBanner(
@@ -184,13 +184,13 @@ object ProfileFeaturedAppSection : ProfileSection {
                         // Clean full-width CTA button
                         val (ctaLabel, ctaIcon) = when {
                             app.kind == PortfolioAppKind.LIVE ->
-                                stringResource(Res.string.profile_cta_get_on_play) to ProfileIcons.GooglePlay
+                                stringResource(Res.string.profile_cta_get_on_play) to BgIcons.GooglePlay
                             app.kind == PortfolioAppKind.TESTING ->
-                                stringResource(Res.string.profile_cta_join_test) to ProfileIcons.Flask
+                                stringResource(Res.string.profile_cta_join_test) to BgIcons.Flask
                             app.externalUrl?.contains("play.google.com") == true ->
-                                stringResource(Res.string.profile_cta_get_on_play) to ProfileIcons.GooglePlay
+                                stringResource(Res.string.profile_cta_get_on_play) to BgIcons.GooglePlay
                             else ->
-                                stringResource(Res.string.profile_cta_open_project) to ProfileIcons.OpenInNew
+                                stringResource(Res.string.profile_cta_open_project) to BgIcons.OpenInNew
                         }
 
                         OutlinedButton(
@@ -199,7 +199,7 @@ object ProfileFeaturedAppSection : ProfileSection {
                                 .fillMaxWidth()
                                 .height(44.dp),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, bgColors.cardBorder),
+                            border = BorderStroke(1.dp, bgColors.line),
                             colors = ButtonDefaults.outlinedButtonColors(
                                 containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
                                 contentColor = MaterialTheme.colorScheme.onSurface
@@ -214,7 +214,7 @@ object ProfileFeaturedAppSection : ProfileSection {
                                     imageVector = ctaIcon,
                                     contentDescription = null,
                                     tint = when (ctaIcon) {
-                                        ProfileIcons.GooglePlay -> bgColors.verified
+                                        BgIcons.GooglePlay -> bgColors.done
                                         else -> MaterialTheme.colorScheme.primary
                                     },
                                     modifier = Modifier.size(16.dp)

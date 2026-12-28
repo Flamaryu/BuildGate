@@ -11,7 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.resources.Res
 import dev.buildgate.app.resources.profile_play_downloads_fmt
 import dev.buildgate.app.resources.profile_play_reviews_fmt
@@ -34,7 +34,6 @@ fun PlayStoreStatsRow(
 ) {
     if (stats == null || !stats.hasAnyData) return
 
-    val bgColors = LocalBgColors.current
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
     val textStyle = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall
 
@@ -56,9 +55,9 @@ fun PlayStoreStatsRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Icon(
-                    imageVector = ProfileIcons.Star,
+                    imageVector = BgIcons.Star,
                     contentDescription = null,
-                    tint = bgColors.karma,
+                    tint = mutedColor,
                     modifier = Modifier.size(if (compact) 12.dp else 14.dp)
                 )
             }
@@ -86,7 +85,7 @@ fun PlayStoreStatsRow(
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Icon(
-                        imageVector = ProfileIcons.Download,
+                        imageVector = BgIcons.Download,
                         contentDescription = null,
                         tint = mutedColor,
                         modifier = Modifier.size(11.dp)

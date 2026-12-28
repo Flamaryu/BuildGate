@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 import dev.buildgate.app.resources.Res
@@ -71,14 +71,14 @@ object ProfileIdentitySection : ProfileSection {
                     if (state.isVerifiedPublisher) {
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = bgColors.verifiedContainer.copy(alpha = if (bgColors.isDark) 0.55f else 0.9f),
-                            border = BorderStroke(1.dp, bgColors.verified.copy(alpha = 0.25f))
+                            color = bgColors.doneContainer.copy(alpha = if (bgColors.isDark) 0.55f else 0.9f),
+                            border = BorderStroke(1.dp, bgColors.done.copy(alpha = 0.25f))
                         ) {
                             Text(
                                 text = stringResource(Res.string.profile_badge_verified_publisher),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = bgColors.verified,
+                                color = bgColors.done,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
@@ -114,7 +114,7 @@ object ProfileIdentitySection : ProfileSection {
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
-                        imageVector = ProfileIcons.Calendar,
+                        imageVector = BgIcons.Calendar,
                         contentDescription = null,
                         tint = muted,
                         modifier = Modifier.size(14.dp)
@@ -137,7 +137,7 @@ object ProfileIdentitySection : ProfileSection {
                         horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Icon(
-                            imageVector = ProfileIcons.Layers,
+                            imageVector = BgIcons.Layers,
                             contentDescription = null,
                             tint = muted,
                             modifier = Modifier.size(14.dp)

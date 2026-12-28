@@ -31,7 +31,7 @@ fun TesterProfileBadge(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.5.dp, bgColors.cardBorder, RoundedCornerShape(22.dp))
+            .border(1.5.dp, bgColors.line, RoundedCornerShape(22.dp))
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)
@@ -39,8 +39,7 @@ fun TesterProfileBadge(
         BgAvatar(
             handle = profile.username,
             avatarUrl = profile.avatarUrl,
-            size = 34.dp,
-            ringWidth = 2.dp
+            size = 34.dp
         )
 
         Column {
@@ -57,7 +56,7 @@ fun TesterProfileBadge(
                     text = stringResource(Res.string.shell_karma_points, profile.karmaPoints),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = bgColors.karma,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false
                 )

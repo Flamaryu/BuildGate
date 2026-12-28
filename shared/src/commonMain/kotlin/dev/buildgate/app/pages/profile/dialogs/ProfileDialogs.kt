@@ -50,7 +50,7 @@ import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
 import dev.buildgate.app.pages.profile.components.PortfolioPrimaryButton
 import dev.buildgate.app.pages.profile.components.PortfolioSecondaryButton
 import dev.buildgate.app.pages.profile.components.PortfolioStatusBadge
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.PortfolioAppKind
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStats
@@ -146,7 +146,7 @@ fun FeaturedAppPickerDialog(
                     },
                     border = BorderStroke(
                         width = 1.dp,
-                        color = if (selectedRef == null) MaterialTheme.colorScheme.primary else bgColors.cardBorder
+                        color = if (selectedRef == null) MaterialTheme.colorScheme.primary else bgColors.line
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -182,7 +182,7 @@ fun FeaturedAppPickerDialog(
                         },
                         border = BorderStroke(
                             width = 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else bgColors.cardBorder
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else bgColors.line
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -278,13 +278,13 @@ fun PortfolioAppDetailDialog(
     val bgColors = LocalBgColors.current
     val (ctaLabel, ctaIcon) = when {
         app.kind == PortfolioAppKind.LIVE ->
-            stringResource(Res.string.profile_cta_get_on_play) to ProfileIcons.GooglePlay
+            stringResource(Res.string.profile_cta_get_on_play) to BgIcons.GooglePlay
         app.kind == PortfolioAppKind.TESTING ->
-            stringResource(Res.string.profile_cta_join_test) to ProfileIcons.Flask
+            stringResource(Res.string.profile_cta_join_test) to BgIcons.Flask
         app.externalUrl?.contains("play.google.com") == true ->
-            stringResource(Res.string.profile_cta_get_on_play) to ProfileIcons.GooglePlay
+            stringResource(Res.string.profile_cta_get_on_play) to BgIcons.GooglePlay
         else ->
-            stringResource(Res.string.profile_cta_open_project) to ProfileIcons.OpenInNew
+            stringResource(Res.string.profile_cta_open_project) to BgIcons.OpenInNew
     }
 
     AlertDialog(
@@ -381,7 +381,7 @@ fun PortfolioAppDetailDialog(
                 )
 
                 if (isOwner) {
-                    HorizontalDivider(color = bgColors.cardBorder)
+                    HorizontalDivider(color = bgColors.line)
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -394,8 +394,8 @@ fun PortfolioAppDetailDialog(
                             } else {
                                 stringResource(Res.string.profile_btn_pin_featured)
                             },
-                            icon = if (isCurrentlyFeatured) ProfileIcons.Check else ProfileIcons.Pin,
-                            tint = if (isCurrentlyFeatured) bgColors.verified else MaterialTheme.colorScheme.onSurface,
+                            icon = if (isCurrentlyFeatured) BgIcons.Check else BgIcons.Pin,
+                            tint = if (isCurrentlyFeatured) bgColors.done else MaterialTheme.colorScheme.onSurface,
                             onClick = {
                                 if (!isCurrentlyFeatured) {
                                     onDismiss()
@@ -414,10 +414,10 @@ fun PortfolioAppDetailDialog(
                                 },
                                 modifier = Modifier.height(44.dp),
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, bgColors.cardBorder)
+                                border = BorderStroke(1.dp, bgColors.line)
                             ) {
                                 Icon(
-                                    imageVector = ProfileIcons.Edit,
+                                    imageVector = BgIcons.Edit,
                                     contentDescription = "Edit",
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -434,7 +434,7 @@ fun PortfolioAppDetailDialog(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
                             ) {
                                 Icon(
-                                    imageVector = ProfileIcons.Delete,
+                                    imageVector = BgIcons.Delete,
                                     contentDescription = "Delete",
                                     tint = MaterialTheme.colorScheme.error,
                                     modifier = Modifier.size(16.dp)
@@ -560,7 +560,7 @@ fun EditDeveloperProfileDialog(
                         FeaturedChoiceChip(
                             label = stringResource(Res.string.profile_featured_auto_option),
                             selected = autoSelected,
-                            borderColor = if (autoSelected) MaterialTheme.colorScheme.primary else bgColors.cardBorder,
+                            borderColor = if (autoSelected) MaterialTheme.colorScheme.primary else bgColors.line,
                             onClick = { featuredRef = null }
                         )
                         allApps.forEach { app ->
@@ -568,7 +568,7 @@ fun EditDeveloperProfileDialog(
                             FeaturedChoiceChip(
                                 label = app.title,
                                 selected = isSelected,
-                                borderColor = if (isSelected) MaterialTheme.colorScheme.primary else bgColors.cardBorder,
+                                borderColor = if (isSelected) MaterialTheme.colorScheme.primary else bgColors.line,
                                 onClick = { featuredRef = app.ref }
                             )
                         }

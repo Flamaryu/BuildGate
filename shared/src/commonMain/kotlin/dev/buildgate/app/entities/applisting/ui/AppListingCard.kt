@@ -21,11 +21,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.resources.*
-import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgChunkyButton
-import dev.buildgate.app.shared.designsystem.BgGradients
-import dev.buildgate.app.shared.designsystem.BgPill
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgTag
 import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.ui.AppIconView
@@ -42,10 +41,7 @@ fun AppListingCard(
     modifier: Modifier = Modifier
 ) {
     val bgColors = LocalBgColors.current
-    BgCard(
-        modifier = modifier.fillMaxWidth(),
-        accentBrush = BgGradients.categoryAccent(listing.category)
-    ) {
+    BgCard(modifier = modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -78,7 +74,7 @@ fun AppListingCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (listing.ownerUsername.isNotBlank()) {
-                            BgPill(
+                            BgTag(
                                 text = "@${listing.ownerUsername}",
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -107,15 +103,14 @@ fun AppListingCard(
                     )
                 }
 
-                BgPill(
+                BgTag(
                     text = if (listing.isRosterFull) {
                         stringResource(Res.string.card_app_slots_full, listing.activeTestersCount, listing.targetTesters)
                     } else {
                         stringResource(Res.string.card_app_slots_open, listing.activeTestersCount, listing.targetTesters)
                     },
-                    emoji = if (listing.isRosterFull) "✅" else "🧪",
-                    containerColor = if (listing.isRosterFull) bgColors.verifiedContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = if (listing.isRosterFull) bgColors.verified else MaterialTheme.colorScheme.onSecondaryContainer
+                    containerColor = if (listing.isRosterFull) bgColors.doneContainer else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = if (listing.isRosterFull) bgColors.done else MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
 
@@ -124,7 +119,7 @@ fun AppListingCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(bgColors.verifiedContainer)
+                        .background(bgColors.doneContainer)
                         .padding(horizontal = 12.dp, vertical = 9.dp)
                 ) {
                     Row(
@@ -135,14 +130,14 @@ fun AppListingCard(
                         Text(
                             text = stringResource(Res.string.card_app_progress_day, verifiedDaysCount, listing.targetDays),
                             style = MaterialTheme.typography.labelLarge,
-                            color = bgColors.verified,
+                            color = bgColors.done,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             text = stringResource(Res.string.card_app_active_badge),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = bgColors.verified
+                            color = bgColors.done
                         )
                     }
                 }
@@ -158,8 +153,8 @@ fun AppListingCard(
                     onClick = onOptInClick,
                     enabled = canEnrollOrOpen,
                     modifier = Modifier.weight(1f),
-                    shape = BgRadius.buttonShape,
-                    border = BorderStroke(1.5.dp, bgColors.cardBorder)
+                    shape = BgRadius.controlShape,
+                    border = BorderStroke(1.5.dp, bgColors.line)
                 ) {
                     Text(
                         text = stringResource(Res.string.card_app_btn_opt_in),
@@ -170,13 +165,13 @@ fun AppListingCard(
                     )
                 }
 
-                BgChunkyButton(
+                BgButton(
                     text = when {
                         isEnrolled -> stringResource(Res.string.card_app_btn_daily_session)
                         listing.isRosterFull -> stringResource(Res.string.card_app_btn_roster_full)
                         else -> stringResource(Res.string.card_app_btn_enroll_start)
                     },
-                    tone = if (isEnrolled) BgButtonTone.VERIFIED else BgButtonTone.PRIMARY,
+                    style = BgButtonStyle.PRIMARY,
                     enabled = canEnrollOrOpen,
                     onClick = onOpenSessionClick,
                     modifier = Modifier.weight(1f)

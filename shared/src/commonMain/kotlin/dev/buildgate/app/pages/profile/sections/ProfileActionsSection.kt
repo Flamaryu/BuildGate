@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.components.PortfolioPrimaryButton
 import dev.buildgate.app.pages.profile.components.PortfolioSecondaryButton
-import dev.buildgate.app.pages.profile.components.ProfileIcons
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 import dev.buildgate.app.resources.Res
@@ -35,7 +35,7 @@ object ProfileActionsSection : ProfileSection {
         ) {
             PortfolioPrimaryButton(
                 text = stringResource(Res.string.profile_btn_share),
-                icon = ProfileIcons.Share,
+                icon = BgIcons.Share,
                 onClick = actions.onShare,
                 modifier = Modifier.weight(1f)
             )
@@ -43,7 +43,7 @@ object ProfileActionsSection : ProfileSection {
             if (state.isOwner) {
                 PortfolioSecondaryButton(
                     text = stringResource(Res.string.profile_btn_edit),
-                    icon = ProfileIcons.Edit,
+                    icon = BgIcons.Edit,
                     onClick = actions.onEditProfile,
                     modifier = Modifier.weight(1f)
                 )

@@ -12,23 +12,16 @@ object BgSpacing {
     val xl = 32.dp
 }
 
+/** Three radii, by role: day cells and tags, controls, and panels. */
 object BgRadius {
-    val chip = 12.dp
-    val button = 16.dp
-    val card = 24.dp
-    val sheet = 28.dp
-    val pill = 999.dp
+    val small = 6.dp
+    val control = 12.dp
+    val panel = 16.dp
 
-    val chipShape = RoundedCornerShape(chip)
-    val buttonShape = RoundedCornerShape(button)
-    val cardShape = RoundedCornerShape(card)
-    val sheetShape = RoundedCornerShape(sheet)
-    val pillShape = RoundedCornerShape(pill)
-}
+    val smallShape = RoundedCornerShape(small)
+    val controlShape = RoundedCornerShape(control)
+    val panelShape = RoundedCornerShape(panel)
 
-object BgElevation {
-    val flat = 0.dp
-    val subtle = 2.dp
-    val raised = 6.dp
-    val ledge = 4.dp
+    /** Filters only. */
+    val filterShape = RoundedCornerShape(percent = 50)
 }

@@ -43,11 +43,10 @@ import dev.buildgate.app.entities.auth.model.AuthSession
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.testerprofile.ui.TesterProfileBadge
 import dev.buildgate.app.resources.*
-import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgChunkyButton
-import dev.buildgate.app.shared.designsystem.BgGradients
-import dev.buildgate.app.shared.designsystem.BgPill
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgTag
 import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.platform.PlatformVerifier
@@ -156,9 +155,9 @@ fun DiscoveryPage(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(BgRadius.cardShape)
-                        .background(BgGradients.heroPrimary)
-                        .border(1.5.dp, Color.White.copy(alpha = 0.22f), BgRadius.cardShape)
+                        .clip(BgRadius.panelShape)
+                        .background(LocalBgColors.current.brandBand)
+                        .border(1.5.dp, Color.White.copy(alpha = 0.22f), BgRadius.panelShape)
                 ) {
                     BoxWithConstraints(
                         modifier = Modifier
@@ -187,7 +186,7 @@ fun DiscoveryPage(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.White.copy(alpha = 0.92f)
                                     )
-                                    BgPill(
+                                    BgTag(
                                         text = stringResource(Res.string.discover_hero_ranked_link),
                                         containerColor = Color.White.copy(alpha = 0.18f),
                                         contentColor = Color.White,
@@ -199,17 +198,15 @@ fun DiscoveryPage(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    BgChunkyButton(
+                                    BgButton(
                                         text = stringResource(Res.string.discover_btn_publish),
-                                        leadingEmoji = "🚀",
-                                        tone = BgButtonTone.NEUTRAL,
+                                        style = BgButtonStyle.SECONDARY,
                                         onClick = onOpenPublishWizard,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    BgChunkyButton(
+                                    BgButton(
                                         text = stringResource(Res.string.discover_btn_run_queue),
-                                        leadingEmoji = "▶️",
-                                        tone = if (pendingDailyCount > 0) BgButtonTone.KARMA else BgButtonTone.VERIFIED,
+                                        style = BgButtonStyle.PRIMARY,
                                         onClick = onOpenDailyQueue,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -240,7 +237,7 @@ fun DiscoveryPage(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.White.copy(alpha = 0.92f)
                                     )
-                                    BgPill(
+                                    BgTag(
                                         text = stringResource(Res.string.discover_hero_ranked_link),
                                         containerColor = Color.White.copy(alpha = 0.18f),
                                         contentColor = Color.White,
@@ -249,16 +246,14 @@ fun DiscoveryPage(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    BgChunkyButton(
+                                    BgButton(
                                         text = stringResource(Res.string.discover_btn_publish),
-                                        leadingEmoji = "🚀",
-                                        tone = BgButtonTone.NEUTRAL,
+                                        style = BgButtonStyle.SECONDARY,
                                         onClick = onOpenPublishWizard
                                     )
-                                    BgChunkyButton(
+                                    BgButton(
                                         text = stringResource(Res.string.discover_btn_run_queue),
-                                        leadingEmoji = "▶️",
-                                        tone = if (pendingDailyCount > 0) BgButtonTone.KARMA else BgButtonTone.VERIFIED,
+                                        style = BgButtonStyle.PRIMARY,
                                         onClick = onOpenDailyQueue
                                     )
                                 }
@@ -312,7 +307,7 @@ fun DiscoveryPage(
                             maxLines = 2,
                             modifier = Modifier.weight(1f)
                         )
-                        BgPill(
+                        BgTag(
                             text = if (showGraduatedTab) {
                                 stringResource(Res.string.discover_count_graduated, graduatedListings.size)
                             } else {
@@ -383,10 +378,7 @@ private fun GraduatedShowcaseCard(
     onDeveloperClick: ((String) -> Unit)? = null
 ) {
     val bgColors = LocalBgColors.current
-    BgCard(
-        modifier = Modifier.fillMaxWidth(),
-        accentBrush = BgGradients.verifiedMint
-    ) {
+    BgCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -415,7 +407,7 @@ private fun GraduatedShowcaseCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (listing.ownerUsername.isNotBlank()) {
-                            BgPill(
+                            BgTag(
                                 text = "@${listing.ownerUsername}",
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -434,14 +426,14 @@ private fun GraduatedShowcaseCard(
                         )
                     }
                 }
-                BgPill(
+                BgTag(
                     text = if (listing.isPlayVerified) {
                         stringResource(Res.string.discover_graduated_verified_badge)
                     } else {
                         stringResource(Res.string.discover_graduated_badge)
                     },
-                    containerColor = bgColors.verifiedContainer,
-                    contentColor = bgColors.verified
+                    containerColor = bgColors.doneContainer,
+                    contentColor = bgColors.done
                 )
             }
 
@@ -459,17 +451,17 @@ private fun GraduatedShowcaseCard(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BgChunkyButton(
+                BgButton(
                     text = stringResource(Res.string.discover_btn_view_play),
-                    tone = BgButtonTone.VERIFIED,
+                    style = BgButtonStyle.PRIMARY,
                     onClick = onOpenPlayStore,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedButton(
                     onClick = onOpenPlayStore,
                     modifier = Modifier.weight(1f),
-                    shape = BgRadius.buttonShape,
-                    border = BorderStroke(1.5.dp, bgColors.cardBorder)
+                    shape = BgRadius.controlShape,
+                    border = BorderStroke(1.5.dp, bgColors.line)
                 ) {
                     Text(
                         stringResource(Res.string.discover_btn_honest_review),

@@ -1,7 +1,7 @@
 package dev.buildgate.app.shared.designsystem
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,18 +13,24 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,11 +40,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,166 +69,145 @@ private object BgMediaBitmapCache {
     }
 }
 
-enum class BgButtonTone {
+enum class BgButtonStyle {
+    /** The one main action on a screen. Presses down on its edge. */
     PRIMARY,
-    VERIFIED,
-    KARMA,
-    CORAL,
-    NEUTRAL
+    SECONDARY,
+    QUIET,
+    DESTRUCTIVE
 }
 
-/**
- * Playful rounded card with crisp outline and optional top gradient accent bar.
- */
+/** A panel for something you act on as a unit. Use [BgRow] for lists. */
 @Composable
 fun BgCard(
     modifier: Modifier = Modifier,
-    accentBrush: Brush? = null,
     containerColor: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = LocalBgColors.current.cardBorder,
     contentPadding: PaddingValues = PaddingValues(BgSpacing.md),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val clickableMod = if (onClick != null) {
-        Modifier.clip(BgRadius.cardShape).clickable(onClick = onClick)
-    } else Modifier
-
-    Card(
-        modifier = modifier.then(clickableMod),
-        shape = BgRadius.cardShape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = BorderStroke(1.5.dp, borderColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            if (accentBrush != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp)
-                        .background(accentBrush)
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(contentPadding),
-                content = content
-            )
-        }
-    }
+    Column(
+        modifier = modifier
+            .clip(BgRadius.panelShape)
+            .background(containerColor)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(contentPadding),
+        content = content
+    )
 }
 
-/**
- * Signature Duolingo-style tactile 3D button with a darker bottom ledge that presses down on tap.
- */
 @Composable
-fun BgChunkyButton(
+fun BgButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    tone: BgButtonTone = BgButtonTone.PRIMARY,
-    enabled: Boolean = true,
-    leadingEmoji: String? = null,
-    compact: Boolean = false
+    style: BgButtonStyle = BgButtonStyle.PRIMARY,
+    icon: ImageVector? = null,
+    enabled: Boolean = true
 ) {
-    val bgColors = LocalBgColors.current
+    val colors = LocalBgColors.current
     val scheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
-    val (faceColor, ledgeColor, textColor) = when {
-        !enabled -> Triple(
-            scheme.surfaceVariant,
-            bgColors.cardBorder,
-            scheme.onSurfaceVariant.copy(alpha = 0.6f)
-        )
-        tone == BgButtonTone.PRIMARY -> Triple(scheme.primary, bgColors.primaryLedge, scheme.onPrimary)
-        tone == BgButtonTone.VERIFIED -> Triple(bgColors.verified, bgColors.verifiedLedge, bgColors.onVerified)
-        tone == BgButtonTone.KARMA -> Triple(bgColors.karma, bgColors.karmaLedge, bgColors.onKarma)
-        tone == BgButtonTone.CORAL -> Triple(bgColors.coral, bgColors.coralLedge, bgColors.onCoral)
-        else -> Triple(scheme.surfaceVariant, bgColors.cardBorder, scheme.onSurface)
+    val face = when {
+        style == BgButtonStyle.QUIET || style == BgButtonStyle.SECONDARY -> Color.Transparent
+        !enabled -> scheme.surfaceVariant
+        style == BgButtonStyle.DESTRUCTIVE -> colors.problem
+        else -> scheme.primary
     }
-
-    val ledgeHeight = if (compact) 3.dp else 4.dp
-    val topTravel = if (isPressed && enabled) ledgeHeight - 1.dp else 0.dp
-    val remainingLedge = (ledgeHeight - topTravel).coerceAtLeast(1.dp)
-    val vPad = if (compact) 8.dp else 11.dp
-    val hPad = if (compact) 14.dp else 18.dp
+    val content = when {
+        !enabled -> scheme.onSurfaceVariant
+        style == BgButtonStyle.PRIMARY -> scheme.onPrimary
+        style == BgButtonStyle.DESTRUCTIVE -> colors.onProblem
+        else -> scheme.primary
+    }
+    val edge = if (style == BgButtonStyle.PRIMARY && enabled) PrimaryEdgeHeight else 0.dp
+    val travel = if (isPressed) edge else 0.dp
 
     Box(
         modifier = modifier
-            .padding(top = topTravel)
-            .clip(BgRadius.buttonShape)
-            .background(ledgeColor)
-            .padding(bottom = remainingLedge)
-            .clip(BgRadius.buttonShape)
-            .background(faceColor)
+            .heightIn(min = 48.dp)
+            .padding(top = travel)
+            .clip(BgRadius.controlShape)
+            .background(if (edge > 0.dp) colors.primaryEdge else Color.Transparent)
+            .padding(bottom = edge - travel)
+            .clip(BgRadius.controlShape)
+            .background(face)
+            .then(
+                if (style == BgButtonStyle.SECONDARY) {
+                    Modifier.border(1.dp, if (enabled) scheme.outline else colors.line, BgRadius.controlShape)
+                } else Modifier
+            )
             .clickable(
                 interactionSource = interactionSource,
-                indication = null,
+                indication = LocalIndication.current,
                 enabled = enabled,
+                role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = hPad, vertical = vPad),
+            .padding(horizontal = if (style == BgButtonStyle.QUIET) 10.dp else 18.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (!leadingEmoji.isNullOrBlank()) {
-                Text(
-                    text = leadingEmoji,
-                    style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
-                )
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(19.dp))
             }
             Text(
                 text = text,
-                style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = textColor,
-                maxLines = 1,
-                softWrap = false,
+                style = MaterialTheme.typography.labelLarge,
+                color = content,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
 
-/**
- * Vibrant rounded pill badge for status tags, links, and metrics.
- */
+private val PrimaryEdgeHeight = 3.dp
+
 @Composable
-fun BgPill(
+fun BgIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    IconButton(onClick = onClick, modifier = modifier) {
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Small status label. Most rows need none; use one only when the state is not obvious. */
+@Composable
+fun BgTag(
     text: String,
     modifier: Modifier = Modifier,
-    emoji: String? = null,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    icon: ImageVector? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    contentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null
 ) {
-    val clickMod = if (onClick != null) {
-        Modifier.clip(BgRadius.pillShape).clickable(onClick = onClick)
-    } else {
-        Modifier.clip(BgRadius.pillShape)
-    }
     Row(
         modifier = modifier
-            .then(clickMod)
+            .clip(BgRadius.smallShape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .background(containerColor)
-            .padding(horizontal = 11.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        if (!emoji.isNullOrBlank()) {
-            Text(text = emoji, style = MaterialTheme.typography.labelSmall)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(14.dp))
         }
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
             color = contentColor,
             maxLines = 1,
             softWrap = false
@@ -229,57 +215,49 @@ fun BgPill(
     }
 }
 
-/**
- * Playful reputation / KPI stat tile with tinted icon bubble and ExtraBold counter.
- */
+/** List row: leading picture or icon, a title, supporting content, then a trailing slot. */
 @Composable
-fun BgStatTile(
-    emoji: String,
-    value: String,
-    label: String,
+fun BgRow(
+    title: String,
     modifier: Modifier = Modifier,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    accentContainer: Color = MaterialTheme.colorScheme.primaryContainer
+    supporting: String? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    showDivider: Boolean = true,
+    onClick: (() -> Unit)? = null,
+    below: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.5.dp, LocalBgColors.current.cardBorder, RoundedCornerShape(18.dp))
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accentContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text = emoji, style = MaterialTheme.typography.labelMedium)
+            leading?.invoke()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!supporting.isNullOrBlank()) {
+                    Text(
+                        text = supporting,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                below?.invoke(this)
             }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = accentColor,
-                maxLines = 1,
-                softWrap = false
-            )
+            trailing?.invoke()
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (showDivider) HorizontalDivider(color = LocalBgColors.current.line)
     }
 }
 
@@ -287,49 +265,84 @@ fun BgStatTile(
 fun BgSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
-    emoji: String? = null,
-    subtitle: String? = null,
+    supporting: String? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                if (!emoji.isNullOrBlank()) {
-                    Text(text = emoji, style = MaterialTheme.typography.titleMedium)
-                }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            if (!supporting.isNullOrBlank()) {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
+                    text = supporting,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        if (trailing != null) {
-            trailing()
+        trailing?.invoke()
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BgTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    backLabel: String = "",
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    TopAppBar(
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+        modifier = modifier,
+        navigationIcon = {
+            if (onBack != null) {
+                BgIconButton(BgIcons.Back, backLabel, onBack, tint = MaterialTheme.colorScheme.onBackground)
+            }
+        },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.background
+        )
+    )
+}
+
+@Composable
+fun BgEmptyState(
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    actionText: String? = null,
+    onAction: () -> Unit = {}
+) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(vertical = BgSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(BgSpacing.xs)
+    ) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        Text(
+            body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.widthIn(max = 520.dp)
+        )
+        if (actionText != null) {
+            BgButton(actionText, onAction, Modifier.padding(top = BgSpacing.xs))
         }
     }
 }
 
 /**
- * Circular developer avatar with a playful gradient Trust ring and remote image caching.
+ * Circular developer avatar with remote image caching.
  */
 @Composable
 fun BgAvatar(
@@ -338,7 +351,6 @@ fun BgAvatar(
     modifier: Modifier = Modifier,
     previewBytes: ByteArray? = null,
     size: Dp = 72.dp,
-    ringWidth: Dp = 3.dp,
     onClick: (() -> Unit)? = null
 ) {
     val httpClient: HttpClient = koinInject()
@@ -375,14 +387,8 @@ fun BgAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(BgGradients.trustRing)
-            .then(clickMod)
-            .padding(ringWidth)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(2.dp)
-            .clip(CircleShape)
-            .background(BgGradients.heroPrimary),
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .then(clickMod),
         contentAlignment = Alignment.Center
     ) {
         if (bmp != null) {
@@ -396,8 +402,7 @@ fun BgAvatar(
             Text(
                 text = initials,
                 style = if (size >= 64.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }
@@ -411,7 +416,7 @@ fun BgNetworkImage(
     imageUrl: String,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 14.dp,
+    cornerRadius: Dp = BgRadius.control,
     onClick: (() -> Unit)? = null
 ) {
     val httpClient: HttpClient = koinInject()
@@ -439,7 +444,7 @@ fun BgNetworkImage(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, LocalBgColors.current.cardBorder, RoundedCornerShape(cornerRadius))
+            .border(1.dp, LocalBgColors.current.line, RoundedCornerShape(cornerRadius))
             .then(clickMod),
         contentAlignment = Alignment.Center
     ) {

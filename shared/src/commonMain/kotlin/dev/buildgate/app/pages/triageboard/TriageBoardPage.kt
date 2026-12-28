@@ -80,7 +80,8 @@ import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.widgets.devicetable.DeviceMetadataTable
 import dev.buildgate.app.widgets.kanban.TriageKanbanBoard
-import dev.buildgate.app.widgets.retention.RetentionTracker14Day
+import dev.buildgate.app.widgets.daystrip.DayStripPanel
+import dev.buildgate.app.widgets.daystrip.dayStripProgress
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -1019,11 +1020,7 @@ private fun DeveloperOverviewTab(
             }
 
             // 14-Day Retention Pulse
-            RetentionTracker14Day(
-                verifiedDaysCount = bestStreak,
-                testerName = "$enrolledCount Enrolled Testers · ${app.title}",
-                targetDays = app.targetDays
-            )
+            DayStripPanel(title = "$enrolledCount Enrolled Testers · ${app.title}", state = dayStripProgress(bestStreak, app.targetDays))
 
             // Quick Actions Bar (stacked on mobile, horizontal row on desktop)
             Card(
@@ -2922,11 +2919,7 @@ private fun HealthTabContent(
             }
         }
 
-        RetentionTracker14Day(
-            verifiedDaysCount = bestStreak,
-            testerName = "$enrolledCount Enrolled Testers · ${app.title}",
-            targetDays = app.targetDays
-        )
+        DayStripPanel(title = "$enrolledCount Enrolled Testers · ${app.title}", state = dayStripProgress(bestStreak, app.targetDays))
         if (app.isGraduated) {
             var showReopenDialog by remember(app.id) { mutableStateOf(false) }
             var reopenBuildVersion by remember(app.id, app.currentBuildVersion) { mutableStateOf(app.currentBuildVersion) }
@@ -3232,8 +3225,8 @@ private fun GroupedAppPickerBar(
                 val (badgeLabel, badgeBg, badgeFg) = when {
                     selectedApp.isGraduated && canTriage -> Triple(
                         stringResource(Res.string.triage_picker_badge_graduated),
-                        bgColors.verifiedContainer,
-                        bgColors.verified
+                        bgColors.doneContainer,
+                        bgColors.done
                     )
                     canTriage -> Triple(
                         stringResource(Res.string.triage_picker_badge_owner),
@@ -3246,7 +3239,7 @@ private fun GroupedAppPickerBar(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                dev.buildgate.app.shared.designsystem.BgPill(
+                dev.buildgate.app.shared.designsystem.BgTag(
                     text = badgeLabel,
                     containerColor = badgeBg,
                     contentColor = badgeFg
@@ -3354,7 +3347,7 @@ private fun GroupedAppPickerBar(
                             text = stringResource(Res.string.triage_picker_header_graduated, filteredGraduatedOwned.size),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = bgColors.verified
+                            color = bgColors.done
                         )
                     },
                     onClick = {},
@@ -3367,7 +3360,7 @@ private fun GroupedAppPickerBar(
                             Text(
                                 text = "🏆 ${app.title} (${app.currentBuildVersion})" + if (isSelected) "  ✓" else "",
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = if (isSelected) bgColors.verified else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) bgColors.done else MaterialTheme.colorScheme.onSurface
                             )
                         },
                         onClick = {

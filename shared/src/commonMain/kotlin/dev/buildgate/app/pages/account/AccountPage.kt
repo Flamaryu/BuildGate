@@ -60,10 +60,9 @@ import dev.buildgate.app.features.auth.AuthUiEvent
 import dev.buildgate.app.features.auth.AuthViewModel
 import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.designsystem.BgAvatar
-import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgChunkyButton
-import dev.buildgate.app.shared.designsystem.BgGradients
+import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.notifications.DailyQueueReminderPreferences
 import dev.buildgate.app.shared.notifications.sendTestDailyQueueReminder
 import dev.buildgate.app.shared.notifications.supportsLocalReminders
@@ -815,10 +814,7 @@ fun AccountPage(
             if (session.isLoggedIn && session.profile != null) {
                 val profile = session.profile!!
                 item {
-                    BgCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        accentBrush = BgGradients.heroPrimary
-                    ) {
+                    BgCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
@@ -853,9 +849,9 @@ fun AccountPage(
                                 }
                             }
 
-                            BgChunkyButton(
+                            BgButton(
                                 text = stringResource(Res.string.account_btn_view_profile),
-                                tone = BgButtonTone.PRIMARY,
+                                style = BgButtonStyle.PRIMARY,
                                 onClick = { onOpenDeveloperProfile(profile.username) },
                                 modifier = Modifier.fillMaxWidth()
                             )

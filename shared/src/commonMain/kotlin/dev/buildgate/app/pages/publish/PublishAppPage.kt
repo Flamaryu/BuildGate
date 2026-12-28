@@ -50,10 +50,9 @@ import dev.buildgate.app.features.publishapp.DeepLinkSnippetLanguage
 import dev.buildgate.app.features.publishapp.PublishAppEvent
 import dev.buildgate.app.features.publishapp.PublishAppViewModel
 import dev.buildgate.app.resources.*
-import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgChunkyButton
-import dev.buildgate.app.shared.designsystem.BgGradients
+import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.media.rememberAppIconPicker
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.ui.AppIconView
@@ -149,10 +148,7 @@ fun PublishAppPage(
                     .padding(innerPadding)
                     .padding(16.dp)
             ) {
-                BgCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    accentBrush = BgGradients.heroPrimary
-                ) {
+                BgCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -166,9 +162,8 @@ fun PublishAppPage(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        BgChunkyButton(
+                        BgButton(
                             text = stringResource(Res.string.publish_btn_sign_in),
-                            leadingEmoji = "🔐",
                             onClick = onNavigateToAccount,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -905,15 +900,14 @@ fun PublishAppPage(
                             }
                         }
 
-                        BgChunkyButton(
+                        BgButton(
                             text = when {
                                 state.isSubmitting && state.isEditMode -> stringResource(Res.string.publish_btn_saving)
                                 state.isSubmitting -> stringResource(Res.string.publish_btn_publishing)
                                 state.isEditMode -> stringResource(Res.string.publish_btn_save_edit)
                                 else -> stringResource(Res.string.publish_btn_launch)
                             },
-                            leadingEmoji = if (state.isEditMode) "💾" else "🚀",
-                            tone = if (state.isEditMode) BgButtonTone.VERIFIED else BgButtonTone.PRIMARY,
+                            style = BgButtonStyle.PRIMARY,
                             enabled = !state.isSubmitting,
                             onClick = { viewModel.publishCampaign(ownerId, ownerKarma) },
                             modifier = Modifier.fillMaxWidth()

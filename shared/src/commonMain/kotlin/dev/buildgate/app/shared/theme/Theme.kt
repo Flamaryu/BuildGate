@@ -1,18 +1,18 @@
 package dev.buildgate.app.shared.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.DarkBgExtendedColors
 import dev.buildgate.app.shared.designsystem.LightBgExtendedColors
 import dev.buildgate.app.shared.designsystem.LocalBgColors
+import dev.buildgate.app.shared.designsystem.OledBgExtendedColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,76 +52,105 @@ object BuildGateThemePreferences {
     }
 }
 
-private val LightColorScheme = lightColorScheme(
-    primary = PrimaryViolet,
-    onPrimary = OnPrimaryWhite,
-    primaryContainer = PrimaryContainerSoft,
-    onPrimaryContainer = OnPrimaryContainerDark,
-    secondary = SecondaryCoral,
-    onSecondary = OnSecondaryWhite,
-    secondaryContainer = SecondaryContainerSoft,
-    onSecondaryContainer = OnSecondaryContainerDark,
-    tertiary = VerificationMint,
-    onTertiary = OnPrimaryWhite,
-    tertiaryContainer = VerificationContainer,
-    onTertiaryContainer = OnVerificationDark,
-    background = LightBackground,
-    onBackground = OnLightTextPrimary,
-    surface = LightSurface,
-    onSurface = OnLightTextPrimary,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = OnLightTextSecondary
+internal val LightColorScheme: ColorScheme = lightColorScheme(
+    primary = Palette.Pine,
+    onPrimary = Palette.White,
+    primaryContainer = Palette.PinePale,
+    onPrimaryContainer = Palette.Pine,
+    inversePrimary = Palette.PineLight,
+    secondary = Palette.InkSoft,
+    onSecondary = Palette.White,
+    secondaryContainer = Palette.MarigoldPale,
+    onSecondaryContainer = Palette.Ink,
+    tertiary = Palette.Pine,
+    onTertiary = Palette.White,
+    tertiaryContainer = Palette.PinePale,
+    onTertiaryContainer = Palette.Pine,
+    background = Palette.Page,
+    onBackground = Palette.Ink,
+    surface = Palette.White,
+    onSurface = Palette.Ink,
+    surfaceVariant = Palette.Sunken,
+    onSurfaceVariant = Palette.InkSoft,
+    surfaceTint = Palette.White,
+    inverseSurface = Palette.Ink,
+    inverseOnSurface = Palette.Page,
+    error = Palette.Brick,
+    onError = Palette.White,
+    errorContainer = Palette.BrickPale,
+    onErrorContainer = Palette.BrickInk,
+    outline = Palette.LineStrong,
+    outlineVariant = Palette.Line,
+    scrim = Palette.Black,
+    surfaceBright = Palette.White,
+    surfaceDim = Palette.Sunken,
+    surfaceContainerLowest = Palette.White,
+    surfaceContainerLow = Palette.White,
+    surfaceContainer = Palette.White,
+    surfaceContainerHigh = Palette.White,
+    surfaceContainerHighest = Palette.Sunken
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = PrimaryViolet,
-    onPrimary = OnPrimaryWhite,
-    primaryContainer = OnPrimaryContainerDark,
-    onPrimaryContainer = PrimaryContainerSoft,
-    secondary = SecondaryCoral,
-    onSecondary = OnSecondaryWhite,
-    secondaryContainer = OnSecondaryContainerDark,
-    onSecondaryContainer = SecondaryContainerSoft,
-    tertiary = VerificationMint,
-    onTertiary = OnVerificationDark,
-    tertiaryContainer = OnVerificationDark,
-    onTertiaryContainer = VerificationContainer,
-    background = DarkBackground,
-    onBackground = OnDarkTextPrimary,
-    surface = DarkSurface,
-    onSurface = OnDarkTextPrimary,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = OnDarkTextSecondary
+internal val DarkColorScheme: ColorScheme = darkColorScheme(
+    primary = Palette.PineLight,
+    onPrimary = Palette.NightInk,
+    primaryContainer = Palette.PineDeep,
+    onPrimaryContainer = Palette.PinePale,
+    inversePrimary = Palette.Pine,
+    secondary = Palette.NightTextSoft,
+    onSecondary = Palette.NightInk,
+    secondaryContainer = Palette.MarigoldDeep,
+    onSecondaryContainer = Palette.MarigoldPale,
+    tertiary = Palette.PineLight,
+    onTertiary = Palette.NightInk,
+    tertiaryContainer = Palette.PineDeep,
+    onTertiaryContainer = Palette.PinePale,
+    background = Palette.NightPage,
+    onBackground = Palette.NightText,
+    surface = Palette.NightSurface,
+    onSurface = Palette.NightText,
+    surfaceVariant = Palette.NightSunken,
+    onSurfaceVariant = Palette.NightTextSoft,
+    surfaceTint = Palette.NightSurface,
+    inverseSurface = Palette.NightText,
+    inverseOnSurface = Palette.NightPage,
+    error = Palette.BrickLight,
+    onError = Palette.NightInk,
+    errorContainer = Palette.BrickDeep,
+    onErrorContainer = Palette.BrickMist,
+    outline = Palette.NightLineStrong,
+    outlineVariant = Palette.NightLine,
+    scrim = Palette.Black,
+    surfaceBright = Palette.NightSunken,
+    surfaceDim = Palette.NightPage,
+    surfaceContainerLowest = Palette.NightPage,
+    surfaceContainerLow = Palette.NightSurface,
+    surfaceContainer = Palette.NightSurface,
+    surfaceContainerHigh = Palette.NightSurface,
+    surfaceContainerHighest = Palette.NightSunken
 )
 
-private val OledBlackColorScheme = darkColorScheme(
-    primary = PrimaryViolet,
-    onPrimary = OnPrimaryWhite,
-    primaryContainer = Color(0xFF1A1640),
-    onPrimaryContainer = PrimaryContainerSoft,
-    secondary = SecondaryCoral,
-    onSecondary = OnSecondaryWhite,
-    secondaryContainer = Color(0xFF331019),
-    onSecondaryContainer = SecondaryContainerSoft,
-    tertiary = VerificationMint,
-    onTertiary = OnVerificationDark,
-    tertiaryContainer = Color(0xFF06291F),
-    onTertiaryContainer = VerificationContainer,
-    background = Color(0xFF000000),
-    onBackground = OnDarkTextPrimary,
-    surface = Color(0xFF09090D),
-    onSurface = OnDarkTextPrimary,
-    surfaceVariant = Color(0xFF15151E),
-    onSurfaceVariant = OnDarkTextSecondary,
-    outline = Color(0xFF272736)
+internal val OledColorScheme: ColorScheme = DarkColorScheme.copy(
+    background = Palette.Black,
+    surface = Palette.OledSurface,
+    surfaceVariant = Palette.OledSunken,
+    surfaceTint = Palette.OledSurface,
+    inverseOnSurface = Palette.Black,
+    surfaceBright = Palette.OledSunken,
+    surfaceDim = Palette.Black,
+    surfaceContainerLowest = Palette.Black,
+    surfaceContainerLow = Palette.OledSurface,
+    surfaceContainer = Palette.OledSurface,
+    surfaceContainerHigh = Palette.OledSurface,
+    surfaceContainerHighest = Palette.OledSunken
 )
 
-private val PlayfulShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+private val BuildGateShapes = Shapes(
+    extraSmall = BgRadius.smallShape,
+    small = BgRadius.controlShape,
+    medium = BgRadius.controlShape,
+    large = BgRadius.panelShape,
+    extraLarge = BgRadius.panelShape
 )
 
 @Composable
@@ -134,19 +163,17 @@ fun BuildGateTheme(
         BuildGateThemeMode.LIGHT -> false
         BuildGateThemeMode.DARK, BuildGateThemeMode.OLED -> true
     }
-    val colorScheme = when (themeMode) {
-        BuildGateThemeMode.SYSTEM -> if (isDark) DarkColorScheme else LightColorScheme
-        BuildGateThemeMode.LIGHT -> LightColorScheme
-        BuildGateThemeMode.DARK -> DarkColorScheme
-        BuildGateThemeMode.OLED -> OledBlackColorScheme
+    val (colorScheme, extendedColors) = when {
+        themeMode == BuildGateThemeMode.OLED -> OledColorScheme to OledBgExtendedColors
+        isDark -> DarkColorScheme to DarkBgExtendedColors
+        else -> LightColorScheme to LightBgExtendedColors
     }
-    val extendedColors = if (isDark) DarkBgExtendedColors else LightBgExtendedColors
 
     CompositionLocalProvider(LocalBgColors provides extendedColors) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = BuildGateTypography,
-            shapes = PlayfulShapes,
+            typography = buildGateTypography(),
+            shapes = BuildGateShapes,
             content = content
         )
     }
