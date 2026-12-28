@@ -559,6 +559,7 @@ interface PublicDevProfilePayload {
     play_verified_count?: number;
     bugs_triaged_count?: number;
     testers_helped_count?: number;
+    featured_app_ref?: string | null;
   };
   showcase_items?: Array<{
     id: string;
@@ -571,6 +572,15 @@ interface PublicDevProfilePayload {
   }>;
 }
 
+function formatMonthYear(iso?: string): string {
+  const raw = (iso || "").trim();
+  const year = raw.slice(0, 4);
+  if (!/^\d{4}$/.test(year)) return "2026";
+  const monthNum = Number(raw.slice(5, 7));
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return monthNum >= 1 && monthNum <= 12 ? `${months[monthNum - 1]} ${year}` : year;
+}
+
 async function handleDeveloperProfilePage(env: Env, url: URL, rawHandle: string): Promise<Response> {
   const cleanHandle = decodeURIComponent(rawHandle).trim().replace(/^@/, "");
   const publicOrigin = (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, "");
@@ -579,7 +589,7 @@ async function handleDeveloperProfilePage(env: Env, url: URL, rawHandle: string)
   const deepLinkUrl = `buildgate://dev/${encodeURIComponent(cleanHandle)}`;
 
   let data: PublicDevProfilePayload | null = null;
-  let ownedApps: Array<PublicAppListingRow & { graduated_at?: string | null; production_play_url?: string | null; play_verified_at?: string | null }> = [];
+  let ownedApps: Array<PublicAppListingRow & { id?: number | string; graduated_at?: string | null; production_play_url?: string | null; play_verified_at?: string | null; graduation_note?: string | null }> = [];
 
   if (env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY) {
     try {
@@ -621,20 +631,19 @@ async function handleDeveloperProfilePage(env: Env, url: URL, rawHandle: string)
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${isPriv ? "Private Developer Profile" : "Developer Not Found"} — BuildGate Hub</title>
+  <title>${isPriv ? "Private Developer Profile" : "Developer Not Found"} — BuildGate</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
-    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:#11131f; color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; }
-    .card { max-width:500px; width:100%; background:#1a1d2e; border:1.5px solid #334155; border-radius:24px; padding:32px; text-align:center; }
-    a.btn { display:inline-block; margin-top:18px; padding:12px 22px; border-radius:16px; background:#5865f2; border-bottom:4px solid #3730a3; color:#fff; text-decoration:none; font-weight:800; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:#0f172a; color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; }
+    .card { max-width:460px; width:100%; background:#1e293b; border:1px solid #334155; border-radius:20px; padding:32px; text-align:center; }
+    a.btn { display:inline-block; margin-top:18px; padding:11px 20px; border-radius:12px; background:linear-gradient(90deg,#5865f2,#8b5cf6); color:#fff; text-decoration:none; font-weight:600; font-size:14px; }
   </style>
 </head>
 <body>
   <div class="card">
-    <div style="font-size:42px;margin-bottom:8px;">🕵️</div>
-    <h2 style="margin:0 0 8px;">${isPriv ? "This Developer Profile Is Private" : `@${escapeHtml(cleanHandle)} Not Found`}</h2>
-    <p style="color:#a3aed0;margin:0;">${isPriv ? "The developer has set their BuildGate portfolio to private." : "Check the @handle spelling or browse active indie apps on BuildGate Hub."}</p>
-    <a class="btn" href="/hub">Explore BuildGate Hub →</a>
+    <h2 style="margin:0 0 8px;font-weight:800;">${isPriv ? "Private Developer Profile" : `@${escapeHtml(cleanHandle)} Not Found`}</h2>
+    <p style="color:#94a3b8;margin:0;font-size:14px;">${isPriv ? "This developer has set their public portfolio to private." : "No public BuildGate developer profile matches this handle."}</p>
+    <a class="btn" href="/hub">Explore BuildGate</a>
   </div>
 </body>
 </html>`;
@@ -647,74 +656,137 @@ async function handleDeveloperProfilePage(env: Env, url: URL, rawHandle: string)
   const p = data.profile;
   const handle = p.username;
   const bio = (p.bio || "").trim();
-  const shipped = Number(p.apps_graduated_count ?? 0);
-  const published = Number(p.apps_published_count ?? 0);
+  const showcase = data.showcase_items || [];
+  const liveBgCount = ownedApps.filter((a) => Boolean(a.graduated_at)).length;
+  const shipped = Math.max(Number(p.apps_graduated_count ?? 0), liveBgCount) + showcase.length;
   const triaged = Number(p.bugs_triaged_count ?? 0);
   const helped = Number(p.testers_helped_count ?? 0);
-  const karma = Number(p.karma_points ?? 50);
   const trust = Number(p.trusted_score ?? 5.0).toFixed(1);
-  const showcase = data.showcase_items || [];
-  const totalPortfolio = ownedApps.length + showcase.length;
+  const isVerifiedPublisher = Number(p.play_verified_count ?? 0) > 0 || Number(p.apps_graduated_count ?? 0) > 0;
+  const joinedLabel = formatMonthYear(p.member_since);
 
-  const ogTitle = `@${handle} — Indie Android Developer Portfolio on BuildGate`;
-  const ogDesc = bio
-    ? `${bio} • ${shipped} shipped on Google Play, ${totalPortfolio} apps in portfolio, ${trust}★ Trust on BuildGate Hub.`
-    : `Check out @${handle}’s Android apps & portfolio on BuildGate Hub (${shipped} shipped on Play, ${helped} indie apps tested, ${trust}★ Trust).`;
-  const ogImage = p.avatar_url?.trim() || `${publicOrigin}/favicon.svg`;
+  type UnifiedItem = {
+    ref: string;
+    kind: "live" | "testing" | "external";
+    title: string;
+    category: string;
+    summary: string;
+    iconUrl?: string | null;
+    href: string;
+    external: boolean;
+    screenshots: string[];
+    pkg?: string | null;
+  };
 
-  const socialPills = [
-    p.play_developer_url ? `<a class="pill-link" href="${escapeHtml(p.play_developer_url)}" target="_blank" rel="noopener">▶️ Google Play Developer ↗</a>` : "",
-    p.website_url ? `<a class="pill-link" href="${escapeHtml(p.website_url)}" target="_blank" rel="noopener">🌐 Website ↗</a>` : "",
-    p.github_url ? `<a class="pill-link" href="${escapeHtml(p.github_url)}" target="_blank" rel="noopener">🐙 GitHub ↗</a>` : "",
-    p.x_url ? `<a class="pill-link" href="${escapeHtml(p.x_url)}" target="_blank" rel="noopener">𝕏 X / Twitter ↗</a>` : "",
-  ].filter(Boolean).join("");
-
-  const appCardsHtml = [
+  const unified: UnifiedItem[] = [
     ...ownedApps.map((app) => {
       const isGrad = Boolean(app.graduated_at);
-      const isVer = Boolean(app.play_verified_at);
-      const href = isGrad
-        ? (app.production_play_url || `https://play.google.com/store/apps/details?id=${encodeURIComponent(app.package_name)}`)
-        : `${publicOrigin}/app/${encodeURIComponent(app.package_name)}`;
-      const badge = isGrad
-        ? `<span class="tag tag-mint">${isVer ? "✅ Play-Verified" : "🏆 Live on Play"}</span>`
-        : `<span class="tag tag-violet">🧪 Closed Testing</span>`;
-      return `<div class="app-card">
-        <div class="app-head">
-          ${app.icon_url ? `<img class="app-icon" src="${escapeHtml(app.icon_url)}" alt="${escapeHtml(app.title)}" />` : `<div class="app-fallback">${escapeHtml(app.title.slice(0, 1).toUpperCase())}</div>`}
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <h3 style="margin:0;font-size:17px;">${escapeHtml(app.title)}</h3>
-              ${badge}
-            </div>
-            <div style="font-size:12.5px;color:#a3aed0;">${escapeHtml(app.category || "Android")} • <code>${escapeHtml(app.package_name)}</code></div>
-          </div>
-        </div>
-        ${app.short_summary ? `<p style="margin:10px 0 14px;color:#cbd5e1;font-size:14px;">${escapeHtml(app.short_summary)}</p>` : ""}
-        <a class="chunky ${isGrad ? "chunky-mint" : "chunky-primary"}" href="${escapeHtml(href)}" ${isGrad ? `target="_blank" rel="noopener"` : ""}>${isGrad ? "▶️ View on Google Play ↗" : "🧪 Join Closed Test →"}</a>
-      </div>`;
+      return {
+        ref: `bg:${String(app.id ?? "")}`,
+        kind: (isGrad ? "live" : "testing") as "live" | "testing",
+        title: app.title,
+        category: app.category || "Android",
+        summary: (isGrad && app.graduation_note ? app.graduation_note : app.short_summary) || "",
+        iconUrl: app.icon_url,
+        href: isGrad
+          ? (app.production_play_url || `https://play.google.com/store/apps/details?id=${encodeURIComponent(app.package_name)}`)
+          : `${publicOrigin}/app/${encodeURIComponent(app.package_name)}`,
+        external: isGrad,
+        screenshots: [],
+        pkg: app.package_name,
+      };
     }),
-    ...showcase.map((s) => {
-      const shots = (s.screenshot_urls || []).slice(0, 4).map((u) =>
-        `<a href="${escapeHtml(u)}" target="_blank" rel="noopener"><img class="shot" src="${escapeHtml(u)}" alt="${escapeHtml(s.title)} screenshot" /></a>`
-      ).join("");
-      return `<div class="app-card">
-        <div class="app-head">
-          ${s.icon_url ? `<img class="app-icon" src="${escapeHtml(s.icon_url)}" alt="${escapeHtml(s.title)}" />` : `<div class="app-fallback">${escapeHtml(s.title.slice(0, 1).toUpperCase())}</div>`}
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <h3 style="margin:0;font-size:17px;">${escapeHtml(s.title)}</h3>
-              <span class="tag tag-gold">⭐ Showcase</span>
+    ...showcase.map((s) => ({
+      ref: `ext:${s.id}`,
+      kind: "external" as const,
+      title: s.title,
+      category: s.play_store_url.includes("play.google.com") ? "Google Play" : "Portfolio",
+      summary: s.short_description || "",
+      iconUrl: s.icon_url,
+      href: s.play_store_url,
+      external: true,
+      screenshots: (s.screenshot_urls || []).slice(0, 4),
+      pkg: s.package_name,
+    })),
+  ];
+
+  const featured =
+    (p.featured_app_ref ? unified.find((u) => u.ref === p.featured_app_ref) : undefined) ||
+    unified.find((u) => u.kind === "live") ||
+    unified.find((u) => u.kind === "external") ||
+    unified[0];
+
+  const ogTitle = `${handle} (@${handle}) — Developer Portfolio on BuildGate`;
+  const ogDesc = bio
+    ? `${bio} · ${shipped} shipped, ${trust} Trust score on BuildGate.`
+    : `Explore ${handle}'s Android apps and portfolio on BuildGate (${shipped} shipped, ${helped} apps tested, ${trust} Trust score).`;
+  const ogImage = p.avatar_url?.trim() || `${publicOrigin}/favicon.svg`;
+
+  const svgPlay = `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M22.018 13.298l-3.919 2.218-3.515-3.493 3.543-3.521 3.891 2.202a1.49 1.49 0 0 1 0 2.594zM1.337.924a1.486 1.486 0 0 0-.112.568v21.017c0 .217.045.419.124.6l11.155-11.087L1.337.924zm12.207 10.065l3.258-3.238L3.45.195a1.466 1.466 0 0 0-.946-.179l11.04 10.973zm0 2.067l-11 10.933c.298.036.612-.016.906-.183l13.324-7.54-3.23-3.21z"/></svg>`;
+  const svgGitHub = `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>`;
+  const svgX = `<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>`;
+  const svgGlobe = `<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm6.92 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>`;
+
+  const socialButtons = [
+    p.play_developer_url ? `<a class="icon-btn" href="${escapeHtml(p.play_developer_url)}" target="_blank" rel="noopener" aria-label="Google Play">${svgPlay}</a>` : "",
+    p.github_url ? `<a class="icon-btn" href="${escapeHtml(p.github_url)}" target="_blank" rel="noopener" aria-label="GitHub">${svgGitHub}</a>` : "",
+    p.x_url ? `<a class="icon-btn" href="${escapeHtml(p.x_url)}" target="_blank" rel="noopener" aria-label="X">${svgX}</a>` : "",
+    p.website_url ? `<a class="icon-btn" href="${escapeHtml(p.website_url)}" target="_blank" rel="noopener" aria-label="Website">${svgGlobe}</a>` : "",
+  ].filter(Boolean).join("");
+
+  const renderBadge = (kind: UnifiedItem["kind"], longLabel = false) => {
+    if (kind === "live") {
+      return `<span class="badge badge-live">${longLabel ? "Live on Google Play" : "Live"}</span>`;
+    }
+    if (kind === "testing") {
+      return `<span class="badge badge-testing">Testing</span>`;
+    }
+    return `<span class="badge badge-ext">Portfolio</span>`;
+  };
+
+  const featuredHtml = featured ? (() => {
+    const ctaText = featured.kind === "live" || featured.href.includes("play.google.com")
+      ? "Get it on Google Play"
+      : featured.kind === "testing" ? "View closed test" : "Open project";
+    const bannerInner = featured.screenshots.length > 0
+      ? `<div class="feat-shots">${featured.screenshots.map((u) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener"><img src="${escapeHtml(u)}" alt="${escapeHtml(featured.title)} preview" /></a>`).join("")}</div>`
+      : `<div class="feat-plaque">
+           ${featured.iconUrl ? `<img class="plaque-icon" src="${escapeHtml(featured.iconUrl)}" alt="${escapeHtml(featured.title)}" />` : `<div class="plaque-fallback">${escapeHtml(featured.title.slice(0, 1).toUpperCase())}</div>`}
+           <div>
+             <div style="font-weight:700;font-size:14px;color:#fff;">${escapeHtml(featured.title)}</div>
+             <div style="font-size:12px;color:rgba(255,255,255,0.72);">${escapeHtml(featured.pkg || featured.category)}</div>
+           </div>
+         </div>`;
+    return `<section class="section">
+      <div class="sec-head"><h2>Featured app</h2></div>
+      <div class="feat-card">
+        <div class="feat-banner">${bannerInner}</div>
+        <div class="feat-body">
+          <div class="app-row">
+            ${featured.iconUrl ? `<img class="app-icon-lg" src="${escapeHtml(featured.iconUrl)}" alt="${escapeHtml(featured.title)}" />` : `<div class="app-fallback-lg">${escapeHtml(featured.title.slice(0, 1).toUpperCase())}</div>`}
+            <div style="flex:1;min-width:0;">
+              <div class="app-title">${escapeHtml(featured.title)}</div>
+              <div class="app-sub">${escapeHtml(featured.category)}</div>
             </div>
-            ${s.package_name ? `<div style="font-size:12.5px;color:#a3aed0;"><code>${escapeHtml(s.package_name)}</code></div>` : ""}
+            ${renderBadge(featured.kind, true)}
           </div>
+          ${featured.summary ? `<p class="feat-desc">${escapeHtml(featured.summary)}</p>` : ""}
+          <a class="feat-cta" href="${escapeHtml(featured.href)}" ${featured.external ? `target="_blank" rel="noopener"` : ""}>${ctaText}</a>
         </div>
-        ${s.short_description ? `<p style="margin:10px 0 14px;color:#cbd5e1;font-size:14px;">${escapeHtml(s.short_description)}</p>` : ""}
-        ${shots ? `<div class="shots">${shots}</div>` : ""}
-        <a class="chunky chunky-primary" href="${escapeHtml(s.play_store_url)}" target="_blank" rel="noopener">🚀 Open Project / Store ↗</a>
-      </div>`;
-    }),
-  ].join("");
+      </div>
+    </section>`;
+  })() : "";
+
+  const tilesHtml = unified.map((item) => `
+    <a class="tile" href="${escapeHtml(item.href)}" ${item.external ? `target="_blank" rel="noopener"` : ""}>
+      ${item.iconUrl ? `<img class="tile-icon" src="${escapeHtml(item.iconUrl)}" alt="${escapeHtml(item.title)}" />` : `<div class="tile-fallback">${escapeHtml(item.title.slice(0, 1).toUpperCase())}</div>`}
+      <div style="flex:1;min-width:0;">
+        <div class="tile-title">${escapeHtml(item.title)}</div>
+        <div class="tile-sub">${escapeHtml(item.category)}</div>
+      </div>
+      ${renderBadge(item.kind, false)}
+    </a>
+  `).join("");
 
   const html = `<!DOCTYPE html>
 <html lang="en">
@@ -734,99 +806,145 @@ async function handleDeveloperProfilePage(env: Env, url: URL, rawHandle: string)
   <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <style>
-    :root { --bg:#11131f; --card:#1a1d2e; --surface:#252940; --text:#f8fafc; --muted:#a3aed0; --primary:#5865f2; --primary-ledge:#3730a3; --mint:#10b981; --mint-ledge:#059669; --border:#334155; }
+    :root { --bg:#0f172a; --surface:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --primary:#5865f2; --mint:#34d399; --amber:#fbbf24; }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:radial-gradient(circle at top center, #251e52 0%, var(--bg) 50%); color:var(--text); min-height:100vh; padding:24px 16px 64px; line-height:1.55; }
-    .wrap { max-width:760px; margin:0 auto; }
-    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
-    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; font-size:17px; }
-    .brand img { width:30px; height:30px; }
-    .hero-card { background:var(--card); border:1.5px solid var(--border); border-radius:24px; overflow:hidden; margin-bottom:18px; }
-    .banner { height:92px; background:linear-gradient(135deg, #5865f2, #a855f7, #ec4899); display:flex; align-items:flex-start; justify-content:flex-end; padding:12px 16px; }
-    .member-pill { background:rgba(255,255,255,0.22); color:#fff; font-size:12px; font-weight:700; padding:5px 11px; border-radius:999px; }
-    .hero-body { padding:18px 20px 22px; }
-    .id-row { display:flex; align-items:center; gap:16px; margin-top:-46px; margin-bottom:14px; }
-    .avatar-ring { width:84px; height:84px; border-radius:50%; padding:4px; background:conic-gradient(#6366f1,#ec4899,#f59e0b,#10b981,#6366f1); flex-shrink:0; }
-    .avatar-inner { width:100%; height:100%; border-radius:50%; background:linear-gradient(135deg,#5865f2,#ec4899); display:flex; align-items:center; justify-content:center; overflow:hidden; font-weight:800; font-size:26px; color:#fff; border:3px solid var(--card); }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; line-height:1.5; }
+    .shell { max-width:760px; margin:0 auto; padding-bottom:64px; }
+    .cover {
+      position:relative; height:152px; padding:16px 20px;
+      background-color:#0f172a;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px),
+        radial-gradient(circle at 22% 35%, rgba(88,101,242,0.52), transparent 58%),
+        radial-gradient(circle at 62% 25%, rgba(168,85,247,0.44), transparent 52%),
+        radial-gradient(circle at 88% 68%, rgba(236,72,153,0.38), transparent 48%);
+      background-size:24px 24px, 24px 24px, 100% 100%, 100% 100%, 100% 100%;
+      border-bottom:1px solid rgba(51,65,85,0.7);
+      display:flex; align-items:flex-start; justify-content:space-between;
+    }
+    .brand { display:inline-flex; align-items:center; gap:8px; color:rgba(255,255,255,0.9); text-decoration:none; font-weight:600; font-size:14px; }
+    .brand img { width:22px; height:22px; }
+    .hub-link { padding:6px 12px; border-radius:999px; background:rgba(0,0,0,0.38); border:1px solid rgba(255,255,255,0.16); color:#fff; text-decoration:none; font-size:12.5px; font-weight:600; }
+    .content { padding:0 20px; }
+    .avatar-wrap { position:relative; width:96px; height:96px; margin-top:-46px; margin-bottom:12px; }
+    .avatar-ring { width:96px; height:96px; border-radius:50%; padding:3px; background:conic-gradient(#6366f1,#ec4899,#f59e0b,#10b981,#6366f1); border:4px solid var(--bg); }
+    .avatar-inner { width:100%; height:100%; border-radius:50%; background:linear-gradient(135deg,#5865f2,#ec4899); display:flex; align-items:center; justify-content:center; overflow:hidden; font-weight:800; font-size:26px; color:#fff; }
     .avatar-inner img { width:100%; height:100%; object-fit:cover; }
-    h1 { margin:28px 0 4px; font-size:24px; font-weight:900; letter-spacing:-0.02em; }
-    .pills { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
-    .pill-link { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:var(--surface); color:var(--text); text-decoration:none; font-size:12.5px; font-weight:700; }
-    .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:22px; }
-    .stat { background:var(--card); border:1.5px solid var(--border); border-radius:18px; padding:14px; }
-    .stat .val { font-size:20px; font-weight:900; }
-    .stat .lbl { font-size:12px; color:var(--muted); font-weight:600; margin-top:3px; }
-    .cta-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
-    @media (max-width:520px) { .cta-grid { grid-template-columns:1fr; } }
-    .chunky { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 16px; border-radius:16px; font-weight:800; font-size:14px; text-decoration:none; color:#fff; }
-    .chunky-primary { background:var(--primary); border-bottom:4px solid var(--primary-ledge); }
-    .chunky-mint { background:var(--mint); border-bottom:4px solid var(--mint-ledge); }
-    .chunky-neutral { background:var(--surface); border-bottom:4px solid #0f172a; color:var(--text); }
-    .apps-grid { display:grid; grid-template-columns:1fr; gap:14px; }
-    .app-card { background:var(--card); border:1.5px solid var(--border); border-radius:24px; padding:18px; }
-    .app-head { display:flex; align-items:center; gap:14px; margin-bottom:10px; }
-    .app-icon { width:54px; height:54px; border-radius:16px; object-fit:cover; flex-shrink:0; }
-    .app-fallback { width:54px; height:54px; border-radius:16px; background:linear-gradient(135deg,#5865f2,#a855f7); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; flex-shrink:0; }
-    .tag { font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:999px; }
-    .tag-mint { background:rgba(16,185,129,0.18); color:#34d399; }
-    .tag-violet { background:rgba(88,101,242,0.22); color:#c7d2fe; }
-    .tag-gold { background:rgba(245,158,11,0.2); color:#fbbf24; }
-    .shots { display:flex; gap:10px; overflow-x:auto; margin:10px 0 14px; padding-bottom:4px; }
-    .shot { width:130px; height:210px; object-fit:cover; border-radius:14px; border:1px solid var(--border); flex-shrink:0; }
-    .foot { text-align:center; margin-top:26px; font-size:12.5px; color:var(--muted); }
+    .ver-dot { position:absolute; right:2px; bottom:2px; width:26px; height:26px; border-radius:50%; background:var(--mint); border:3px solid var(--bg); display:flex; align-items:center; justify-content:center; color:#022c22; font-weight:900; font-size:13px; }
+    h1 { margin:0; font-size:26px; font-weight:800; letter-spacing:-0.02em; }
+    .handle-row { display:flex; align-items:center; gap:8px; margin-top:2px; color:var(--muted); font-size:14.5px; }
+    .pub-pill { font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.14); color:var(--mint); border:1px solid rgba(52,211,153,0.28); }
+    .bio { margin:10px 0 0; font-size:15px; color:#e2e8f0; max-width:620px; }
+    .meta-row { display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; color:var(--muted); }
+    .links-row { display:flex; gap:10px; margin-top:14px; }
+    .icon-btn { width:40px; height:40px; border-radius:11px; background:var(--surface); border:1px solid var(--border); color:#e2e8f0; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; transition:border-color .15s; }
+    .icon-btn:hover { border-color:#6366f1; color:#fff; }
+    .actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+    @media (max-width:480px) { .actions { grid-template-columns:1fr; } }
+    .btn-primary { height:44px; border-radius:12px; background:linear-gradient(90deg,#5865f2,#8b5cf6); color:#fff; text-decoration:none; font-weight:600; font-size:14px; display:inline-flex; align-items:center; justify-content:center; }
+    .btn-secondary { height:44px; border-radius:12px; background:var(--surface); border:1px solid var(--border); color:var(--text); text-decoration:none; font-weight:600; font-size:14px; display:inline-flex; align-items:center; justify-content:center; }
+    .stats-bar { margin-top:18px; background:var(--surface); border:1px solid var(--border); border-radius:16px; display:grid; grid-template-columns:repeat(4,1fr); padding:14px 0; }
+    .stat-cell { text-align:center; padding:0 8px; border-right:1px solid var(--border); }
+    .stat-cell:last-child { border-right:none; }
+    .stat-val { font-size:18px; font-weight:800; color:var(--text); display:inline-flex; align-items:center; gap:4px; }
+    .stat-lbl { font-size:11.5px; color:var(--muted); margin-top:2px; }
+    .section { margin-top:24px; }
+    .sec-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .sec-head h2 { margin:0; font-size:17px; font-weight:800; }
+    .feat-card { background:var(--surface); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
+    .feat-banner {
+      height:152px; padding:14px 16px; display:flex; align-items:center; justify-content:center;
+      background-color:#0f172a;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px),
+        radial-gradient(circle at 24% 35%, rgba(88,101,242,0.48), transparent 60%),
+        radial-gradient(circle at 82% 65%, rgba(236,72,153,0.36), transparent 52%);
+      background-size:22px 22px, 22px 22px, 100% 100%, 100% 100%;
+    }
+    .feat-shots { display:flex; gap:10px; overflow-x:auto; max-width:100%; }
+    .feat-shots img { width:86px; height:124px; object-fit:cover; border-radius:10px; border:1px solid rgba(255,255,255,0.16); }
+    .feat-plaque { display:inline-flex; align-items:center; gap:14px; padding:14px 18px; border-radius:16px; background:rgba(0,0,0,0.38); border:1px solid rgba(255,255,255,0.14); }
+    .plaque-icon, .plaque-fallback { width:48px; height:48px; border-radius:13px; object-fit:cover; flex-shrink:0; }
+    .plaque-fallback { background:linear-gradient(135deg,#5865f2,#a855f7); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px; color:#fff; }
+    .feat-body { padding:16px; }
+    .app-row { display:flex; align-items:center; gap:12px; }
+    .app-icon-lg, .app-fallback-lg { width:52px; height:52px; border-radius:14px; object-fit:cover; flex-shrink:0; }
+    .app-fallback-lg { background:linear-gradient(135deg,#5865f2,#a855f7); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px; color:#fff; }
+    .app-title { font-weight:800; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .app-sub { font-size:12.5px; color:var(--muted); }
+    .feat-desc { margin:10px 0 0; font-size:13.5px; color:var(--muted); }
+    .feat-cta { margin-top:14px; height:44px; border-radius:12px; background:rgba(15,23,42,0.55); border:1px solid var(--border); color:var(--text); text-decoration:none; font-weight:600; font-size:13.5px; display:flex; align-items:center; justify-content:center; }
+    .feat-cta:hover { border-color:#6366f1; }
+    .badge { font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px; white-space:nowrap; }
+    .badge-live { background:rgba(16,185,129,0.14); color:var(--mint); border:1px solid rgba(52,211,153,0.25); }
+    .badge-testing { background:rgba(88,101,242,0.18); color:#a5b4fc; border:1px solid rgba(99,102,241,0.3); }
+    .badge-ext { background:rgba(148,163,184,0.12); color:var(--muted); border:1px solid rgba(148,163,184,0.22); }
+    .grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+    @media (max-width:540px) { .grid { grid-template-columns:1fr; } }
+    .tile { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:12px; display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--text); transition:border-color .15s; }
+    .tile:hover { border-color:#6366f1; }
+    .tile-icon, .tile-fallback { width:42px; height:42px; border-radius:11px; object-fit:cover; flex-shrink:0; }
+    .tile-fallback { background:linear-gradient(135deg,#5865f2,#a855f7); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:17px; color:#fff; }
+    .tile-title { font-weight:700; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .tile-sub { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .foot { text-align:center; margin-top:32px; font-size:12.5px; color:var(--muted); }
     .foot a { color:#818cf8; text-decoration:none; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="topbar">
-      <a class="brand" href="/"><img src="/favicon.svg" alt="BuildGate" /><span>BuildGate Hub</span></a>
-      <a href="/hub" style="color:#818cf8;text-decoration:none;font-size:13.5px;font-weight:800;">Open Web Dev Hub →</a>
+  <div class="shell">
+    <div class="cover">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="BuildGate" /><span>BuildGate</span></a>
+      <a class="hub-link" href="${escapeHtml(hubUrl)}">Open Web Hub</a>
     </div>
-
-    <div class="hero-card">
-      <div class="banner">
-        <span class="member-pill">🗓️ Since ${escapeHtml((p.member_since || "2026").slice(0, 10))}</span>
-      </div>
-      <div class="hero-body">
-        <div class="id-row">
-          <div class="avatar-ring">
-            <div class="avatar-inner">
-              ${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="@${escapeHtml(handle)}" />` : escapeHtml(handle.slice(0, 2).toUpperCase())}
-            </div>
-          </div>
-          <div>
-            <h1>@${escapeHtml(handle)}</h1>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <span class="tag tag-gold">${karma}⚡ Karma</span>
-              <span class="tag tag-violet">${trust}★ Trust</span>
-              ${shipped > 0 ? `<span class="tag tag-mint">✅ ${shipped} Shipped</span>` : ""}
-            </div>
+    <div class="content">
+      <div class="avatar-wrap">
+        <div class="avatar-ring">
+          <div class="avatar-inner">
+            ${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="@${escapeHtml(handle)}" />` : escapeHtml(handle.slice(0, 2).toUpperCase())}
           </div>
         </div>
-        ${bio ? `<p style="margin:0 0 12px;color:#e2e8f0;font-size:15px;">${escapeHtml(bio)}</p>` : ""}
-        ${socialPills ? `<div class="pills">${socialPills}</div>` : ""}
-        <div class="cta-grid">
-          <a class="chunky chunky-primary" href="${escapeHtml(deepLinkUrl)}">📲 Open in BuildGate App</a>
-          <a class="chunky chunky-neutral" href="${escapeHtml(hubUrl)}">💻 Interactive Profile in Hub →</a>
-        </div>
+        ${isVerifiedPublisher ? `<div class="ver-dot" title="Verified Publisher">✓</div>` : ""}
       </div>
-    </div>
 
-    <div class="stats">
-      <div class="stat"><div class="val" style="color:#34d399;">🚀 ${shipped}</div><div class="lbl">Live on Play</div></div>
-      <div class="stat"><div class="val" style="color:#818cf8;">📱 ${published}</div><div class="lbl">BuildGate Apps</div></div>
-      <div class="stat"><div class="val" style="color:#fb7185;">🐞 ${triaged}</div><div class="lbl">Bugs Triaged</div></div>
-      <div class="stat"><div class="val" style="color:#38bdf8;">🧪 ${helped}</div><div class="lbl">Apps Tested</div></div>
-    </div>
+      <h1>${escapeHtml(handle)}</h1>
+      <div class="handle-row">
+        <span>@${escapeHtml(handle)}</span>
+        ${isVerifiedPublisher ? `<span class="pub-pill">Verified Publisher</span>` : ""}
+      </div>
+      ${bio ? `<p class="bio">${escapeHtml(bio)}</p>` : ""}
+      <div class="meta-row">
+        <span>Joined ${escapeHtml(joinedLabel)}</span>
+        <span>·</span>
+        <span>${shipped === 1 ? "1 app shipped" : `${shipped} apps shipped`}</span>
+      </div>
 
-    <h2 style="font-size:19px;font-weight:900;margin:0 0 12px;">🎮 App Showcase (${totalPortfolio})</h2>
-    <div class="apps-grid">
-      ${appCardsHtml || `<div class="app-card" style="text-align:center;color:var(--muted);">No public apps in portfolio yet.</div>`}
-    </div>
+      ${socialButtons ? `<div class="links-row">${socialButtons}</div>` : ""}
 
-    <div class="foot">
-      Powered by <a href="/">BuildGate Hub</a> • Indie Android Closed Testing &amp; Developer Portfolios • <a href="https://play.google.com/store/apps/details?id=com.buildgatehub.app" target="_blank" rel="noopener">Get BuildGate on Google Play</a>
+      <div class="actions">
+        <a class="btn-primary" href="${escapeHtml(deepLinkUrl)}">Open in BuildGate App</a>
+        <a class="btn-secondary" href="${escapeHtml(hubUrl)}">View Interactive Portfolio</a>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-cell"><div class="stat-val">${shipped}</div><div class="stat-lbl">Shipped</div></div>
+        <div class="stat-cell"><div class="stat-val">${triaged}</div><div class="stat-lbl">Bugs triaged</div></div>
+        <div class="stat-cell"><div class="stat-val">${helped}</div><div class="stat-lbl">Apps tested</div></div>
+        <div class="stat-cell"><div class="stat-val">${trust} <span style="color:var(--amber);font-size:15px;">★</span></div><div class="stat-lbl">Trust score</div></div>
+      </div>
+
+      ${featuredHtml}
+
+      <section class="section">
+        <div class="sec-head"><h2>Apps (${unified.length})</h2></div>
+        ${tilesHtml ? `<div class="grid">${tilesHtml}</div>` : `<div class="tile" style="justify-content:center;color:var(--muted);padding:24px;">No public apps listed yet.</div>`}
+      </section>
+
+      <div class="foot">
+        <a href="/">BuildGate</a> · Android Closed Testing &amp; Developer Portfolios · <a href="https://play.google.com/store/apps/details?id=com.buildgatehub.app" target="_blank" rel="noopener">Google Play</a>
+      </div>
     </div>
   </div>
 </body>

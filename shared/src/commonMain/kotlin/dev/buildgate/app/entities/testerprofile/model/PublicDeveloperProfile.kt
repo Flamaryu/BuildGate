@@ -23,10 +23,21 @@ data class PublicDeveloperProfile(
     @SerialName("play_verified_count") val playVerifiedCount: Int = 0,
     @SerialName("bugs_triaged_count") val bugsTriagedCount: Int = 0,
     @SerialName("reports_filed_count") val reportsFiledCount: Int = 0,
-    @SerialName("testers_helped_count") val testersHelpedCount: Int = 0
+    @SerialName("testers_helped_count") val testersHelpedCount: Int = 0,
+    /** Owner-pinned featured app: `bg:<app_listing_id>` or `ext:<showcase_item_id>`. */
+    @SerialName("featured_app_ref") val featuredAppRef: String? = null
 ) {
     val memberSinceLabel: String
         get() = memberSinceIso.take(10).takeIf { it.length == 10 } ?: "2026"
+
+    /** e.g. "Dec 2026" — falls back to the raw year when the ISO date is missing. */
+    val memberSinceMonthYear: String
+        get() {
+            val year = memberSinceIso.take(4).takeIf { it.length == 4 } ?: return "2026"
+            val month = memberSinceIso.drop(5).take(2).toIntOrNull()
+            val names = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+            return if (month != null && month in 1..12) "${names[month - 1]} $year" else year
+        }
 }
 
 @Serializable

@@ -871,7 +871,8 @@ class SupabaseAppListingRepository(
             playVerifiedCount = profObj["play_verified_count"]?.jsonPrimitive?.intOrNull ?: 0,
             bugsTriagedCount = profObj["bugs_triaged_count"]?.jsonPrimitive?.intOrNull ?: 0,
             reportsFiledCount = profObj["reports_filed_count"]?.jsonPrimitive?.intOrNull ?: 0,
-            testersHelpedCount = profObj["testers_helped_count"]?.jsonPrimitive?.intOrNull ?: 0
+            testersHelpedCount = profObj["testers_helped_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            featuredAppRef = profObj.optStr("featured_app_ref")
         )
 
         val showcaseItems = payload["showcase_items"]
@@ -988,6 +989,14 @@ class SupabaseAppListingRepository(
                 put("p_target_handle", handle.trim())
                 put("p_reason", reason.trim())
             }
+        )
+    }
+
+    override suspend fun setFeaturedPortfolioApp(ref: String?): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        client.postgrest.rpc(
+            "set_featured_portfolio_app",
+            buildJsonObject { put("p_ref", ref?.trim().orEmpty()) }
         )
     }
 

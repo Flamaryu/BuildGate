@@ -129,6 +129,9 @@ interface AppListingRepository {
     ): Result<String>
     suspend fun deleteDeveloperShowcaseItem(itemId: String): Result<Unit>
     suspend fun reportDeveloperProfile(handle: String, reason: String): Result<Unit>
+
+    /** Pins the profile's featured app. [ref] is `bg:<id>` / `ext:<id>`, or null to clear. */
+    suspend fun setFeaturedPortfolioApp(ref: String?): Result<Unit>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -516,4 +519,6 @@ class DemoAppListingRepository : AppListingRepository {
     override suspend fun deleteDeveloperShowcaseItem(itemId: String): Result<Unit> = Result.success(Unit)
 
     override suspend fun reportDeveloperProfile(handle: String, reason: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun setFeaturedPortfolioApp(ref: String?): Result<Unit> = Result.success(Unit)
 }
