@@ -12,7 +12,9 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 actual fun rememberAppIconPicker(
     onPicked: (PickedAppIcon) -> Unit,
-    onError: (String) -> Unit
+    onError: (String) -> Unit,
+    requireSquare: Boolean,
+    maxDimension: Int
 ): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
@@ -35,7 +37,7 @@ actual fun rememberAppIconPicker(
             return@rememberLauncherForActivityResult
         }
 
-        when (val result = AppIconValidator.validate(bytes, fileName)) {
+        when (val result = AppIconValidator.validate(bytes, fileName, requireSquare, maxDimension)) {
             is AppIconValidationResult.Valid -> onPicked(result.icon)
             is AppIconValidationResult.Invalid -> onError(result.reason)
         }

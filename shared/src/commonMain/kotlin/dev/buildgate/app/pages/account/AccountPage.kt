@@ -59,6 +59,11 @@ import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.features.auth.AuthUiEvent
 import dev.buildgate.app.features.auth.AuthViewModel
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgAvatar
+import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgChunkyButton
+import dev.buildgate.app.shared.designsystem.BgGradients
 import dev.buildgate.app.shared.notifications.DailyQueueReminderPreferences
 import dev.buildgate.app.shared.notifications.sendTestDailyQueueReminder
 import dev.buildgate.app.shared.notifications.supportsLocalReminders
@@ -77,6 +82,7 @@ import org.koin.compose.koinInject
 @Composable
 fun AccountPage(
     viewModel: AuthViewModel,
+    onOpenDeveloperProfile: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val session by viewModel.sessionState.collectAsState()
@@ -809,26 +815,29 @@ fun AccountPage(
             if (session.isLoggedIn && session.profile != null) {
                 val profile = session.profile!!
                 item {
-                    Card(
+                    BgCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        accentBrush = BgGradients.heroPrimary
                     ) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                BgAvatar(
+                                    handle = profile.username,
+                                    avatarUrl = profile.avatarUrl,
+                                    size = 64.dp,
+                                    onClick = { onOpenDeveloperProfile(profile.username) }
+                                )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = profile.username,
+                                        text = "@${profile.username}",
                                         style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.ExtraBold
                                     )
                                     Text(
                                         text = session.user?.email.orEmpty(),
@@ -843,6 +852,13 @@ fun AccountPage(
                                     Text(stringResource(Res.string.account_btn_sign_out))
                                 }
                             }
+
+                            BgChunkyButton(
+                                text = stringResource(Res.string.account_btn_view_profile),
+                                tone = BgButtonTone.PRIMARY,
+                                onClick = { onOpenDeveloperProfile(profile.username) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
 
                             HorizontalDivider()
 

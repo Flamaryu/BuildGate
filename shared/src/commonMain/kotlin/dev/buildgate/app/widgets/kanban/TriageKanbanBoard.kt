@@ -42,6 +42,7 @@ fun TriageKanbanBoard(
     onStatusChange: (String, FeedbackStatus) -> Unit,
     onUpvote: (String) -> Unit,
     onItemSelect: (FeedbackItem) -> Unit,
+    onAuthorClick: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val openItems = items.filter { it.status == FeedbackStatus.OPEN }
@@ -61,6 +62,7 @@ fun TriageKanbanBoard(
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
+            onAuthorClick = onAuthorClick,
             modifier = Modifier.weight(1f)
         )
 
@@ -73,6 +75,7 @@ fun TriageKanbanBoard(
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
+            onAuthorClick = onAuthorClick,
             modifier = Modifier.weight(1f)
         )
 
@@ -85,6 +88,7 @@ fun TriageKanbanBoard(
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
+            onAuthorClick = onAuthorClick,
             modifier = Modifier.weight(1f)
         )
     }
@@ -100,27 +104,28 @@ private fun KanbanColumn(
     onStatusChange: (String, FeedbackStatus) -> Unit,
     onUpvote: (String) -> Unit,
     onItemSelect: (FeedbackItem) -> Unit,
+    onAuthorClick: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -136,7 +141,8 @@ private fun KanbanColumn(
                     FeedbackItemCard(
                         item = item,
                         onUpvoteClick = { onUpvote(item.id) },
-                        onCardClick = { onItemSelect(item) }
+                        onCardClick = { onItemSelect(item) },
+                        onAuthorClick = onAuthorClick
                     )
 
                     if (canTriage) {

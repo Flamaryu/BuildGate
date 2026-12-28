@@ -15,9 +15,11 @@ import org.w3c.files.FileReader
 @Composable
 actual fun rememberAppIconPicker(
     onPicked: (PickedAppIcon) -> Unit,
-    onError: (String) -> Unit
+    onError: (String) -> Unit,
+    requireSquare: Boolean,
+    maxDimension: Int
 ): () -> Unit {
-    return remember(onPicked, onError) {
+    return remember(onPicked, onError, requireSquare, maxDimension) {
         {
             val input = document.createElement("input") as HTMLInputElement
             input.type = "file"
@@ -33,7 +35,7 @@ actual fun rememberAppIconPicker(
                         } else {
                             val int8 = Int8Array(buffer)
                             val bytes = ByteArray(int8.length) { i -> int8[i] }
-                            when (val res = AppIconValidator.validate(bytes, file.name)) {
+                            when (val res = AppIconValidator.validate(bytes, file.name, requireSquare, maxDimension)) {
                                 is AppIconValidationResult.Valid -> onPicked(res.icon)
                                 is AppIconValidationResult.Invalid -> onError(res.reason)
                             }

@@ -67,7 +67,9 @@ data class AppListing(
     @SerialName("graduated_at") val graduatedAtIso: String? = null,
     @SerialName("production_play_url") val productionPlayUrl: String? = null,
     @SerialName("graduation_note") val graduationNote: String? = null,
-    @SerialName("play_verified_at") val playVerifiedAtIso: String? = null
+    @SerialName("play_verified_at") val playVerifiedAtIso: String? = null,
+    @SerialName("owner_username") val ownerUsername: String = "",
+    @SerialName("owner_avatar_url") val ownerAvatarUrl: String? = null
 ) {
     val hasDeepLinkHandshake: Boolean
         get() = !deepLinkScheme.isNullOrBlank()

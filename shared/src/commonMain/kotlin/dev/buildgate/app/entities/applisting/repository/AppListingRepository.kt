@@ -2,6 +2,9 @@ package dev.buildgate.app.entities.applisting.repository
 
 import dev.buildgate.app.entities.applisting.model.AppBoostType
 import dev.buildgate.app.entities.applisting.model.AppListing
+import dev.buildgate.app.entities.testerprofile.model.DeveloperProfileLookupResult
+import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
+import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.shared.time.BuildGateClock
 import kotlinx.coroutines.flow.Flow
@@ -104,6 +107,28 @@ interface AppListingRepository {
         targetLang: String,
         appId: String? = null
     ): Result<String>
+
+    suspend fun getPublicDeveloperProfile(handleOrId: String): Result<DeveloperProfileLookupResult>
+    suspend fun updateDeveloperProfile(
+        bio: String,
+        avatarUrl: String?,
+        websiteUrl: String?,
+        githubUrl: String?,
+        xUrl: String?,
+        playDeveloperUrl: String?,
+        isProfilePublic: Boolean
+    ): Result<DeveloperProfileLookupResult>
+    suspend fun upsertDeveloperShowcaseItem(
+        itemId: String? = null,
+        title: String,
+        packageName: String? = null,
+        playStoreUrl: String,
+        shortDescription: String,
+        iconUrl: String? = null,
+        screenshotUrls: List<String> = emptyList()
+    ): Result<String>
+    suspend fun deleteDeveloperShowcaseItem(itemId: String): Result<Unit>
+    suspend fun reportDeveloperProfile(handle: String, reason: String): Result<Unit>
 }
 
 class DemoAppListingRepository : AppListingRepository {
@@ -446,4 +471,49 @@ class DemoAppListingRepository : AppListingRepository {
         targetLang: String,
         appId: String?
     ): Result<String> = Result.success(text)
+
+    override suspend fun getPublicDeveloperProfile(handleOrId: String): Result<DeveloperProfileLookupResult> =
+        Result.success(
+            DeveloperProfileLookupResult(
+                found = true,
+                isOwner = true,
+                profile = PublicDeveloperProfile(
+                    id = "tester_1",
+                    username = handleOrId.trim().removePrefix("@").ifBlank { "AlexDeveloper" },
+                    bio = "Indie Android creator shipping cozy games & productivity tools with Kotlin Multiplatform.",
+                    karmaPoints = 340,
+                    trustedScore = 4.95,
+                    appsPublishedCount = 3,
+                    appsGraduatedCount = 2,
+                    playVerifiedCount = 2,
+                    bugsTriagedCount = 14,
+                    testersHelpedCount = 6
+                ),
+                showcaseItems = emptyList()
+            )
+        )
+
+    override suspend fun updateDeveloperProfile(
+        bio: String,
+        avatarUrl: String?,
+        websiteUrl: String?,
+        githubUrl: String?,
+        xUrl: String?,
+        playDeveloperUrl: String?,
+        isProfilePublic: Boolean
+    ): Result<DeveloperProfileLookupResult> = getPublicDeveloperProfile("AlexDeveloper")
+
+    override suspend fun upsertDeveloperShowcaseItem(
+        itemId: String?,
+        title: String,
+        packageName: String?,
+        playStoreUrl: String,
+        shortDescription: String,
+        iconUrl: String?,
+        screenshotUrls: List<String>
+    ): Result<String> = Result.success(itemId ?: "demo_showcase_1")
+
+    override suspend fun deleteDeveloperShowcaseItem(itemId: String): Result<Unit> = Result.success(Unit)
+
+    override suspend fun reportDeveloperProfile(handle: String, reason: String): Result<Unit> = Result.success(Unit)
 }

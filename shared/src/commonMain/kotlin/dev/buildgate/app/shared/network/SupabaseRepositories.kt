@@ -29,8 +29,11 @@ import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository
 import dev.buildgate.app.entities.feedbackitem.repository.StatusUpdateResult
+import dev.buildgate.app.entities.testerprofile.model.DeveloperProfileLookupResult
+import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
 import dev.buildgate.app.entities.testerprofile.model.KarmaEntry
 import dev.buildgate.app.entities.testerprofile.model.KarmaReason
+import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
 import dev.buildgate.app.entities.testerprofile.model.TesterProfile
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.shared.platform.DeviceMetadata
@@ -834,6 +837,158 @@ class SupabaseAppListingRepository(
             ?: error("Translation returned empty text.")
         localTranslationCache[cacheKey] = translated
         translated
+    }
+
+    private fun parseDeveloperProfileResult(payload: JsonObject): DeveloperProfileLookupResult {
+        val found = payload["found"]?.jsonPrimitive?.booleanOrNull == true
+        val isPrivate = payload["is_private"]?.jsonPrimitive?.booleanOrNull == true
+        val isOwner = payload["is_owner"]?.jsonPrimitive?.booleanOrNull == true
+        if (!found) {
+            return DeveloperProfileLookupResult(found = false, isPrivate = isPrivate, isOwner = isOwner)
+        }
+        val profObj = payload["profile"]?.let { runCatching { it.jsonObject }.getOrNull() }
+            ?: return DeveloperProfileLookupResult(found = false)
+
+        fun JsonObject.optStr(key: String): String? =
+            this[key]?.jsonPrimitive?.content?.takeIf { it != "null" && it.isNotBlank() }
+
+        val profile = PublicDeveloperProfile(
+            id = profObj.optStr("id").orEmpty(),
+            username = profObj.optStr("username") ?: "Developer",
+            bio = profObj["bio"]?.jsonPrimitive?.content?.takeIf { it != "null" }.orEmpty(),
+            avatarUrl = profObj.optStr("avatar_url"),
+            websiteUrl = profObj.optStr("website_url"),
+            githubUrl = profObj.optStr("github_url"),
+            xUrl = profObj.optStr("x_url"),
+            playDeveloperUrl = profObj.optStr("play_developer_url"),
+            isProfilePublic = profObj["is_profile_public"]?.jsonPrimitive?.booleanOrNull ?: true,
+            karmaPoints = profObj["karma_points"]?.jsonPrimitive?.intOrNull ?: 50,
+            trustedScore = profObj["trusted_score"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: 5.0,
+            completedCampaignsCount = profObj["completed_campaigns_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            memberSinceIso = profObj.optStr("member_since").orEmpty(),
+            appsPublishedCount = profObj["apps_published_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            appsGraduatedCount = profObj["apps_graduated_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            playVerifiedCount = profObj["play_verified_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            bugsTriagedCount = profObj["bugs_triaged_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            reportsFiledCount = profObj["reports_filed_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            testersHelpedCount = profObj["testers_helped_count"]?.jsonPrimitive?.intOrNull ?: 0
+        )
+
+        val showcaseItems = payload["showcase_items"]
+            ?.let { runCatching { it.jsonArray }.getOrNull() }
+            ?.mapNotNull { el ->
+                val obj = runCatching { el.jsonObject }.getOrNull() ?: return@mapNotNull null
+                val title = obj.optStr("title") ?: return@mapNotNull null
+                val playUrl = obj.optStr("play_store_url") ?: return@mapNotNull null
+                val shots = obj["screenshot_urls"]
+                    ?.let { runCatching { it.jsonArray }.getOrNull() }
+                    ?.mapNotNull { s -> s.jsonPrimitive.content.takeIf { it != "null" && it.startsWith("https://") } }
+                    .orEmpty()
+                DeveloperShowcaseItem(
+                    id = obj.optStr("id").orEmpty(),
+                    ownerId = obj.optStr("owner_id").orEmpty(),
+                    title = title,
+                    packageName = obj.optStr("package_name"),
+                    playStoreUrl = playUrl,
+                    shortDescription = obj["short_description"]?.jsonPrimitive?.content?.takeIf { it != "null" }.orEmpty(),
+                    iconUrl = obj.optStr("icon_url"),
+                    screenshotUrls = shots,
+                    sortOrder = obj["sort_order"]?.jsonPrimitive?.intOrNull ?: 0,
+                    createdAtIso = obj.optStr("created_at").orEmpty()
+                )
+            }
+            .orEmpty()
+
+        return DeveloperProfileLookupResult(
+            found = true,
+            isPrivate = false,
+            isOwner = isOwner,
+            profile = profile,
+            showcaseItems = showcaseItems
+        )
+    }
+
+    override suspend fun getPublicDeveloperProfile(handleOrId: String): Result<DeveloperProfileLookupResult> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val response = client.postgrest.rpc(
+            "get_public_developer_profile",
+            buildJsonObject { put("p_handle_or_id", handleOrId.trim()) }
+        )
+        val payload = Json.parseToJsonElement(response.data).jsonObject
+        parseDeveloperProfileResult(payload)
+    }
+
+    override suspend fun updateDeveloperProfile(
+        bio: String,
+        avatarUrl: String?,
+        websiteUrl: String?,
+        githubUrl: String?,
+        xUrl: String?,
+        playDeveloperUrl: String?,
+        isProfilePublic: Boolean
+    ): Result<DeveloperProfileLookupResult> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val response = client.postgrest.rpc(
+            "update_developer_profile",
+            buildJsonObject {
+                put("p_bio", bio.trim())
+                avatarUrl?.takeIf { it.isNotBlank() }?.let { put("p_avatar_url", it.trim()) }
+                websiteUrl?.takeIf { it.isNotBlank() }?.let { put("p_website_url", it.trim()) }
+                githubUrl?.takeIf { it.isNotBlank() }?.let { put("p_github_url", it.trim()) }
+                xUrl?.takeIf { it.isNotBlank() }?.let { put("p_x_url", it.trim()) }
+                playDeveloperUrl?.takeIf { it.isNotBlank() }?.let { put("p_play_developer_url", it.trim()) }
+                put("p_is_profile_public", isProfilePublic)
+            }
+        )
+        refreshAll()
+        val payload = Json.parseToJsonElement(response.data).jsonObject
+        parseDeveloperProfileResult(payload)
+    }
+
+    override suspend fun upsertDeveloperShowcaseItem(
+        itemId: String?,
+        title: String,
+        packageName: String?,
+        playStoreUrl: String,
+        shortDescription: String,
+        iconUrl: String?,
+        screenshotUrls: List<String>
+    ): Result<String> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val response = client.postgrest.rpc(
+            "upsert_developer_showcase_item",
+            buildJsonObject {
+                itemId?.toLongOrNull()?.let { put("p_item_id", it) }
+                put("p_title", title.trim())
+                packageName?.takeIf { it.isNotBlank() }?.let { put("p_package_name", it.trim()) }
+                put("p_play_store_url", playStoreUrl.trim())
+                put("p_short_description", shortDescription.trim())
+                iconUrl?.takeIf { it.isNotBlank() }?.let { put("p_icon_url", it.trim()) }
+                put("p_screenshot_urls", JsonArray(screenshotUrls.take(4).map { JsonPrimitive(it.trim()) }))
+            }
+        )
+        val obj = Json.parseToJsonElement(response.data).jsonObject
+        obj["id"]?.jsonPrimitive?.content.orEmpty()
+    }
+
+    override suspend fun deleteDeveloperShowcaseItem(itemId: String): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericId = itemId.toLongOrNull() ?: error("Invalid showcase item ID")
+        client.postgrest.rpc(
+            "delete_developer_showcase_item",
+            buildJsonObject { put("p_item_id", numericId) }
+        )
+    }
+
+    override suspend fun reportDeveloperProfile(handle: String, reason: String): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        client.postgrest.rpc(
+            "report_developer_profile",
+            buildJsonObject {
+                put("p_target_handle", handle.trim())
+                put("p_reason", reason.trim())
+            }
+        )
     }
 
     override fun getMissionsForApp(appId: String): Flow<List<TestMission>> =

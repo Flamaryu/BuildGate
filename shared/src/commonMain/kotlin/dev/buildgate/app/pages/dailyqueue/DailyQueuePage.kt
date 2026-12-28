@@ -52,6 +52,10 @@ import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.features.verifysession.SessionUiEvent
 import dev.buildgate.app.features.verifysession.VerifySessionViewModel
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgChunkyButton
+import dev.buildgate.app.shared.designsystem.BgGradients
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.session.QaSessionCoordinator
 import dev.buildgate.app.shared.time.BuildGateClock
@@ -70,6 +74,7 @@ fun DailyQueuePage(
     verifySessionViewModel: VerifySessionViewModel,
     onOpenTriageForApp: (String) -> Unit,
     onBrowseDiscovery: () -> Unit,
+    onOpenDeveloperProfile: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val allListings by remember(appListingRepository) { appListingRepository.getListings() }.collectAsState(initial = emptyList())
@@ -178,27 +183,28 @@ fun DailyQueuePage(
         ) {
             if (enrolledApps.isEmpty()) {
                 item {
-                    Card(
+                    BgCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp)
+                        accentBrush = BgGradients.karmaFlame
                     ) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Text(
                                 text = stringResource(Res.string.queue_empty_title),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 text = stringResource(Res.string.queue_empty_body),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Button(onClick = onBrowseDiscovery, shape = RoundedCornerShape(12.dp)) {
-                                Text(stringResource(Res.string.queue_btn_browse_discovery))
-                            }
+                            BgChunkyButton(
+                                text = stringResource(Res.string.queue_btn_browse_discovery),
+                                leadingEmoji = "🔍",
+                                onClick = onBrowseDiscovery
+                            )
                         }
                     }
                 }
@@ -369,7 +375,8 @@ fun DailyQueuePage(
                                 onOptInClick = { verifySessionViewModel.openPlayOptInAndMarkAccepted() },
                                 onRefreshInstallClick = { verifySessionViewModel.refreshInstallStatus() },
                                 onEnableOverlayClick = { verifySessionViewModel.requestOverlayPermission() },
-                                onEnableUsageAccessClick = { verifySessionViewModel.requestUsageStatsPermission() }
+                                onEnableUsageAccessClick = { verifySessionViewModel.requestUsageStatsPermission() },
+                                onDeveloperClick = onOpenDeveloperProfile
                             )
                         }
                     }

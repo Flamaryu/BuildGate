@@ -47,6 +47,7 @@ fun SessionVerificationPage(
     viewModel: VerifySessionViewModel,
     onNavigateBack: () -> Unit,
     onOpenTriageBoard: (String) -> Unit = {},
+    onOpenDeveloperProfile: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -152,7 +153,8 @@ fun SessionVerificationPage(
                         onOptInClick = { viewModel.openPlayOptInAndMarkAccepted() },
                         onRefreshInstallClick = { viewModel.refreshInstallStatus() },
                         onEnableOverlayClick = { viewModel.requestOverlayPermission() },
-                        onEnableUsageAccessClick = { viewModel.requestUsageStatsPermission() }
+                        onEnableUsageAccessClick = { viewModel.requestUsageStatsPermission() },
+                        onDeveloperClick = onOpenDeveloperProfile
                     )
                 }
 

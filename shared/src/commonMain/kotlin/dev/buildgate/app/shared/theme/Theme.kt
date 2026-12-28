@@ -2,10 +2,17 @@ package dev.buildgate.app.shared.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.buildgate.app.shared.designsystem.DarkBgExtendedColors
+import dev.buildgate.app.shared.designsystem.LightBgExtendedColors
+import dev.buildgate.app.shared.designsystem.LocalBgColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -109,21 +116,38 @@ private val OledBlackColorScheme = darkColorScheme(
     outline = Color(0xFF272736)
 )
 
+private val PlayfulShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
+
 @Composable
 fun BuildGateTheme(
     themeMode: BuildGateThemeMode = BuildGateThemeMode.SYSTEM,
     content: @Composable () -> Unit
 ) {
+    val isDark = when (themeMode) {
+        BuildGateThemeMode.SYSTEM -> isSystemInDarkTheme()
+        BuildGateThemeMode.LIGHT -> false
+        BuildGateThemeMode.DARK, BuildGateThemeMode.OLED -> true
+    }
     val colorScheme = when (themeMode) {
-        BuildGateThemeMode.SYSTEM -> if (isSystemInDarkTheme()) DarkColorScheme else LightColorScheme
+        BuildGateThemeMode.SYSTEM -> if (isDark) DarkColorScheme else LightColorScheme
         BuildGateThemeMode.LIGHT -> LightColorScheme
         BuildGateThemeMode.DARK -> DarkColorScheme
         BuildGateThemeMode.OLED -> OledBlackColorScheme
     }
+    val extendedColors = if (isDark) DarkBgExtendedColors else LightBgExtendedColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = BuildGateTypography,
-        content = content
-    )
+    CompositionLocalProvider(LocalBgColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = BuildGateTypography,
+            shapes = PlayfulShapes,
+            content = content
+        )
+    }
 }

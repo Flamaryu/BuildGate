@@ -107,6 +107,7 @@ fun TriageBoardPage(
     onPublishNewApp: () -> Unit = {},
     onNavigateToAccount: () -> Unit = {},
     onNavigateToDiscovery: () -> Unit = {},
+    onOpenDeveloperProfile: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val triageState by triageViewModel.uiState.collectAsState()
@@ -297,7 +298,8 @@ fun TriageBoardPage(
                                         onStatusChange = { id, st -> triageViewModel.updateStatus(id, st) },
                                         onUpvote = { id -> triageViewModel.upvote(id) },
                                         onSelectItem = { item -> triageViewModel.selectItem(item) },
-                                        onOpenMediaUrl = { url -> platformVerifier.openExternalUrl(url) }
+                                        onOpenMediaUrl = { url -> platformVerifier.openExternalUrl(url) },
+                                        onOpenDeveloperProfile = onOpenDeveloperProfile
                                     )
                                 }
 
@@ -399,7 +401,8 @@ fun TriageBoardPage(
                                                 canTriage = triageState.canTriage,
                                                 onOpenMediaUrl = { platformVerifier.openExternalUrl(it) },
                                                 onStatusChange = { status -> triageViewModel.updateStatus(sel.id, status) },
-                                                onClose = { triageViewModel.selectItem(null) }
+                                                onClose = { triageViewModel.selectItem(null) },
+                                                onOpenDeveloperProfile = onOpenDeveloperProfile
                                             )
                                         }
                                     }
@@ -420,7 +423,8 @@ fun TriageBoardPage(
                                                 FeedbackItemCard(
                                                     item = item,
                                                     onUpvoteClick = { triageViewModel.upvote(item.id) },
-                                                    onCardClick = { triageViewModel.selectItem(item) }
+                                                    onCardClick = { triageViewModel.selectItem(item) },
+                                                    onAuthorClick = onOpenDeveloperProfile
                                                 )
                                                 if (triageState.canTriage) {
                                                     val (nextStatus, nextLabel) = when (item.status) {
@@ -1428,7 +1432,8 @@ private fun DesktopTriageWorkspace(
     onStatusChange: (String, FeedbackStatus) -> Unit,
     onUpvote: (String) -> Unit,
     onSelectItem: (FeedbackItem?) -> Unit,
-    onOpenMediaUrl: (String) -> Unit
+    onOpenMediaUrl: (String) -> Unit,
+    onOpenDeveloperProfile: (String) -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -1451,6 +1456,7 @@ private fun DesktopTriageWorkspace(
                     onStatusChange = onStatusChange,
                     onUpvote = onUpvote,
                     onItemSelect = { onSelectItem(it) },
+                    onAuthorClick = onOpenDeveloperProfile,
                     modifier = Modifier.weight(1f)
                 )
 
@@ -1475,7 +1481,8 @@ private fun DesktopTriageWorkspace(
                                 canTriage = canTriage,
                                 onOpenMediaUrl = onOpenMediaUrl,
                                 onStatusChange = { status -> onStatusChange(selectedItem.id, status) },
-                                onClose = { onSelectItem(null) }
+                                onClose = { onSelectItem(null) },
+                                onOpenDeveloperProfile = onOpenDeveloperProfile
                             )
                         }
                     }
@@ -3327,11 +3334,12 @@ private fun SelectedFeedbackDetailCard(
     canTriage: Boolean,
     onOpenMediaUrl: (String) -> Unit,
     onStatusChange: (FeedbackStatus) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onOpenDeveloperProfile: (String) -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f))
     ) {
         Column(
@@ -3343,7 +3351,8 @@ private fun SelectedFeedbackDetailCard(
                 canTriage = canTriage,
                 onOpenMediaUrl = onOpenMediaUrl,
                 onStatusChange = onStatusChange,
-                onClose = onClose
+                onClose = onClose,
+                onOpenDeveloperProfile = onOpenDeveloperProfile
             )
         }
     }
@@ -3355,7 +3364,8 @@ private fun SelectedFeedbackDetailContent(
     canTriage: Boolean,
     onOpenMediaUrl: (String) -> Unit,
     onStatusChange: (FeedbackStatus) -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onOpenDeveloperProfile: (String) -> Unit = {}
 ) {
     val detailPlatformVerifier: dev.buildgate.app.shared.platform.PlatformVerifier = koinInject()
     var copiedGithubNotice by remember(item.id) { mutableStateOf(false) }
@@ -3368,17 +3378,34 @@ private fun SelectedFeedbackDetailContent(
         Text(
             text = "Inspecting: ${item.title}",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.weight(1f)
         )
         TextButton(onClick = onClose) { Text("Close ✕") }
     }
 
-    Text(
-        text = "${item.category.name} · Build ${item.buildVersion} · By ${item.authorUsername}",
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary
-    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = "${item.category.name} · Build ${item.buildVersion} · By",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = "@${item.authorUsername}",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .clickable {
+                    if (item.authorUsername.isNotBlank()) onOpenDeveloperProfile(item.authorUsername)
+                }
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+        )
+    }
 
     Text(text = item.description, style = MaterialTheme.typography.bodyMedium)
     InlineTranslateBlock(
@@ -3472,14 +3499,16 @@ private fun SelectedFeedbackDetailContent(
     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
     FeedbackRepliesThread(
         feedbackId = item.id,
-        canModerateAll = canTriage
+        canModerateAll = canTriage,
+        onOpenDeveloperProfile = onOpenDeveloperProfile
     )
 }
 
 @Composable
 private fun FeedbackRepliesThread(
     feedbackId: String,
-    canModerateAll: Boolean
+    canModerateAll: Boolean,
+    onOpenDeveloperProfile: (String) -> Unit = {}
 ) {
     val feedbackRepo: dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository = koinInject()
     val authRepo: dev.buildgate.app.entities.auth.repository.AuthRepository = koinInject()
@@ -3528,10 +3557,18 @@ private fun FeedbackRepliesThread(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = comment.authorUsername,
+                                    text = "@${comment.authorUsername}",
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .clickable {
+                                            if (comment.authorUsername.isNotBlank()) {
+                                                onOpenDeveloperProfile(comment.authorUsername)
+                                            }
+                                        }
+                                        .padding(vertical = 1.dp)
                                 )
                                 comment.replyToUsername?.takeIf { it.isNotBlank() }?.let { targetName ->
                                     Text(

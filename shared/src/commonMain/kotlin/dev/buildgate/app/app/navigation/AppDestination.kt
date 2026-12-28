@@ -40,6 +40,9 @@ sealed interface BuildGateRoute {
     data class EditApp(val appId: String) : BuildGateRoute
 
     @Serializable
+    data class DeveloperProfile(val handle: String) : BuildGateRoute
+
+    @Serializable
     data object Account : BuildGateRoute
 }
 
@@ -68,6 +71,9 @@ object DeepLinkRouter {
     fun buildShareableCampaignUrl(packageName: String): String =
         "https://buildgatehub.com/app/$packageName"
 
+    fun buildShareableProfileUrl(handle: String): String =
+        "https://buildgatehub.com/dev/${handle.trim().removePrefix("@")}"
+
     fun buildAndroidDeepLinkUrl(packageName: String): String =
         "buildgate://app/$packageName"
 
@@ -79,6 +85,7 @@ object DeepLinkRouter {
         is BuildGateRoute.ProductionPacket -> "#/packet/${route.appId}"
         BuildGateRoute.PublishApp -> "#/publish"
         is BuildGateRoute.EditApp -> "#/edit/${route.appId}"
+        is BuildGateRoute.DeveloperProfile -> "#/dev/${route.handle.trim().removePrefix("@")}"
         BuildGateRoute.Account -> "#/account"
     }
 
@@ -134,6 +141,9 @@ object DeepLinkRouter {
             )
             "packet" -> segments.getOrNull(1)?.let {
                 IncomingDeepLink.Navigate(BuildGateRoute.ProductionPacket(it))
+            }
+            "dev" -> segments.getOrNull(1)?.let {
+                IncomingDeepLink.Navigate(BuildGateRoute.DeveloperProfile(it.removePrefix("@")))
             }
             else -> null
         }

@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,10 +66,13 @@ import dev.buildgate.app.pages.account.AccountPage
 import dev.buildgate.app.pages.dailyqueue.DailyQueuePage
 import dev.buildgate.app.pages.discovery.DiscoveryPage
 import dev.buildgate.app.pages.packet.ProductionPacketPage
+import dev.buildgate.app.pages.profile.DeveloperProfilePage
 import dev.buildgate.app.pages.publish.PublishAppPage
 import dev.buildgate.app.pages.sessionverification.SessionVerificationPage
 import dev.buildgate.app.pages.triageboard.TriageBoardPage
 import dev.buildgate.app.app.di.koinScopedViewModel
+import dev.buildgate.app.shared.designsystem.BgAvatar
+import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.notifications.DailyQueueReminderPreferences
 import dev.buildgate.app.shared.notifications.syncDailyQueueReminder
 import dev.buildgate.app.shared.theme.BuildGateTheme
@@ -201,6 +205,13 @@ fun AppShell() {
                     is BuildGateRoute.TriageBoard, is BuildGateRoute.ProductionPacket -> TopLevelTab.TRIAGE_BOARD
                     BuildGateRoute.PublishApp, is BuildGateRoute.EditApp -> TopLevelTab.PUBLISH_APP
                     BuildGateRoute.Account -> TopLevelTab.ACCOUNT
+                    is BuildGateRoute.DeveloperProfile -> {
+                        if (authSession.isLoggedIn && route.handle.equals(currentUsername, ignoreCase = true)) {
+                            TopLevelTab.ACCOUNT
+                        } else {
+                            activeTab
+                        }
+                    }
                 }.name
                 syncBrowserRouteHash(DeepLinkRouter.toWebHash(route))
                 navController.navigate(route) {
@@ -307,6 +318,9 @@ fun AppShell() {
                                 onOpenAccount = {
                                     navigateTo(BuildGateRoute.Account)
                                 },
+                                onOpenDeveloperProfile = { handle ->
+                                    navigateTo(BuildGateRoute.DeveloperProfile(handle))
+                                },
                                 unreadNotificationCount = unreadNotificationCount,
                                 onOpenNotifications = {
                                     shellScope.launch { notificationRepo.refresh() }
@@ -324,6 +338,9 @@ fun AppShell() {
                                 onNavigateBack = { navigateTo(BuildGateRoute.Discovery) },
                                 onOpenTriageBoard = { resolvedAppId ->
                                     navigateTo(BuildGateRoute.TriageBoard(resolvedAppId))
+                                },
+                                onOpenDeveloperProfile = { handle ->
+                                    navigateTo(BuildGateRoute.DeveloperProfile(handle))
                                 }
                             )
                         }
@@ -352,6 +369,9 @@ fun AppShell() {
                                 },
                                 onNavigateToDiscovery = {
                                     navigateTo(BuildGateRoute.Discovery)
+                                },
+                                onOpenDeveloperProfile = { handle ->
+                                    navigateTo(BuildGateRoute.DeveloperProfile(handle))
                                 }
                             )
                         }
@@ -367,6 +387,9 @@ fun AppShell() {
                                 },
                                 onBrowseDiscovery = {
                                     navigateTo(BuildGateRoute.Discovery)
+                                },
+                                onOpenDeveloperProfile = { handle ->
+                                    navigateTo(BuildGateRoute.DeveloperProfile(handle))
                                 }
                             )
                         }
@@ -418,7 +441,30 @@ fun AppShell() {
                         }
 
                         composable<BuildGateRoute.Account> {
-                            AccountPage(viewModel = authViewModel)
+                            AccountPage(
+                                viewModel = authViewModel,
+                                onOpenDeveloperProfile = { handle ->
+                                    navigateTo(BuildGateRoute.DeveloperProfile(handle))
+                                }
+                            )
+                        }
+
+                        composable<BuildGateRoute.DeveloperProfile> { backStackEntry ->
+                            val route: BuildGateRoute.DeveloperProfile = backStackEntry.toRoute()
+                            DeveloperProfilePage(
+                                handleOrId = route.handle,
+                                currentUserId = liveUserId,
+                                isSignedIn = liveAuthSession.isLoggedIn,
+                                appListingRepository = appListingRepo,
+                                onNavigateBack = {
+                                    if (!navController.popBackStack()) {
+                                        navigateTo(BuildGateRoute.Discovery)
+                                    }
+                                },
+                                onOpenCampaign = { pkg ->
+                                    navigateTo(BuildGateRoute.AppCampaign(pkg))
+                                }
+                            )
                         }
                     }
                 }
@@ -438,6 +484,7 @@ fun AppShell() {
                             isSignedIn = authSession.isLoggedIn,
                             isDemoMode = authSession.isDemoMode,
                             username = currentUsername,
+                            avatarUrl = authSession.profile?.avatarUrl,
                             karmaPoints = authSession.profile?.karmaPoints ?: 0,
                             themeMode = themeMode,
                             onCycleTheme = { BuildGateThemePreferences.cycleThemeMode() },
@@ -447,6 +494,7 @@ fun AppShell() {
                                 showNotificationsSheet = true
                             },
                             onOpenKarmaInfo = { showKarmaSheet = true },
+                            onOpenDeveloperProfile = { handle -> navigateTo(BuildGateRoute.DeveloperProfile(handle)) },
                             onOpenPrivacyPolicy = { platformVerifier.openExternalUrl("https://buildgatehub.com/privacy") },
                             onOpenSupportTip = if (!platformVerifier.supportsDeviceVerification) {
                                 { platformVerifier.openExternalUrl("https://ko-fi.com/flamaryu") }
@@ -454,38 +502,51 @@ fun AppShell() {
                             onTabSelected = { onTabSelected(it) }
                         )
                         VerticalDivider(
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            color = LocalBgColors.current.cardBorder
                         )
                         movableNavHost(Modifier.weight(1f))
                     }
                 } else {
                     Scaffold(
                         bottomBar = {
-                            NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                contentColor = MaterialTheme.colorScheme.onSurface
-                            ) {
-                                orderedTabs.forEach { tab ->
-                                    val tabLabel = when (tab) {
-                                        TopLevelTab.DISCOVERY -> stringResource(Res.string.nav_discover)
-                                        TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_queue)
-                                        TopLevelTab.TRIAGE_BOARD -> if (isWebCompanion) stringResource(Res.string.nav_dev_hub) else stringResource(Res.string.nav_qa_hub)
-                                        TopLevelTab.PUBLISH_APP -> stringResource(Res.string.nav_publish)
-                                        TopLevelTab.ACCOUNT -> stringResource(Res.string.nav_account)
-                                    }
-                                    NavigationBarItem(
-                                        selected = activeTab == tab,
-                                        onClick = { onTabSelected(tab) },
-                                        icon = { Text(tab.icon) },
-                                        label = {
-                                            Text(
-                                                text = tabLabel,
-                                                maxLines = 1,
-                                                softWrap = false,
-                                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                            )
+                            Column {
+                                HorizontalDivider(color = LocalBgColors.current.cardBorder, thickness = 1.dp)
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    tonalElevation = 0.dp
+                                ) {
+                                    orderedTabs.forEach { tab ->
+                                        val isSelected = activeTab == tab
+                                        val tabLabel = when (tab) {
+                                            TopLevelTab.DISCOVERY -> stringResource(Res.string.nav_discover)
+                                            TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_queue)
+                                            TopLevelTab.TRIAGE_BOARD -> if (isWebCompanion) stringResource(Res.string.nav_dev_hub) else stringResource(Res.string.nav_qa_hub)
+                                            TopLevelTab.PUBLISH_APP -> stringResource(Res.string.nav_publish)
+                                            TopLevelTab.ACCOUNT -> stringResource(Res.string.nav_account)
                                         }
-                                    )
+                                        NavigationBarItem(
+                                            selected = isSelected,
+                                            onClick = { onTabSelected(tab) },
+                                            icon = { Text(tab.icon, style = MaterialTheme.typography.titleMedium) },
+                                            label = {
+                                                Text(
+                                                    text = tabLabel,
+                                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                                )
+                                            },
+                                            colors = NavigationBarItemDefaults.colors(
+                                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -584,12 +645,14 @@ private fun DesktopBrandSidebar(
     isSignedIn: Boolean,
     isDemoMode: Boolean,
     username: String,
+    avatarUrl: String? = null,
     karmaPoints: Int,
     themeMode: BuildGateThemeMode,
     onCycleTheme: () -> Unit,
     unreadNotificationCount: Int = 0,
     onOpenNotifications: () -> Unit = {},
     onOpenKarmaInfo: () -> Unit,
+    onOpenDeveloperProfile: (String) -> Unit = {},
     onOpenPrivacyPolicy: () -> Unit,
     onOpenSupportTip: (() -> Unit)? = null,
     onTabSelected: (TopLevelTab) -> Unit
@@ -821,27 +884,39 @@ private fun DesktopBrandSidebar(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                            .clickable { onTabSelected(TopLevelTab.ACCOUNT) }
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .clickable {
+                                if (isSignedIn) onOpenDeveloperProfile(username)
+                                else onTabSelected(TopLevelTab.ACCOUNT)
+                            }
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            if (isSignedIn) {
+                                BgAvatar(
+                                    handle = username,
+                                    avatarUrl = avatarUrl,
+                                    size = 30.dp,
+                                    ringWidth = 2.dp
+                                )
+                            }
                             Text(
-                                text = if (isSignedIn) username else stringResource(Res.string.shell_not_signed_in),
+                                text = if (isSignedIn) "@$username" else stringResource(Res.string.shell_not_signed_in),
                                 style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
                             Text(
                                 text = if (isDemoMode) stringResource(Res.string.shell_status_demo) else if (isSignedIn) stringResource(Res.string.shell_status_live) else "⚪",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (isSignedIn && !isDemoMode) MaterialTheme.colorScheme.tertiary
+                                color = if (isSignedIn && !isDemoMode) LocalBgColors.current.verified
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

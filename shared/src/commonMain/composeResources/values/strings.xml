@@ -649,4 +649,59 @@
     <string name="translate_btn_loading">🌐 Translating…</string>
     <string name="translate_btn_hide">Hide translation</string>
     <string name="translate_badge">🌐 Translated (%1$s)</string>
+
+    <!-- ================================================================ -->
+    <!-- BG-035 Developer Profiles & Portfolio Showcase                   -->
+    <!-- ================================================================ -->
+    <string name="account_btn_view_profile">🎮 View &amp; Edit Public Portfolio</string>
+    <string name="profile_nav_title">Developer Portfolio</string>
+    <string name="profile_nav_subtitle">BuildGate Indie Developer &amp; QA Reputation</string>
+    <string name="profile_toast_saved">Profile updated!</string>
+    <string name="profile_showcase_saved">Portfolio item saved!</string>
+    <string name="profile_report_title">Report @%1$s</string>
+    <string name="profile_report_reason_label">Reason for report</string>
+    <string name="profile_report_sent">Report submitted for moderation review.</string>
+    <string name="profile_btn_report">Report</string>
+    <string name="profile_private_title">Private Developer Profile</string>
+    <string name="profile_private_body">This developer has set their public portfolio to private.</string>
+    <string name="profile_not_found_title">Developer Not Found</string>
+    <string name="profile_not_found_body">No public BuildGate developer profile matches this handle.</string>
+    <string name="profile_badge_private">Private</string>
+    <string name="profile_member_since">Member since %1$s</string>
+    <string name="profile_badge_shipped_dev">Shipped Dev</string>
+    <string name="profile_empty_bio_owner">Add a short bio, social links, and showcase apps so testers and fellow indie devs can explore your work.</string>
+    <string name="profile_link_play">Google Play</string>
+    <string name="profile_link_website">Website</string>
+    <string name="profile_btn_edit">Edit Profile</string>
+    <string name="profile_btn_add_showcase">Add Portfolio App</string>
+    <string name="profile_btn_share">Share Profile</string>
+    <string name="profile_toast_copied_link">Copied %1$s</string>
+    <string name="profile_stat_shipped">Apps Shipped</string>
+    <string name="profile_stat_triaged">Bugs Triaged</string>
+    <string name="profile_stat_tested">Apps Tested</string>
+    <string name="profile_section_portfolio">App Portfolio &amp; Active Betas</string>
+    <string name="profile_tab_live">Live on Play (%1$d)</string>
+    <string name="profile_tab_testing">Testing Now (%1$d)</string>
+    <string name="profile_tab_showcase">More Apps (%1$d)</string>
+    <string name="profile_empty_live">No Play-graduated BuildGate apps listed yet.</string>
+    <string name="profile_empty_testing">No active closed-testing campaigns right now.</string>
+    <string name="profile_empty_showcase_owner">Showcase your other live Google Play, web, or indie projects — even if they weren&apos;t tested on BuildGate.</string>
+    <string name="profile_empty_showcase">No external portfolio projects added yet.</string>
+    <string name="profile_btn_view_campaign">View Closed Test</string>
+    <string name="profile_btn_open_project">Open Project ↗</string>
+    <string name="profile_edit_title">Edit Developer Portfolio</string>
+    <string name="profile_btn_upload_avatar">Upload Avatar (PNG / WebP)</string>
+    <string name="profile_field_bio">Developer Bio</string>
+    <string name="profile_field_play_url">Google Play Developer Page URL</string>
+    <string name="profile_field_website">Personal Website / Studio URL</string>
+    <string name="profile_field_public_toggle">Public Portfolio Page</string>
+    <string name="profile_showcase_add_title">Add External Portfolio App</string>
+    <string name="profile_showcase_edit_title">Edit Portfolio App</string>
+    <string name="profile_showcase_upload_icon">Upload Icon</string>
+    <string name="profile_showcase_field_title">App or Project Title</string>
+    <string name="profile_showcase_field_summary">Short Description</string>
+    <string name="profile_showcase_field_url">Google Play or Project URL (https://…)</string>
+    <string name="profile_showcase_field_pkg">Package Name (optional)</string>
+    <string name="profile_showcase_screenshots_label">Screenshots (%1$d/4)</string>
+    <string name="profile_showcase_add_shot">+ Add Screenshot</string>
 </resources>

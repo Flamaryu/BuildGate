@@ -50,6 +50,10 @@ import dev.buildgate.app.features.publishapp.DeepLinkSnippetLanguage
 import dev.buildgate.app.features.publishapp.PublishAppEvent
 import dev.buildgate.app.features.publishapp.PublishAppViewModel
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgChunkyButton
+import dev.buildgate.app.shared.designsystem.BgGradients
 import dev.buildgate.app.shared.media.rememberAppIconPicker
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.ui.AppIconView
@@ -145,33 +149,29 @@ fun PublishAppPage(
                     .padding(innerPadding)
                     .padding(16.dp)
             ) {
-                Card(
+                BgCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    accentBrush = BgGradients.heroPrimary
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
                             text = stringResource(Res.string.publish_signed_out_title),
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             text = stringResource(Res.string.publish_signed_out_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Button(
+                        BgChunkyButton(
+                            text = stringResource(Res.string.publish_btn_sign_in),
+                            leadingEmoji = "🔐",
                             onClick = onNavigateToAccount,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(stringResource(Res.string.publish_btn_sign_in))
-                        }
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }
@@ -905,21 +905,19 @@ fun PublishAppPage(
                             }
                         }
 
-                        Button(
-                            onClick = { viewModel.publishCampaign(ownerId, ownerKarma) },
+                        BgChunkyButton(
+                            text = when {
+                                state.isSubmitting && state.isEditMode -> stringResource(Res.string.publish_btn_saving)
+                                state.isSubmitting -> stringResource(Res.string.publish_btn_publishing)
+                                state.isEditMode -> stringResource(Res.string.publish_btn_save_edit)
+                                else -> stringResource(Res.string.publish_btn_launch)
+                            },
+                            leadingEmoji = if (state.isEditMode) "💾" else "🚀",
+                            tone = if (state.isEditMode) BgButtonTone.VERIFIED else BgButtonTone.PRIMARY,
                             enabled = !state.isSubmitting,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text(
-                                when {
-                                    state.isSubmitting && state.isEditMode -> stringResource(Res.string.publish_btn_saving)
-                                    state.isSubmitting -> stringResource(Res.string.publish_btn_publishing)
-                                    state.isEditMode -> stringResource(Res.string.publish_btn_save_edit)
-                                    else -> stringResource(Res.string.publish_btn_launch)
-                                }
-                            )
-                        }
+                            onClick = { viewModel.publishCampaign(ownerId, ownerKarma) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }

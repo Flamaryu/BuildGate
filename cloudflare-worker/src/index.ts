@@ -539,6 +539,308 @@ async function handleLandingPage(env: Env, url: URL): Promise<Response> {
   });
 }
 
+interface PublicDevProfilePayload {
+  found?: boolean;
+  is_private?: boolean;
+  profile?: {
+    id: string;
+    username: string;
+    bio?: string;
+    avatar_url?: string | null;
+    website_url?: string | null;
+    github_url?: string | null;
+    x_url?: string | null;
+    play_developer_url?: string | null;
+    karma_points?: number;
+    trusted_score?: number;
+    member_since?: string;
+    apps_published_count?: number;
+    apps_graduated_count?: number;
+    play_verified_count?: number;
+    bugs_triaged_count?: number;
+    testers_helped_count?: number;
+  };
+  showcase_items?: Array<{
+    id: string;
+    title: string;
+    package_name?: string | null;
+    play_store_url: string;
+    short_description?: string;
+    icon_url?: string | null;
+    screenshot_urls?: string[];
+  }>;
+}
+
+async function handleDeveloperProfilePage(env: Env, url: URL, rawHandle: string): Promise<Response> {
+  const cleanHandle = decodeURIComponent(rawHandle).trim().replace(/^@/, "");
+  const publicOrigin = (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, "");
+  const shareUrl = `${publicOrigin}/dev/${encodeURIComponent(cleanHandle)}`;
+  const hubUrl = `${publicOrigin}/hub#/dev/${encodeURIComponent(cleanHandle)}`;
+  const deepLinkUrl = `buildgate://dev/${encodeURIComponent(cleanHandle)}`;
+
+  let data: PublicDevProfilePayload | null = null;
+  let ownedApps: Array<PublicAppListingRow & { graduated_at?: string | null; production_play_url?: string | null; play_verified_at?: string | null }> = [];
+
+  if (env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY) {
+    try {
+      const rpcRes = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/get_public_developer_profile`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: env.SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
+        },
+        body: JSON.stringify({ p_handle_or_id: cleanHandle }),
+      });
+      if (rpcRes.ok) {
+        data = (await rpcRes.json()) as PublicDevProfilePayload;
+      }
+      if (data?.found && data.profile?.id) {
+        const appsRes = await fetch(
+          `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?owner_id=eq.${encodeURIComponent(data.profile.id)}&order=created_at.desc`,
+          {
+            headers: {
+              apikey: env.SUPABASE_PUBLISHABLE_KEY,
+              Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`,
+            },
+          }
+        );
+        if (appsRes.ok) {
+          ownedApps = (await appsRes.json()) as typeof ownedApps;
+        }
+      }
+    } catch {
+      data = null;
+    }
+  }
+
+  if (!data?.found || !data.profile) {
+    const isPriv = Boolean(data?.is_private);
+    const notFoundHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${isPriv ? "Private Developer Profile" : "Developer Not Found"} — BuildGate Hub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:#11131f; color:#f8fafc; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:24px; }
+    .card { max-width:500px; width:100%; background:#1a1d2e; border:1.5px solid #334155; border-radius:24px; padding:32px; text-align:center; }
+    a.btn { display:inline-block; margin-top:18px; padding:12px 22px; border-radius:16px; background:#5865f2; border-bottom:4px solid #3730a3; color:#fff; text-decoration:none; font-weight:800; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:42px;margin-bottom:8px;">🕵️</div>
+    <h2 style="margin:0 0 8px;">${isPriv ? "This Developer Profile Is Private" : `@${escapeHtml(cleanHandle)} Not Found`}</h2>
+    <p style="color:#a3aed0;margin:0;">${isPriv ? "The developer has set their BuildGate portfolio to private." : "Check the @handle spelling or browse active indie apps on BuildGate Hub."}</p>
+    <a class="btn" href="/hub">Explore BuildGate Hub →</a>
+  </div>
+</body>
+</html>`;
+    return new Response(notFoundHtml, {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=30" },
+    });
+  }
+
+  const p = data.profile;
+  const handle = p.username;
+  const bio = (p.bio || "").trim();
+  const shipped = Number(p.apps_graduated_count ?? 0);
+  const published = Number(p.apps_published_count ?? 0);
+  const triaged = Number(p.bugs_triaged_count ?? 0);
+  const helped = Number(p.testers_helped_count ?? 0);
+  const karma = Number(p.karma_points ?? 50);
+  const trust = Number(p.trusted_score ?? 5.0).toFixed(1);
+  const showcase = data.showcase_items || [];
+  const totalPortfolio = ownedApps.length + showcase.length;
+
+  const ogTitle = `@${handle} — Indie Android Developer Portfolio on BuildGate`;
+  const ogDesc = bio
+    ? `${bio} • ${shipped} shipped on Google Play, ${totalPortfolio} apps in portfolio, ${trust}★ Trust on BuildGate Hub.`
+    : `Check out @${handle}’s Android apps & portfolio on BuildGate Hub (${shipped} shipped on Play, ${helped} indie apps tested, ${trust}★ Trust).`;
+  const ogImage = p.avatar_url?.trim() || `${publicOrigin}/favicon.svg`;
+
+  const socialPills = [
+    p.play_developer_url ? `<a class="pill-link" href="${escapeHtml(p.play_developer_url)}" target="_blank" rel="noopener">▶️ Google Play Developer ↗</a>` : "",
+    p.website_url ? `<a class="pill-link" href="${escapeHtml(p.website_url)}" target="_blank" rel="noopener">🌐 Website ↗</a>` : "",
+    p.github_url ? `<a class="pill-link" href="${escapeHtml(p.github_url)}" target="_blank" rel="noopener">🐙 GitHub ↗</a>` : "",
+    p.x_url ? `<a class="pill-link" href="${escapeHtml(p.x_url)}" target="_blank" rel="noopener">𝕏 X / Twitter ↗</a>` : "",
+  ].filter(Boolean).join("");
+
+  const appCardsHtml = [
+    ...ownedApps.map((app) => {
+      const isGrad = Boolean(app.graduated_at);
+      const isVer = Boolean(app.play_verified_at);
+      const href = isGrad
+        ? (app.production_play_url || `https://play.google.com/store/apps/details?id=${encodeURIComponent(app.package_name)}`)
+        : `${publicOrigin}/app/${encodeURIComponent(app.package_name)}`;
+      const badge = isGrad
+        ? `<span class="tag tag-mint">${isVer ? "✅ Play-Verified" : "🏆 Live on Play"}</span>`
+        : `<span class="tag tag-violet">🧪 Closed Testing</span>`;
+      return `<div class="app-card">
+        <div class="app-head">
+          ${app.icon_url ? `<img class="app-icon" src="${escapeHtml(app.icon_url)}" alt="${escapeHtml(app.title)}" />` : `<div class="app-fallback">${escapeHtml(app.title.slice(0, 1).toUpperCase())}</div>`}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <h3 style="margin:0;font-size:17px;">${escapeHtml(app.title)}</h3>
+              ${badge}
+            </div>
+            <div style="font-size:12.5px;color:#a3aed0;">${escapeHtml(app.category || "Android")} • <code>${escapeHtml(app.package_name)}</code></div>
+          </div>
+        </div>
+        ${app.short_summary ? `<p style="margin:10px 0 14px;color:#cbd5e1;font-size:14px;">${escapeHtml(app.short_summary)}</p>` : ""}
+        <a class="chunky ${isGrad ? "chunky-mint" : "chunky-primary"}" href="${escapeHtml(href)}" ${isGrad ? `target="_blank" rel="noopener"` : ""}>${isGrad ? "▶️ View on Google Play ↗" : "🧪 Join Closed Test →"}</a>
+      </div>`;
+    }),
+    ...showcase.map((s) => {
+      const shots = (s.screenshot_urls || []).slice(0, 4).map((u) =>
+        `<a href="${escapeHtml(u)}" target="_blank" rel="noopener"><img class="shot" src="${escapeHtml(u)}" alt="${escapeHtml(s.title)} screenshot" /></a>`
+      ).join("");
+      return `<div class="app-card">
+        <div class="app-head">
+          ${s.icon_url ? `<img class="app-icon" src="${escapeHtml(s.icon_url)}" alt="${escapeHtml(s.title)}" />` : `<div class="app-fallback">${escapeHtml(s.title.slice(0, 1).toUpperCase())}</div>`}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <h3 style="margin:0;font-size:17px;">${escapeHtml(s.title)}</h3>
+              <span class="tag tag-gold">⭐ Showcase</span>
+            </div>
+            ${s.package_name ? `<div style="font-size:12.5px;color:#a3aed0;"><code>${escapeHtml(s.package_name)}</code></div>` : ""}
+          </div>
+        </div>
+        ${s.short_description ? `<p style="margin:10px 0 14px;color:#cbd5e1;font-size:14px;">${escapeHtml(s.short_description)}</p>` : ""}
+        ${shots ? `<div class="shots">${shots}</div>` : ""}
+        <a class="chunky chunky-primary" href="${escapeHtml(s.play_store_url)}" target="_blank" rel="noopener">🚀 Open Project / Store ↗</a>
+      </div>`;
+    }),
+  ].join("");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(ogTitle)}</title>
+  <meta name="description" content="${escapeHtml(ogDesc)}" />
+  <meta property="og:title" content="${escapeHtml(ogTitle)}" />
+  <meta property="og:description" content="${escapeHtml(ogDesc)}" />
+  <meta property="og:image" content="${escapeHtml(ogImage)}" />
+  <meta property="og:url" content="${escapeHtml(shareUrl)}" />
+  <meta property="og:type" content="profile" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="${escapeHtml(ogTitle)}" />
+  <meta name="twitter:description" content="${escapeHtml(ogDesc)}" />
+  <meta name="twitter:image" content="${escapeHtml(ogImage)}" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root { --bg:#11131f; --card:#1a1d2e; --surface:#252940; --text:#f8fafc; --muted:#a3aed0; --primary:#5865f2; --primary-ledge:#3730a3; --mint:#10b981; --mint-ledge:#059669; --border:#334155; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif; background:radial-gradient(circle at top center, #251e52 0%, var(--bg) 50%); color:var(--text); min-height:100vh; padding:24px 16px 64px; line-height:1.55; }
+    .wrap { max-width:760px; margin:0 auto; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .brand { display:flex; align-items:center; gap:10px; text-decoration:none; color:#fff; font-weight:800; font-size:17px; }
+    .brand img { width:30px; height:30px; }
+    .hero-card { background:var(--card); border:1.5px solid var(--border); border-radius:24px; overflow:hidden; margin-bottom:18px; }
+    .banner { height:92px; background:linear-gradient(135deg, #5865f2, #a855f7, #ec4899); display:flex; align-items:flex-start; justify-content:flex-end; padding:12px 16px; }
+    .member-pill { background:rgba(255,255,255,0.22); color:#fff; font-size:12px; font-weight:700; padding:5px 11px; border-radius:999px; }
+    .hero-body { padding:18px 20px 22px; }
+    .id-row { display:flex; align-items:center; gap:16px; margin-top:-46px; margin-bottom:14px; }
+    .avatar-ring { width:84px; height:84px; border-radius:50%; padding:4px; background:conic-gradient(#6366f1,#ec4899,#f59e0b,#10b981,#6366f1); flex-shrink:0; }
+    .avatar-inner { width:100%; height:100%; border-radius:50%; background:linear-gradient(135deg,#5865f2,#ec4899); display:flex; align-items:center; justify-content:center; overflow:hidden; font-weight:800; font-size:26px; color:#fff; border:3px solid var(--card); }
+    .avatar-inner img { width:100%; height:100%; object-fit:cover; }
+    h1 { margin:28px 0 4px; font-size:24px; font-weight:900; letter-spacing:-0.02em; }
+    .pills { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+    .pill-link { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:999px; background:var(--surface); color:var(--text); text-decoration:none; font-size:12.5px; font-weight:700; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; margin-bottom:22px; }
+    .stat { background:var(--card); border:1.5px solid var(--border); border-radius:18px; padding:14px; }
+    .stat .val { font-size:20px; font-weight:900; }
+    .stat .lbl { font-size:12px; color:var(--muted); font-weight:600; margin-top:3px; }
+    .cta-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+    @media (max-width:520px) { .cta-grid { grid-template-columns:1fr; } }
+    .chunky { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:11px 16px; border-radius:16px; font-weight:800; font-size:14px; text-decoration:none; color:#fff; }
+    .chunky-primary { background:var(--primary); border-bottom:4px solid var(--primary-ledge); }
+    .chunky-mint { background:var(--mint); border-bottom:4px solid var(--mint-ledge); }
+    .chunky-neutral { background:var(--surface); border-bottom:4px solid #0f172a; color:var(--text); }
+    .apps-grid { display:grid; grid-template-columns:1fr; gap:14px; }
+    .app-card { background:var(--card); border:1.5px solid var(--border); border-radius:24px; padding:18px; }
+    .app-head { display:flex; align-items:center; gap:14px; margin-bottom:10px; }
+    .app-icon { width:54px; height:54px; border-radius:16px; object-fit:cover; flex-shrink:0; }
+    .app-fallback { width:54px; height:54px; border-radius:16px; background:linear-gradient(135deg,#5865f2,#a855f7); display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; flex-shrink:0; }
+    .tag { font-size:11.5px; font-weight:800; padding:4px 10px; border-radius:999px; }
+    .tag-mint { background:rgba(16,185,129,0.18); color:#34d399; }
+    .tag-violet { background:rgba(88,101,242,0.22); color:#c7d2fe; }
+    .tag-gold { background:rgba(245,158,11,0.2); color:#fbbf24; }
+    .shots { display:flex; gap:10px; overflow-x:auto; margin:10px 0 14px; padding-bottom:4px; }
+    .shot { width:130px; height:210px; object-fit:cover; border-radius:14px; border:1px solid var(--border); flex-shrink:0; }
+    .foot { text-align:center; margin-top:26px; font-size:12.5px; color:var(--muted); }
+    .foot a { color:#818cf8; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="BuildGate" /><span>BuildGate Hub</span></a>
+      <a href="/hub" style="color:#818cf8;text-decoration:none;font-size:13.5px;font-weight:800;">Open Web Dev Hub →</a>
+    </div>
+
+    <div class="hero-card">
+      <div class="banner">
+        <span class="member-pill">🗓️ Since ${escapeHtml((p.member_since || "2026").slice(0, 10))}</span>
+      </div>
+      <div class="hero-body">
+        <div class="id-row">
+          <div class="avatar-ring">
+            <div class="avatar-inner">
+              ${p.avatar_url ? `<img src="${escapeHtml(p.avatar_url)}" alt="@${escapeHtml(handle)}" />` : escapeHtml(handle.slice(0, 2).toUpperCase())}
+            </div>
+          </div>
+          <div>
+            <h1>@${escapeHtml(handle)}</h1>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="tag tag-gold">${karma}⚡ Karma</span>
+              <span class="tag tag-violet">${trust}★ Trust</span>
+              ${shipped > 0 ? `<span class="tag tag-mint">✅ ${shipped} Shipped</span>` : ""}
+            </div>
+          </div>
+        </div>
+        ${bio ? `<p style="margin:0 0 12px;color:#e2e8f0;font-size:15px;">${escapeHtml(bio)}</p>` : ""}
+        ${socialPills ? `<div class="pills">${socialPills}</div>` : ""}
+        <div class="cta-grid">
+          <a class="chunky chunky-primary" href="${escapeHtml(deepLinkUrl)}">📲 Open in BuildGate App</a>
+          <a class="chunky chunky-neutral" href="${escapeHtml(hubUrl)}">💻 Interactive Profile in Hub →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="val" style="color:#34d399;">🚀 ${shipped}</div><div class="lbl">Live on Play</div></div>
+      <div class="stat"><div class="val" style="color:#818cf8;">📱 ${published}</div><div class="lbl">BuildGate Apps</div></div>
+      <div class="stat"><div class="val" style="color:#fb7185;">🐞 ${triaged}</div><div class="lbl">Bugs Triaged</div></div>
+      <div class="stat"><div class="val" style="color:#38bdf8;">🧪 ${helped}</div><div class="lbl">Apps Tested</div></div>
+    </div>
+
+    <h2 style="font-size:19px;font-weight:900;margin:0 0 12px;">🎮 App Showcase (${totalPortfolio})</h2>
+    <div class="apps-grid">
+      ${appCardsHtml || `<div class="app-card" style="text-align:center;color:var(--muted);">No public apps in portfolio yet.</div>`}
+    </div>
+
+    <div class="foot">
+      Powered by <a href="/">BuildGate Hub</a> • Indie Android Closed Testing &amp; Developer Portfolios • <a href="https://play.google.com/store/apps/details?id=com.buildgatehub.app" target="_blank" rel="noopener">Get BuildGate on Google Play</a>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=60",
+    },
+  });
+}
+
 async function handleCampaignSharePage(env: Env, url: URL, rawPackageName: string): Promise<Response> {
   const packageName = decodeURIComponent(rawPackageName).trim();
   const publicOrigin = (env.PUBLIC_ORIGIN || url.origin).replace(/\/$/, "");
@@ -719,6 +1021,13 @@ export default {
       const pkg = url.pathname.replace(/^\/app\//, "").replace(/\/+$/, "");
       if (pkg.length > 0 && !pkg.includes("/")) {
         return handleCampaignSharePage(env, url, pkg);
+      }
+    }
+
+    if (url.pathname.startsWith("/dev/") && request.method === "GET") {
+      const handle = url.pathname.replace(/^\/dev\//, "").replace(/\/+$/, "").replace(/^@/, "");
+      if (handle.length > 0 && !handle.includes("/")) {
+        return handleDeveloperProfilePage(env, url, handle);
       }
     }
 

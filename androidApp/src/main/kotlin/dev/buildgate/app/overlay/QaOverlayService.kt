@@ -562,7 +562,7 @@ class QaOverlayService : Service() {
             OverlayMode.EXPANDED_MENU -> {
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    background = roundedBg(Color.parseColor("#181825"), Color.parseColor("#6366F1"), 20)
+                    background = roundedBg(Color.parseColor("#1A1D2E"), Color.parseColor("#5865F2"), 22)
                     setPadding(dp(14), dp(12), dp(14), dp(12))
                 }
 
@@ -718,7 +718,7 @@ class QaOverlayService : Service() {
             OverlayMode.MISSIONS_CHECKLIST -> {
                 val sheet = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    background = roundedBg(Color.parseColor("#181825"), Color.parseColor("#818CF8"), 20)
+                    background = roundedBg(Color.parseColor("#1A1D2E"), Color.parseColor("#7C85FA"), 22)
                     setPadding(dp(14), dp(12), dp(14), dp(12))
                 }
 
@@ -876,7 +876,7 @@ class QaOverlayService : Service() {
             OverlayMode.INLINE_BUG_SHEET -> {
                 val sheet = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    background = roundedBg(Color.parseColor("#181825"), Color.parseColor("#F59E0B"), 20)
+                    background = roundedBg(Color.parseColor("#1A1D2E"), Color.parseColor("#F59E0B"), 22)
                     setPadding(dp(16), dp(14), dp(16), dp(14))
                 }
 
@@ -1132,16 +1132,16 @@ class QaOverlayService : Service() {
     }
 
     private fun pillColorsFor(snap: ActiveQaSessionState): Pair<Int, Int> = when {
-        isRecordingClip -> Color.parseColor("#B91C1C") to Color.parseColor("#FCA5A5")
+        isRecordingClip -> Color.parseColor("#BE123C") to Color.parseColor("#FB7185")
         (snap.phase == QaSessionPhase.READY_TO_VERIFY || snap.phase == QaSessionPhase.VERIFIED) && snap.pendingRequiredMissionsCount > 0 ->
-            Color.parseColor("#92400E") to Color.parseColor("#FBBF24")
+            Color.parseColor("#B45309") to Color.parseColor("#FBBF24")
         snap.phase == QaSessionPhase.READY_TO_VERIFY || snap.phase == QaSessionPhase.VERIFIED ->
-            Color.parseColor("#065F46") to Color.parseColor("#34D399")
+            Color.parseColor("#047857") to Color.parseColor("#10B981")
         snap.phase == QaSessionPhase.PAUSED_TARGET_BACKGROUNDED ->
-            Color.parseColor("#92400E") to Color.parseColor("#FBBF24")
+            Color.parseColor("#B45309") to Color.parseColor("#FBBF24")
         snap.phase == QaSessionPhase.PAUSED_FOR_FEEDBACK ->
-            Color.parseColor("#3730A3") to Color.parseColor("#A5B4FC")
-        else -> Color.parseColor("#1E1B4B") to Color.parseColor("#818CF8")
+            Color.parseColor("#4338CA") to Color.parseColor("#818CF8")
+        else -> Color.parseColor("#1A1D2E") to Color.parseColor("#5865F2")
     }
 
     private fun dispatchOverlayVerificationOnce(snap: ActiveQaSessionState) {

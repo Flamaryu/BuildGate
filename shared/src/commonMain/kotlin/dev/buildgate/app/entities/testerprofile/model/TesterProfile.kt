@@ -47,5 +47,12 @@ data class TesterProfile(
     @SerialName("registered_devices") val registeredDevices: List<DeviceMetadata> = emptyList(),
     @SerialName("notify_community_launches") val notifyCommunityLaunches: Boolean = true,
     @SerialName("notify_new_apps_digest") val notifyNewAppsDigest: Boolean = true,
-    @SerialName("timezone_offset_minutes") val timezoneOffsetMinutes: Int = 0
+    @SerialName("timezone_offset_minutes") val timezoneOffsetMinutes: Int = 0,
+    val bio: String = "",
+    @SerialName("avatar_url") val avatarUrl: String? = null,
+    @SerialName("website_url") val websiteUrl: String? = null,
+    @SerialName("github_url") val githubUrl: String? = null,
+    @SerialName("x_url") val xUrl: String? = null,
+    @SerialName("play_developer_url") val playDeveloperUrl: String? = null,
+    @SerialName("is_profile_public") val isProfilePublic: Boolean = true
 )

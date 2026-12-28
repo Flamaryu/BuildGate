@@ -23,15 +23,21 @@ object AppIconValidator {
     const val MAX_ICON_BYTES = 1_048_576 // 1 MB (Google Play Store limit)
     const val MIN_ICON_DIMENSION = 64
     const val MAX_ICON_DIMENSION = 512   // 512x512 px (Google Play Store limit)
+    const val MAX_SCREENSHOT_DIMENSION = 2560
 
-    fun validate(bytes: ByteArray, rawFileName: String): AppIconValidationResult {
+    fun validate(
+        bytes: ByteArray,
+        rawFileName: String,
+        requireSquare: Boolean = true,
+        maxDimension: Int = MAX_ICON_DIMENSION
+    ): AppIconValidationResult {
         if (bytes.isEmpty()) {
             return AppIconValidationResult.Invalid("Selected image file is empty.")
         }
         if (bytes.size > MAX_ICON_BYTES) {
             val kb = bytes.size / 1024
             return AppIconValidationResult.Invalid(
-                "Icon is ${kb} KB — max allowed is 1,024 KB (1 MB, Google Play Store spec)."
+                "Image is ${kb} KB — max allowed is 1,024 KB (1 MB)."
             )
         }
 
@@ -41,15 +47,15 @@ object AppIconValidator {
         val (mimeType, width, height) = parsed
         if (width < MIN_ICON_DIMENSION || height < MIN_ICON_DIMENSION) {
             return AppIconValidationResult.Invalid(
-                "Icon is ${width}×${height} px — minimum is ${MIN_ICON_DIMENSION}×${MIN_ICON_DIMENSION} px."
+                "Image is ${width}×${height} px — minimum is ${MIN_ICON_DIMENSION}×${MIN_ICON_DIMENSION} px."
             )
         }
-        if (width > MAX_ICON_DIMENSION || height > MAX_ICON_DIMENSION) {
+        if (width > maxDimension || height > maxDimension) {
             return AppIconValidationResult.Invalid(
-                "Icon is ${width}×${height} px — max allowed is 512×512 px (Google Play Store spec)."
+                "Image is ${width}×${height} px — max allowed is ${maxDimension}×${maxDimension} px."
             )
         }
-        if (width != height) {
+        if (requireSquare && width != height) {
             return AppIconValidationResult.Invalid(
                 "Icon must be square (1:1), e.g. 512×512 px. Selected image is ${width}×${height} px."
             )

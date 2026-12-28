@@ -34,6 +34,13 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButtonTone
+import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgChunkyButton
+import dev.buildgate.app.shared.designsystem.BgGradients
+import dev.buildgate.app.shared.designsystem.BgPill
+import dev.buildgate.app.shared.designsystem.BgRadius
+import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.ui.AppIconView
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,6 +70,7 @@ fun DailyCheckInCard(
     onRefreshInstallClick: () -> Unit = {},
     onEnableOverlayClick: () -> Unit = {},
     onEnableUsageAccessClick: () -> Unit = {},
+    onDeveloperClick: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showUsageDisclosure by remember { mutableStateOf(false) }
@@ -117,16 +125,12 @@ fun DailyCheckInCard(
         )
     }
 
-    Card(
+    val bgColors = LocalBgColors.current
+    BgCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        accentBrush = BgGradients.categoryAccent(app.category)
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
@@ -137,16 +141,27 @@ fun DailyCheckInCard(
                 AppIconView(
                     iconUrl = app.iconUrl,
                     title = app.title,
-                    size = 48.dp,
-                    cornerRadius = 12.dp
+                    size = 52.dp,
+                    cornerRadius = 14.dp
                 )
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
                     Text(
                         text = app.title,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    if (app.ownerUsername.isNotBlank()) {
+                        BgPill(
+                            text = "@${app.ownerUsername}",
+                            onClick = if (onDeveloperClick != null) {
+                                { onDeveloperClick(app.ownerUsername) }
+                            } else null
+                        )
+                    }
                     val buildSubtitle = buildString {
                         append(stringResource(Res.string.checkin_target_build, app.currentBuildVersion))
                         if (!installedVersionLabel.isNullOrBlank()) {
@@ -163,19 +178,11 @@ fun DailyCheckInCard(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (isInstalled) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer)
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = if (isInstalled) stringResource(Res.string.checkin_badge_installed) else stringResource(Res.string.checkin_badge_not_installed),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isInstalled) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
+                BgPill(
+                    text = if (isInstalled) stringResource(Res.string.checkin_badge_installed) else stringResource(Res.string.checkin_badge_not_installed),
+                    containerColor = if (isInstalled) bgColors.verifiedContainer else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = if (isInstalled) bgColors.verified else MaterialTheme.colorScheme.onSecondaryContainer
+                )
             }
 
             // Guided 3-Step Closed-Testing Onboarding Stepper
@@ -463,47 +470,42 @@ fun DailyCheckInCard(
             // Action Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (!isInstalled) {
                     OutlinedButton(
                         onClick = onOptInClick,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = BgRadius.buttonShape
                     ) {
-                        Text(stringResource(Res.string.checkin_btn_install_play))
+                        Text(stringResource(Res.string.checkin_btn_install_play), fontWeight = FontWeight.Bold)
                     }
                 }
 
                 val blockedByFullRoster = !isEnrolled && app.isRosterFull
-                Button(
+                BgChunkyButton(
+                    text = when {
+                        isReadyToClaim && !isVerifiedToday -> stringResource(Res.string.checkin_btn_claim)
+                        blockedByFullRoster -> stringResource(Res.string.checkin_btn_roster_full, app.activeTestersCount, app.targetTesters)
+                        isSessionPaused -> stringResource(Res.string.checkin_btn_paused)
+                        isSessionRunning -> stringResource(Res.string.checkin_btn_testing, secondsRemaining)
+                        isVerifiedToday -> stringResource(Res.string.checkin_btn_verified_today)
+                        !isEnrolled -> stringResource(Res.string.checkin_btn_enroll_start)
+                        else -> stringResource(Res.string.checkin_btn_launch_start)
+                    },
+                    tone = when {
+                        isReadyToClaim && !isVerifiedToday -> BgButtonTone.VERIFIED
+                        isVerifiedToday -> BgButtonTone.VERIFIED
+                        else -> BgButtonTone.PRIMARY
+                    },
+                    enabled = (isReadyToClaim && !isVerifiedToday) || (isInstalled && !isSessionRunning && !isVerifiedToday && !blockedByFullRoster),
                     onClick = {
                         if (isReadyToClaim && !isVerifiedToday) onClaimSessionClick()
                         else onStartSessionClick()
                     },
-                    enabled = (isReadyToClaim && !isVerifiedToday) || (isInstalled && !isSessionRunning && !isVerifiedToday && !blockedByFullRoster),
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isReadyToClaim && !isVerifiedToday) {
-                            MaterialTheme.colorScheme.tertiary
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        }
-                    )
-                ) {
-                    Text(
-                        when {
-                            isReadyToClaim && !isVerifiedToday -> stringResource(Res.string.checkin_btn_claim)
-                            blockedByFullRoster -> stringResource(Res.string.checkin_btn_roster_full, app.activeTestersCount, app.targetTesters)
-                            isSessionPaused -> stringResource(Res.string.checkin_btn_paused)
-                            isSessionRunning -> stringResource(Res.string.checkin_btn_testing, secondsRemaining)
-                            isVerifiedToday -> stringResource(Res.string.checkin_btn_verified_today)
-                            !isEnrolled -> stringResource(Res.string.checkin_btn_enroll_start)
-                            else -> stringResource(Res.string.checkin_btn_launch_start)
-                        }
-                    )
-                }
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
