@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -146,7 +147,7 @@ fun BgButton(
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = if (style == BgButtonStyle.QUIET) 10.dp else 18.dp, vertical = 11.dp),
+            .padding(horizontal = if (style == BgButtonStyle.QUIET) QuietButtonInset else 18.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -169,6 +170,10 @@ fun BgButton(
 }
 
 private val PrimaryEdgeHeight = 3.dp
+private val QuietButtonInset = 10.dp
+
+/** Put on a row of quiet buttons so their icons line up with the text above and below. */
+fun Modifier.alignQuietButtons(): Modifier = offset(x = -QuietButtonInset)
 
 @Composable
 fun BgIconButton(
@@ -298,22 +303,25 @@ fun BgTopBar(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     backLabel: String = "",
+    contentMaxWidth: Dp = Dp.Unspecified,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    TopAppBar(
-        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
-        modifier = modifier,
-        navigationIcon = {
-            if (onBack != null) {
-                BgIconButton(BgIcons.Back, backLabel, onBack, tint = MaterialTheme.colorScheme.onBackground)
-            }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.background
+    Box(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+        TopAppBar(
+            title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+            modifier = Modifier.widthIn(max = contentMaxWidth),
+            navigationIcon = {
+                if (onBack != null) {
+                    BgIconButton(BgIcons.Back, backLabel, onBack, tint = MaterialTheme.colorScheme.onBackground)
+                }
+            },
+            actions = actions,
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = MaterialTheme.colorScheme.background,
+                scrolledContainerColor = MaterialTheme.colorScheme.background
+            )
         )
-    )
+    }
 }
 
 @Composable
@@ -351,6 +359,8 @@ fun BgAvatar(
     modifier: Modifier = Modifier,
     previewBytes: ByteArray? = null,
     size: Dp = 72.dp,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     onClick: (() -> Unit)? = null
 ) {
     val httpClient: HttpClient = koinInject()
@@ -387,7 +397,7 @@ fun BgAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(containerColor)
             .then(clickMod),
         contentAlignment = Alignment.Center
     ) {
@@ -402,7 +412,7 @@ fun BgAvatar(
             Text(
                 text = initials,
                 style = if (size >= 64.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = contentColor
             )
         }
     }

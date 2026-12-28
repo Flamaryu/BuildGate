@@ -1,21 +1,21 @@
 package dev.buildgate.app.pages.profile.sections
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,265 +24,157 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import dev.buildgate.app.pages.profile.components.CoverGlassIconButton
-import dev.buildgate.app.shared.designsystem.BgIcons
-import dev.buildgate.app.pages.profile.components.architecturalGridBackdrop
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
-import dev.buildgate.app.resources.Res
-import dev.buildgate.app.resources.common_back
-import dev.buildgate.app.resources.profile_badge_private
-import dev.buildgate.app.resources.profile_btn_add_showcase
-import dev.buildgate.app.resources.profile_btn_choose_featured
-import dev.buildgate.app.resources.profile_btn_edit
-import dev.buildgate.app.resources.profile_btn_report
-import dev.buildgate.app.resources.profile_btn_share
+import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.designsystem.BgAvatar
+import dev.buildgate.app.shared.designsystem.BgIconButton
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.LocalBgColors
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Full-bleed cover banner with architectural mesh-grid backdrop, glass utility bar,
- * and overlapping verified developer avatar.
- */
+/** Pine band: who this developer is, in their own words, and one line of proof. */
 object ProfileHeroSection : ProfileSection {
     override val key: String = "hero"
     override val fullBleed: Boolean = true
 
     @Composable
     override fun Content(state: ProfileUiState, actions: ProfileActions) {
-        val bgColors = LocalBgColors.current
-        var menuExpanded by remember { mutableStateOf(false) }
-
-        val coverHeight = 144.dp
-        val avatarSize = 96.dp
-        val avatarOverlap = 44.dp
-
+        val colors = LocalBgColors.current
+        val profile = state.profile
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(coverHeight + avatarOverlap)
+            modifier = Modifier.fillMaxWidth().background(colors.brandBand),
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Cover banner
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(coverHeight)
-                    .architecturalGridBackdrop(isDark = bgColors.isDark)
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-                // Top-left: back button + brand watermark
-                Row(
-                    modifier = Modifier.align(Alignment.TopStart),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Column(Modifier.widthIn(max = ProfileContentWidth).fillMaxWidth()) {
+                HeroBar(state, actions)
+                Column(
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    CoverGlassIconButton(
-                        icon = BgIcons.Back,
-                        contentDescription = stringResource(Res.string.common_back),
-                        onClick = actions.onBack
-                    )
-                    Text(
-                        text = "BuildGate",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.85f)
-                    )
-                }
-
-                // Top-right: privacy pill (if private) + share + overflow menu
-                Row(
-                    modifier = Modifier.align(Alignment.TopEnd),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (!state.profile.isProfilePublic) {
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color.Black.copy(alpha = 0.48f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = BgIcons.Lock,
-                                    contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = stringResource(Res.string.profile_badge_private),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
-
-                    CoverGlassIconButton(
-                        icon = BgIcons.Share,
-                        contentDescription = stringResource(Res.string.profile_btn_share),
-                        onClick = actions.onShare
-                    )
-
-                    Box {
-                        CoverGlassIconButton(
-                            icon = BgIcons.More,
-                            contentDescription = "More options",
-                            onClick = { menuExpanded = true }
-                        )
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false }
-                        ) {
-                            if (state.isOwner) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.profile_btn_edit)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            BgIcons.Edit,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        actions.onEditProfile()
-                                    }
-                                )
-                                if (state.allApps.isNotEmpty()) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.profile_btn_choose_featured)) },
-                                        leadingIcon = {
-                                            Icon(
-                                                BgIcons.Pin,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        },
-                                        onClick = {
-                                            menuExpanded = false
-                                            actions.onPickFeaturedApp()
-                                        }
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.profile_btn_add_showcase)) },
-                                    leadingIcon = {
-                                        Icon(
-                                            BgIcons.Add,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        actions.onAddShowcaseApp()
-                                    }
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.profile_btn_share)) },
-                                leadingIcon = {
-                                    Icon(
-                                        BgIcons.Share,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    actions.onShare()
-                                }
-                            )
-                            if (!state.isOwner && state.isSignedIn) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(Res.string.profile_btn_report),
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            BgIcons.Flag,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    },
-                                    onClick = {
-                                        menuExpanded = false
-                                        actions.onReport()
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Bottom seam line
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = coverHeight - 1.dp)
-                    .height(1.dp)
-                    .background(bgColors.line.copy(alpha = 0.6f))
-            )
-
-            // Overlapping circular avatar + verified publisher badge
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 20.dp)
-                    .size(avatarSize)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(avatarSize)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.background)
-                        .padding(4.dp)
-                ) {
-                    BgAvatar(
-                        handle = state.profile.username,
-                        avatarUrl = state.profile.avatarUrl,
-                        size = avatarSize - 8.dp,
-                        onClick = if (state.isOwner) actions.onEditProfile else null
-                    )
-                }
-
-                if (state.isVerifiedPublisher) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 2.dp, bottom = 2.dp)
-                            .size(26.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.background)
-                            .padding(2.5.dp)
-                            .clip(CircleShape)
-                            .background(bgColors.done)
-                            .border(1.dp, bgColors.done.copy(alpha = 0.4f), CircleShape),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = BgIcons.Check,
-                            contentDescription = "Verified Publisher",
-                            tint = Color(0xFF022C22),
-                            modifier = Modifier.size(13.dp)
+                        BgAvatar(
+                            handle = profile.username,
+                            avatarUrl = profile.avatarUrl,
+                            size = 84.dp,
+                            containerColor = colors.onBrandBand,
+                            contentColor = colors.brandBand,
+                            onClick = if (state.isOwner) actions.onEditProfile else null
                         )
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = profile.username,
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = colors.onBrandBand
+                            )
+                            if (state.isVerifiedPublisher) {
+                                BandNote(BgIcons.Check, stringResource(Res.string.profile_badge_verified_publisher))
+                            }
+                            if (!profile.isProfilePublic) {
+                                BandNote(BgIcons.Lock, stringResource(Res.string.profile_badge_private))
+                            }
+                        }
+                    }
+
+                    if (profile.bio.isNotBlank()) {
+                        Text(
+                            text = profile.bio,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.onBrandBand,
+                            modifier = Modifier.widthIn(max = 560.dp)
+                        )
+                    } else if (state.isOwner) {
+                        Text(
+                            text = stringResource(Res.string.profile_empty_bio_owner),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onBrandBandSoft,
+                            modifier = Modifier.clickable(onClick = actions.onEditProfile).widthIn(max = 560.dp)
+                        )
+                    }
+
+                    val proof = proofSentence(state)
+                    if (proof.isNotBlank()) {
+                        Text(proof, style = MaterialTheme.typography.labelLarge, color = colors.onBrandBandSoft)
                     }
                 }
             }
         }
+    }
+}
+
+/** "2 apps shipped, 14 bugs reviewed, 6 apps tested". Leaves out anything that is still zero. */
+@Composable
+private fun proofSentence(state: ProfileUiState): String {
+    val p = state.profile
+    val shipped = maxOf(p.appsGraduatedCount, state.liveApps.size) + state.externalApps.size
+    val parts = buildList {
+        if (shipped > 0) add(pluralStringResource(Res.plurals.profile_proof_shipped, shipped, shipped))
+        if (p.bugsTriagedCount > 0) {
+            add(pluralStringResource(Res.plurals.profile_proof_reviewed, p.bugsTriagedCount, p.bugsTriagedCount))
+        }
+        if (p.testersHelpedCount > 0) {
+            add(pluralStringResource(Res.plurals.profile_proof_tested, p.testersHelpedCount, p.testersHelpedCount))
+        }
+        add(stringResource(Res.string.profile_proof_trust, p.trustedScore.toString()))
+    }
+    return parts.joinToString(", ")
+}
+
+@Composable
+private fun BandNote(icon: ImageVector, text: String) {
+    val tint = LocalBgColors.current.onBrandBandSoft
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Text(text, style = MaterialTheme.typography.labelMedium, color = tint)
+    }
+}
+
+@Composable
+private fun HeroBar(state: ProfileUiState, actions: ProfileActions) {
+    val ink = LocalBgColors.current.onBrandBand
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        BgIconButton(BgIcons.Back, stringResource(Res.string.common_back), actions.onBack, tint = ink)
+        Spacer(Modifier.weight(1f))
+        BgIconButton(BgIcons.Share, stringResource(Res.string.profile_btn_share), actions.onShare, tint = ink)
+        if (state.isOwner || state.isSignedIn) {
+            Box {
+                BgIconButton(BgIcons.More, stringResource(Res.string.common_more_options), { menuOpen = true }, tint = ink)
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    HeroMenu(state, actions, close = { menuOpen = false })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.HeroMenu(state: ProfileUiState, actions: ProfileActions, close: () -> Unit) {
+    @Composable
+    fun item(text: String, icon: ImageVector, isDanger: Boolean = false, onClick: () -> Unit) {
+        val tint = if (isDanger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        DropdownMenuItem(
+            text = { Text(text, color = tint) },
+            leadingIcon = { Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp)) },
+            onClick = {
+                close()
+                onClick()
+            }
+        )
+    }
+    if (state.isOwner) {
+        item(stringResource(Res.string.profile_btn_edit), BgIcons.Edit, onClick = actions.onEditProfile)
+        if (state.allApps.isNotEmpty()) {
+            item(stringResource(Res.string.profile_btn_choose_featured), BgIcons.Pin, onClick = actions.onPickFeaturedApp)
+        }
+        item(stringResource(Res.string.profile_btn_add_showcase), BgIcons.Add, onClick = actions.onAddShowcaseApp)
+    } else {
+        item(stringResource(Res.string.profile_btn_report), BgIcons.Flag, isDanger = true, onClick = actions.onReport)
     }
 }

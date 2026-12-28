@@ -2,6 +2,11 @@ package dev.buildgate.app.pages.profile.model
 
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
+import dev.buildgate.app.shared.time.BuildGateClock
+import dev.buildgate.app.widgets.daystrip.DayStripState
+import dev.buildgate.app.widgets.daystrip.dayStripProgress
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 
 /** Where an app sits in a developer's portfolio. Drives tabs, badges and the primary CTA. */
 enum class PortfolioAppKind { LIVE, TESTING, EXTERNAL }
@@ -30,6 +35,8 @@ data class PortfolioApp(
     val activeTesters: Int = 0,
     val targetTesters: Int = 0,
     val buildVersion: String? = null,
+    /** Days into the shared test clock. Null when no test is running. */
+    val testStrip: DayStripState? = null,
     /** Original showcase row, kept so owners can edit/delete it. */
     val showcaseItem: DeveloperShowcaseItem? = null
 ) {
@@ -51,7 +58,12 @@ fun AppListing.toPortfolioApp(): PortfolioApp {
         isPlayVerified = isPlayVerified,
         activeTesters = activeTestersCount,
         targetTesters = targetTesters,
-        buildVersion = currentBuildVersion
+        buildVersion = currentBuildVersion,
+        testStrip = if (live) null else cohortStartDateLabel?.let { start ->
+            runCatching { LocalDate.parse(start).daysUntil(LocalDate.parse(BuildGateClock.todayUtcDate())) }
+                .getOrNull()
+                ?.let { dayStripProgress(it, targetDays) }
+        }
     )
 }
 

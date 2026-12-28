@@ -1,6 +1,7 @@
 package dev.buildgate.app.pages.profile.sections
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 
@@ -26,13 +27,13 @@ interface ProfileSection {
     fun Content(state: ProfileUiState, actions: ProfileActions)
 }
 
+/** Reading width shared by every section, including the text inside full-bleed ones. */
+internal val ProfileContentWidth = 760.dp
+
 /** Page order, top to bottom. */
 val DefaultProfileSections: List<ProfileSection> = listOf(
     ProfileHeroSection,
-    ProfileIdentitySection,
     ProfileLinksSection,
-    ProfileActionsSection,
-    ProfileStatsSection,
     ProfileFeaturedAppSection,
     ProfilePortfolioSection
 )

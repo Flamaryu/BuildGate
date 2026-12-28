@@ -1,27 +1,29 @@
 package dev.buildgate.app.widgets.checkin
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,29 +31,41 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
+import dev.buildgate.app.entities.enrollment.domain.StreakAndKarmaCalculator
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
-import dev.buildgate.app.shared.designsystem.BgButton
-import dev.buildgate.app.shared.designsystem.BgTag
+import dev.buildgate.app.shared.designsystem.BgIconButton
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.LocalBgColors
+import dev.buildgate.app.shared.designsystem.alignQuietButtons
+import dev.buildgate.app.shared.platform.prefersReducedMotion
 import dev.buildgate.app.shared.ui.AppIconView
+import dev.buildgate.app.widgets.daystrip.DayStrip
+import dev.buildgate.app.widgets.daystrip.DayStripState
+import dev.buildgate.app.widgets.daystrip.StreakStanding
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * One app's check-in: where the streak stands, then the single next thing to do.
+ * Setup and optional permissions fold away once they no longer need attention.
+ */
 @Composable
 fun DailyCheckInCard(
     app: AppListing,
+    strip: DayStripState,
     isEnrolled: Boolean = true,
     isInstalled: Boolean,
     installedVersionLabel: String? = null,
     hasJoinedGoogleGroup: Boolean = false,
     hasAcceptedPlayOptIn: Boolean = false,
-    verifiedDaysCount: Int,
     isSessionRunning: Boolean,
     isSessionPaused: Boolean = false,
     isTargetBackgrounded: Boolean = false,
@@ -64,439 +78,335 @@ fun DailyCheckInCard(
     onToggleMission: (String) -> Unit,
     onStartSessionClick: () -> Unit,
     onClaimSessionClick: () -> Unit = onStartSessionClick,
+    onReturnToAppClick: () -> Unit,
     onOpenGoogleGroupClick: () -> Unit = {},
     onOptInClick: () -> Unit,
     onRefreshInstallClick: () -> Unit = {},
     onEnableOverlayClick: () -> Unit = {},
     onEnableUsageAccessClick: () -> Unit = {},
     onDeveloperClick: ((String) -> Unit)? = null,
+    onReportBug: (() -> Unit)? = null,
+    onSkip: (() -> Unit)? = null,
+    /** Next app still due today; offered as the main action once this one is checked in. */
+    nextAppTitle: String? = null,
+    onNextApp: () -> Unit = {},
+    onLeaveTest: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var showUsageDisclosure by remember { mutableStateOf(false) }
-
     if (showUsageDisclosure) {
-        AlertDialog(
-            onDismissRequest = { showUsageDisclosure = false },
-            title = {
-                Text(
-                    text = stringResource(Res.string.usage_disclosure_title),
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(Res.string.usage_disclosure_intro),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = stringResource(Res.string.usage_disclosure_checked, app.title),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(Res.string.usage_disclosure_never),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(Res.string.usage_disclosure_revoke),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showUsageDisclosure = false
-                        onEnableUsageAccessClick()
-                    }
-                ) {
-                    Text(stringResource(Res.string.usage_disclosure_continue))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showUsageDisclosure = false }) {
-                    Text(stringResource(Res.string.common_not_now))
-                }
+        UsageAccessDisclosure(
+            appTitle = app.title,
+            onDismiss = { showUsageDisclosure = false },
+            onContinue = {
+                showUsageDisclosure = false
+                onEnableUsageAccessClick()
             }
         )
     }
 
-    val bgColors = LocalBgColors.current
     BgCard(modifier = modifier.fillMaxWidth()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AppIconView(
-                    iconUrl = app.iconUrl,
-                    title = app.title,
-                    size = 52.dp,
-                    cornerRadius = 14.dp
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = app.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (app.ownerUsername.isNotBlank()) {
-                        BgTag(
-                            text = "@${app.ownerUsername}",
-                            onClick = if (onDeveloperClick != null) {
-                                { onDeveloperClick(app.ownerUsername) }
-                            } else null
-                        )
-                    }
-                    val buildSubtitle = buildString {
-                        append(stringResource(Res.string.checkin_target_build, app.currentBuildVersion))
-                        if (!installedVersionLabel.isNullOrBlank()) {
-                            append(stringResource(Res.string.checkin_installed_version, installedVersionLabel))
-                        }
-                        if (app.hasDeepLinkHandshake) {
-                            append(stringResource(Res.string.checkin_deeplink_verified))
-                        }
-                    }
-                    Text(
-                        text = buildSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            CheckInHeader(app, installedVersionLabel, onDeveloperClick, onLeaveTest)
 
-                BgTag(
-                    text = if (isInstalled) stringResource(Res.string.checkin_badge_installed) else stringResource(Res.string.checkin_badge_not_installed),
-                    containerColor = if (isInstalled) bgColors.doneContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = if (isInstalled) bgColors.done else MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
-
-            // Guided 3-Step Closed-Testing Onboarding Stepper
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(Res.string.checkin_onboarding_header),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                OnboardingStepRow(
-                    stepNumber = 1,
-                    title = stringResource(Res.string.checkin_step1_title),
-                    subtitle = stringResource(Res.string.checkin_step1_sub),
-                    isComplete = hasJoinedGoogleGroup || isInstalled,
-                    actionText = if (hasJoinedGoogleGroup) stringResource(Res.string.checkin_step1_open_again) else stringResource(Res.string.checkin_step1_join),
-                    onClick = onOpenGoogleGroupClick
-                )
-
-                OnboardingStepRow(
-                    stepNumber = 2,
-                    title = stringResource(Res.string.checkin_step2_title),
-                    subtitle = stringResource(Res.string.checkin_step2_sub),
-                    isComplete = hasAcceptedPlayOptIn || isInstalled,
-                    actionText = if (hasAcceptedPlayOptIn) stringResource(Res.string.checkin_step2_play_link) else stringResource(Res.string.checkin_step2_opt_in),
-                    onClick = onOptInClick
-                )
-
-                OnboardingStepRow(
-                    stepNumber = 3,
-                    title = stringResource(Res.string.checkin_step3_title),
-                    subtitle = app.packageName,
-                    isComplete = isInstalled,
-                    actionText = if (isInstalled) stringResource(Res.string.checkin_step3_verified) else stringResource(Res.string.checkin_step3_recheck),
-                    onClick = onRefreshInstallClick
-                )
-            }
-
-            // Floating QA Overlay Quick Enable Strip
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (canDrawOverlays) {
-                            stringResource(Res.string.checkin_overlay_enabled_title)
-                        } else {
-                            stringResource(Res.string.checkin_overlay_disabled_title)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (canDrawOverlays) {
-                            stringResource(Res.string.checkin_overlay_enabled_sub, app.title)
-                        } else {
-                            stringResource(Res.string.checkin_overlay_disabled_sub)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (!canDrawOverlays) {
-                    TextButton(onClick = onEnableOverlayClick) {
-                        Text(stringResource(Res.string.checkin_btn_enable))
-                    }
-                }
-            }
-
-            // Optional Foreground Usage Verification Strip (Anti-Cheat without Deep Links)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (hasUsageStatsPermission) {
-                            stringResource(Res.string.checkin_usage_enabled_title)
-                        } else {
-                            stringResource(Res.string.checkin_usage_disabled_title)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = if (hasUsageStatsPermission) {
-                            stringResource(Res.string.checkin_usage_enabled_sub, app.title)
-                        } else {
-                            stringResource(Res.string.checkin_usage_disabled_sub)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (!hasUsageStatsPermission) {
-                    TextButton(onClick = { showUsageDisclosure = true }) {
-                        Text(stringResource(Res.string.checkin_btn_enable))
-                    }
-                } else {
-                    TextButton(onClick = onEnableUsageAccessClick) {
-                        Text(stringResource(Res.string.checkin_btn_manage_off))
-                    }
-                }
-            }
-
-            HorizontalDivider()
-
-            // Play Cohort Clock & Synced Safe-to-Uninstall Banner
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        when {
-                            !app.isCohortClockRunning -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                            verifiedDaysCount >= app.targetDays -> MaterialTheme.colorScheme.tertiaryContainer
-                            else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
-                        }
-                    )
-                    .padding(horizontal = 12.dp, vertical = 10.dp)
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val safeDateOrEnd = app.safeUninstallDateLabel ?: stringResource(Res.string.checkin_cohort_end_fallback)
-                    val safeDateOrTbd = app.safeUninstallDateLabel ?: stringResource(Res.string.checkin_cohort_tbd)
-                    val startedOrRecently = app.cohortStartDateLabel ?: stringResource(Res.string.checkin_cohort_recently)
-                    Text(
-                        text = when {
-                            !app.isCohortClockRunning ->
-                                stringResource(Res.string.checkin_cohort_warmup_title, app.totalCombinedTesters)
-                            verifiedDaysCount >= app.targetDays ->
-                                stringResource(Res.string.checkin_cohort_complete_title, safeDateOrEnd)
-                            else ->
-                                stringResource(Res.string.checkin_cohort_active_title, safeDateOrTbd)
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = when {
-                            !app.isCohortClockRunning ->
-                                stringResource(Res.string.checkin_cohort_warmup_body, app.targetDays)
-                            verifiedDaysCount >= app.targetDays ->
-                                stringResource(Res.string.checkin_cohort_complete_body, app.title, safeDateOrEnd)
-                            else ->
-                                stringResource(Res.string.checkin_cohort_active_body, startedOrRecently)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            // Continuity Progress Bar
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(Res.string.checkin_streak_label, app.targetDays),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(Res.string.checkin_streak_day, verifiedDaysCount, app.targetDays),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                LinearProgressIndicator(
-                    progress = { (verifiedDaysCount.toFloat() / app.targetDays.toFloat()).coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(6.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            }
-
-            // Missions Checklist
-            if (missions.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(Res.string.checkin_missions_header),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    missions.forEach { mission ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Checkbox(
-                                checked = mission.isCompleted,
-                                onCheckedChange = { onToggleMission(mission.id) }
-                            )
-                            Column {
-                                Text(
-                                    text = mission.title + if (mission.isRequired) " *" else "",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = mission.instructions,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Timer & Pause-Aware Status
-            AnimatedVisibility(visible = isSessionRunning) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (isSessionPaused) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.primaryContainer
-                        )
-                        .padding(14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = when {
-                            isSessionPaused -> stringResource(Res.string.checkin_timer_paused_bug, secondsRemaining)
-                            isTargetBackgrounded -> stringResource(Res.string.checkin_timer_paused_bg, app.title, secondsRemaining)
-                            else -> stringResource(Res.string.checkin_timer_running, secondsRemaining)
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSessionPaused || isTargetBackgrounded) MaterialTheme.colorScheme.onSecondaryContainer
-                        else MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-            }
-
-            if (isVerifiedToday) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.tertiaryContainer)
-                        .padding(14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(Res.string.checkin_verified_banner, if (app.hasDeepLinkHandshake) 15 else 10),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                }
-            }
-
-            // Action Buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (!isInstalled) {
-                    OutlinedButton(
-                        onClick = onOptInClick,
-                        modifier = Modifier.weight(1f),
-                        shape = BgRadius.controlShape
+            if (isEnrolled) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
                     ) {
-                        Text(stringResource(Res.string.checkin_btn_install_play), fontWeight = FontWeight.Bold)
+                        Text(
+                            text = stringResource(Res.string.checkin_streak_day, strip.daysDone, strip.targetDays),
+                            style = MaterialTheme.typography.displaySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (!strip.isComplete) {
+                            Text(
+                                text = when (strip.graceDaysLeft) {
+                                    0 -> stringResource(Res.string.checkin_grace_none)
+                                    1 -> stringResource(Res.string.checkin_grace_one)
+                                    else -> stringResource(Res.string.checkin_grace_many, strip.graceDaysLeft)
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    DayStrip(strip)
+                    StreakWarning(strip)
+                }
+            }
+
+            if (!isInstalled) {
+                SetupSteps(
+                    packageName = app.packageName,
+                    hasJoinedGoogleGroup = hasJoinedGoogleGroup,
+                    hasAcceptedPlayOptIn = hasAcceptedPlayOptIn,
+                    onOpenGoogleGroupClick = onOpenGoogleGroupClick,
+                    onOptInClick = onOptInClick,
+                    onRefreshInstallClick = onRefreshInstallClick
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when {
+                    isVerifiedToday -> CheckedInBanner(app, strip)
+                    isInstalled || isReadyToClaim -> {
+                        val rosterFull = !isEnrolled && app.isRosterFull
+                        val isWaitingForApp = isSessionRunning && isTargetBackgrounded && !isSessionPaused && !isReadyToClaim
+                        BgButton(
+                            text = when {
+                                isReadyToClaim -> stringResource(Res.string.checkin_btn_claim)
+                                rosterFull -> stringResource(Res.string.checkin_btn_roster_full, app.activeTestersCount, app.targetTesters)
+                                isSessionPaused -> stringResource(Res.string.checkin_btn_paused)
+                                isWaitingForApp -> stringResource(Res.string.checkin_btn_return, app.title)
+                                isSessionRunning -> stringResource(Res.string.checkin_btn_testing, secondsRemaining)
+                                !isEnrolled -> stringResource(Res.string.checkin_btn_enroll_start)
+                                else -> stringResource(Res.string.checkin_btn_launch_start)
+                            },
+                            icon = if ((isSessionRunning && !isWaitingForApp) || rosterFull) null else BgIcons.Play,
+                            enabled = isReadyToClaim || isWaitingForApp || (!isSessionRunning && !rosterFull),
+                            onClick = when {
+                                isReadyToClaim -> onClaimSessionClick
+                                isWaitingForApp -> onReturnToAppClick
+                                else -> onStartSessionClick
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
+                if (isSessionRunning && (isSessionPaused || isTargetBackgrounded)) {
+                    Text(
+                        text = if (isSessionPaused) stringResource(Res.string.checkin_timer_paused_bug, secondsRemaining)
+                        else stringResource(Res.string.checkin_timer_paused_bg, app.title, secondsRemaining),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+                if (isVerifiedToday && nextAppTitle != null) {
+                    BgButton(
+                        text = stringResource(Res.string.checkin_btn_next_app, nextAppTitle),
+                        onClick = onNextApp,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    )
+                }
+                if (onReportBug != null || onSkip != null) {
+                    Row(modifier = Modifier.alignQuietButtons(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (onReportBug != null) {
+                            BgButton(
+                                stringResource(Res.string.queue_btn_log_bug), onReportBug,
+                                style = BgButtonStyle.QUIET, icon = BgIcons.Bug
+                            )
+                        }
+                        if (onSkip != null && !isVerifiedToday) {
+                            BgButton(
+                                stringResource(Res.string.queue_btn_skip), onSkip,
+                                style = BgButtonStyle.QUIET, icon = BgIcons.Skip
+                            )
+                        }
+                    }
+                }
+            }
 
-                val blockedByFullRoster = !isEnrolled && app.isRosterFull
+            if (missions.isNotEmpty()) MissionChecklist(missions, onToggleMission)
+
+            HorizontalDivider(color = LocalBgColors.current.line)
+            CohortNote(app, isComplete = strip.isComplete)
+
+            Column {
+                if (isInstalled) {
+                    Expandable(stringResource(Res.string.checkin_setup_done), BgIcons.Check) {
+                        SetupLinks(onOpenGoogleGroupClick, onOptInClick, onRefreshInstallClick)
+                    }
+                }
+                Expandable(stringResource(Res.string.checkin_options), BgIcons.Settings) {
+                    OptionRow(
+                        title = if (canDrawOverlays) stringResource(Res.string.checkin_overlay_enabled_title)
+                        else stringResource(Res.string.checkin_overlay_disabled_title),
+                        body = if (canDrawOverlays) stringResource(Res.string.checkin_overlay_enabled_sub, app.title)
+                        else stringResource(Res.string.checkin_overlay_disabled_sub),
+                        actionText = if (canDrawOverlays) null else stringResource(Res.string.checkin_btn_enable),
+                        onAction = onEnableOverlayClick
+                    )
+                    OptionRow(
+                        title = if (hasUsageStatsPermission) stringResource(Res.string.checkin_usage_enabled_title)
+                        else stringResource(Res.string.checkin_usage_disabled_title),
+                        body = if (hasUsageStatsPermission) stringResource(Res.string.checkin_usage_enabled_sub, app.title)
+                        else stringResource(Res.string.checkin_usage_disabled_sub),
+                        actionText = if (hasUsageStatsPermission) stringResource(Res.string.checkin_btn_manage_off)
+                        else stringResource(Res.string.checkin_btn_enable),
+                        onAction = {
+                            if (hasUsageStatsPermission) onEnableUsageAccessClick() else showUsageDisclosure = true
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CheckInHeader(
+    app: AppListing,
+    installedVersionLabel: String?,
+    onDeveloperClick: ((String) -> Unit)?,
+    onLeaveTest: (() -> Unit)?
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIconView(iconUrl = app.iconUrl, title = app.title, size = 56.dp, cornerRadius = BgRadius.control)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(app.title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+            if (app.ownerUsername.isNotBlank()) {
+                Text(
+                    text = "@${app.ownerUsername}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .clip(BgRadius.smallShape)
+                        .then(
+                            if (onDeveloperClick != null) Modifier.clickable { onDeveloperClick(app.ownerUsername) }
+                            else Modifier
+                        )
+                        .padding(vertical = 4.dp)
+                )
+            }
+            Text(
+                text = stringResource(Res.string.checkin_target_build, app.currentBuildVersion) +
+                    installedVersionLabel?.takeIf { it.isNotBlank() }
+                        ?.let { stringResource(Res.string.checkin_installed_version, it) }.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (onLeaveTest != null) {
+            var open by remember { mutableStateOf(false) }
+            Box {
+                BgIconButton(BgIcons.More, stringResource(Res.string.common_more_options), { open = true })
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    DropdownMenuItem(
+                        text = {
+                            Text(stringResource(Res.string.queue_btn_leave_test), color = MaterialTheme.colorScheme.error)
+                        },
+                        leadingIcon = {
+                            Icon(BgIcons.Leave, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                        },
+                        onClick = {
+                            open = false
+                            onLeaveTest()
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreakWarning(strip: DayStripState) {
+    val message = when (strip.standing) {
+        StreakStanding.SAFE, StreakStanding.DUE -> return
+        StreakStanding.LAST_CHANCE -> stringResource(Res.string.checkin_warn_last_chance)
+        StreakStanding.USES_GRACE -> stringResource(Res.string.checkin_warn_uses_grace)
+        StreakStanding.RESTARTS -> stringResource(Res.string.checkin_warn_restarts)
+    }
+    val colors = LocalBgColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(BgRadius.smallShape)
+            .background(colors.todayContainer)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(BgIcons.Warning, contentDescription = null, tint = colors.onTodayContainer, modifier = Modifier.size(20.dp))
+        Text(message, style = MaterialTheme.typography.bodySmall, color = colors.onTodayContainer)
+    }
+}
+
+/** Karma counts up only when the check-in lands while you are looking at it. */
+@Composable
+private fun CheckedInBanner(app: AppListing, strip: DayStripState) {
+    val reward = StreakAndKarmaCalculator.BASE_DAILY_KARMA +
+        (if (app.hasDeepLinkHandshake) StreakAndKarmaCalculator.DEEPLINK_HANDSHAKE_BONUS_KARMA else 0) +
+        (if (strip.isComplete) StreakAndKarmaCalculator.DAY_14_COMPLETION_BONUS_KARMA else 0)
+    var landed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { landed = true }
+    val shown by animateIntAsState(
+        targetValue = if (landed) reward else 0,
+        animationSpec = if (prefersReducedMotion()) snap() else tween(600)
+    )
+    val colors = LocalBgColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(BgRadius.controlShape)
+            .background(colors.doneContainer)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(BgIcons.Check, contentDescription = null, tint = colors.done, modifier = Modifier.size(22.dp))
+        Text(
+            text = if (strip.isComplete) stringResource(Res.string.checkin_test_complete)
+            else stringResource(Res.string.checkin_btn_verified_today),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.done,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            modifier = Modifier
+                .clip(BgRadius.smallShape)
+                .background(colors.today)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(BgIcons.Bolt, contentDescription = null, tint = colors.onToday, modifier = Modifier.size(16.dp))
+            Text(
+                text = stringResource(Res.string.checkin_karma_reward, shown),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onToday
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetupSteps(
+    packageName: String,
+    hasJoinedGoogleGroup: Boolean,
+    hasAcceptedPlayOptIn: Boolean,
+    onOpenGoogleGroupClick: () -> Unit,
+    onOptInClick: () -> Unit,
+    onRefreshInstallClick: () -> Unit
+) {
+    val current = when {
+        !hasJoinedGoogleGroup -> 1
+        !hasAcceptedPlayOptIn -> 2
+        else -> 3
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            stringResource(Res.string.checkin_onboarding_header),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        SetupStep(1, current, stringResource(Res.string.checkin_step1_title), stringResource(Res.string.checkin_step1_sub))
+        SetupStep(2, current, stringResource(Res.string.checkin_step2_title), stringResource(Res.string.checkin_step2_sub))
+        SetupStep(3, current, stringResource(Res.string.checkin_step3_title), packageName)
+        when (current) {
+            1 -> BgButton(stringResource(Res.string.checkin_step1_join), onOpenGoogleGroupClick, Modifier.fillMaxWidth())
+            2 -> BgButton(stringResource(Res.string.checkin_step2_opt_in), onOptInClick, Modifier.fillMaxWidth())
+            else -> {
+                BgButton(stringResource(Res.string.checkin_btn_install_play), onOptInClick, Modifier.fillMaxWidth())
                 BgButton(
-                    text = when {
-                        isReadyToClaim && !isVerifiedToday -> stringResource(Res.string.checkin_btn_claim)
-                        blockedByFullRoster -> stringResource(Res.string.checkin_btn_roster_full, app.activeTestersCount, app.targetTesters)
-                        isSessionPaused -> stringResource(Res.string.checkin_btn_paused)
-                        isSessionRunning -> stringResource(Res.string.checkin_btn_testing, secondsRemaining)
-                        isVerifiedToday -> stringResource(Res.string.checkin_btn_verified_today)
-                        !isEnrolled -> stringResource(Res.string.checkin_btn_enroll_start)
-                        else -> stringResource(Res.string.checkin_btn_launch_start)
-                    },
-                    style = BgButtonStyle.PRIMARY,
-                    enabled = (isReadyToClaim && !isVerifiedToday) || (isInstalled && !isSessionRunning && !isVerifiedToday && !blockedByFullRoster),
-                    onClick = {
-                        if (isReadyToClaim && !isVerifiedToday) onClaimSessionClick()
-                        else onStartSessionClick()
-                    },
-                    modifier = Modifier.weight(1f)
+                    stringResource(Res.string.checkin_step3_recheck), onRefreshInstallClick,
+                    Modifier.fillMaxWidth(), style = BgButtonStyle.QUIET, icon = BgIcons.Refresh
                 )
             }
         }
@@ -504,49 +414,180 @@ fun DailyCheckInCard(
 }
 
 @Composable
-private fun OnboardingStepRow(
-    stepNumber: Int,
-    title: String,
-    subtitle: String,
-    isComplete: Boolean,
-    actionText: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+private fun SetupStep(number: Int, current: Int, title: String, body: String) {
+    val colors = LocalBgColors.current
+    val isDone = number < current
+    val isCurrent = number == current
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(BgRadius.smallShape)
+                .background(
+                    when {
+                        isDone -> colors.done
+                        isCurrent -> colors.today
+                        else -> MaterialTheme.colorScheme.surfaceVariant
+                    }
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = if (isComplete) "✅" else "$stepNumber.",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Column {
+            if (isDone) {
+                Icon(BgIcons.Check, contentDescription = null, tint = colors.onDone, modifier = Modifier.size(18.dp))
+            } else {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    number.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (isCurrent) colors.onToday else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        OutlinedButton(
-            onClick = onClick,
-            shape = RoundedCornerShape(10.dp)
-        ) {
-            Text(actionText, style = MaterialTheme.typography.labelSmall)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            if (!isDone) {
+                Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
+}
+
+@Composable
+private fun SetupLinks(onOpenGroup: () -> Unit, onOpenOptIn: () -> Unit, onRecheck: () -> Unit) {
+    BgButton(stringResource(Res.string.checkin_step1_open_again), onOpenGroup, style = BgButtonStyle.QUIET, icon = BgIcons.Group)
+    BgButton(stringResource(Res.string.checkin_step2_play_link), onOpenOptIn, style = BgButtonStyle.QUIET, icon = BgIcons.GooglePlay)
+    BgButton(stringResource(Res.string.checkin_step3_recheck), onRecheck, style = BgButtonStyle.QUIET, icon = BgIcons.Refresh)
+}
+
+@Composable
+private fun MissionChecklist(missions: List<TestMission>, onToggleMission: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(Res.string.checkin_missions_header),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        missions.forEach { mission ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(BgRadius.smallShape)
+                    .toggleable(
+                        value = mission.isCompleted,
+                        role = Role.Checkbox,
+                        onValueChange = { onToggleMission(mission.id) }
+                    )
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Checkbox(checked = mission.isCompleted, onCheckedChange = null)
+                Column(Modifier.weight(1f)) {
+                    Text(mission.title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        mission.instructions,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (mission.isRequired) {
+                        Text(
+                            stringResource(Res.string.checkin_mission_required),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CohortNote(app: AppListing, isComplete: Boolean) {
+    val end = app.safeUninstallDateLabel ?: stringResource(Res.string.checkin_cohort_end_fallback)
+    val title: String
+    val body: String
+    when {
+        !app.isCohortClockRunning -> {
+            title = stringResource(Res.string.checkin_cohort_warmup_title, app.totalCombinedTesters)
+            body = stringResource(Res.string.checkin_cohort_warmup_body, app.targetDays)
+        }
+        isComplete -> {
+            title = stringResource(Res.string.checkin_cohort_complete_title, end)
+            body = stringResource(Res.string.checkin_cohort_complete_body, app.title, end)
+        }
+        else -> {
+            title = stringResource(
+                Res.string.checkin_cohort_active_title,
+                app.safeUninstallDateLabel ?: stringResource(Res.string.checkin_cohort_tbd)
+            )
+            body = stringResource(
+                Res.string.checkin_cohort_active_body,
+                app.cohortStartDateLabel ?: stringResource(Res.string.checkin_cohort_recently)
+            )
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Expandable(title: String, icon: ImageVector, content: @Composable () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(BgRadius.smallShape)
+            .clickable(role = Role.Button) { open = !open }
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        Icon(
+            if (open) BgIcons.ChevronUp else BgIcons.ChevronDown,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
+    }
+    AnimatedVisibility(open) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) { content() }
+    }
+}
+
+@Composable
+private fun OptionRow(title: String, body: String, actionText: String?, onAction: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (actionText != null) BgButton(actionText, onAction, style = BgButtonStyle.QUIET)
+    }
+}
+
+@Composable
+private fun UsageAccessDisclosure(appTitle: String, onDismiss: () -> Unit, onContinue: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.usage_disclosure_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.usage_disclosure_intro), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.usage_disclosure_checked, appTitle), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.usage_disclosure_never), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.usage_disclosure_revoke), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { BgButton(stringResource(Res.string.usage_disclosure_continue), onContinue) },
+        dismissButton = {
+            BgButton(stringResource(Res.string.common_not_now), onDismiss, style = BgButtonStyle.QUIET)
+        }
+    )
 }

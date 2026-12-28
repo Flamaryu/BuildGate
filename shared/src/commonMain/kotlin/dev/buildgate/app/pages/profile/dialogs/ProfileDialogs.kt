@@ -47,10 +47,6 @@ import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.testerprofile.model.DeveloperProfileLookupResult
 import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
 import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
-import dev.buildgate.app.pages.profile.components.PortfolioPrimaryButton
-import dev.buildgate.app.pages.profile.components.PortfolioSecondaryButton
-import dev.buildgate.app.pages.profile.components.PortfolioStatusBadge
-import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.PortfolioAppKind
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStats
@@ -60,6 +56,9 @@ import dev.buildgate.app.resources.common_cancel
 import dev.buildgate.app.resources.common_save
 import dev.buildgate.app.resources.common_saving
 import dev.buildgate.app.resources.profile_badge_featured
+import dev.buildgate.app.resources.profile_badge_live_short
+import dev.buildgate.app.resources.profile_badge_showcase_short
+import dev.buildgate.app.resources.profile_badge_testing_short
 import dev.buildgate.app.resources.profile_btn_pin_featured
 import dev.buildgate.app.resources.profile_btn_report
 import dev.buildgate.app.resources.profile_btn_upload_avatar
@@ -87,7 +86,11 @@ import dev.buildgate.app.resources.profile_showcase_field_url
 import dev.buildgate.app.resources.profile_showcase_screenshots_label
 import dev.buildgate.app.resources.profile_showcase_upload_icon
 import dev.buildgate.app.shared.designsystem.BgAvatar
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.BgNetworkImage
+import dev.buildgate.app.shared.designsystem.BgTag
 import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.media.AppIconValidator
 import dev.buildgate.app.shared.media.rememberAppIconPicker
@@ -120,7 +123,7 @@ fun FeaturedAppPickerDialog(
                 Text(
                     text = stringResource(Res.string.profile_featured_picker_title),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
                     text = stringResource(Res.string.profile_featured_picker_subtitle),
@@ -220,7 +223,7 @@ fun FeaturedAppPickerDialog(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            PortfolioStatusBadge(kind = app.kind, longLabel = false)
+                            PortfolioKindTag(app.kind)
                         }
                     }
                 }
@@ -308,7 +311,7 @@ fun PortfolioAppDetailDialog(
                     Text(
                         text = app.title,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -319,7 +322,7 @@ fun PortfolioAppDetailDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        PortfolioStatusBadge(kind = app.kind, longLabel = false)
+                        PortfolioKindTag(app.kind)
                     }
                 }
             }
@@ -370,7 +373,7 @@ fun PortfolioAppDetailDialog(
                     }
                 }
 
-                PortfolioPrimaryButton(
+                BgButton(
                     text = ctaLabel,
                     icon = ctaIcon,
                     onClick = {
@@ -388,14 +391,14 @@ fun PortfolioAppDetailDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PortfolioSecondaryButton(
+                        BgButton(
+                            style = BgButtonStyle.SECONDARY,
                             text = if (isCurrentlyFeatured) {
                                 stringResource(Res.string.profile_badge_featured)
                             } else {
                                 stringResource(Res.string.profile_btn_pin_featured)
                             },
                             icon = if (isCurrentlyFeatured) BgIcons.Check else BgIcons.Pin,
-                            tint = if (isCurrentlyFeatured) bgColors.done else MaterialTheme.colorScheme.onSurface,
                             onClick = {
                                 if (!isCurrentlyFeatured) {
                                     onDismiss()
@@ -505,7 +508,7 @@ fun EditDeveloperProfileDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isSaving && !isUploadingAvatar) onDismiss() },
-        title = { Text(stringResource(Res.string.profile_edit_title), fontWeight = FontWeight.ExtraBold) },
+        title = { Text(stringResource(Res.string.profile_edit_title), fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -775,7 +778,7 @@ fun UpsertShowcaseItemDialog(
             Text(
                 if (existing == null) stringResource(Res.string.profile_showcase_add_title)
                 else stringResource(Res.string.profile_showcase_edit_title),
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
@@ -950,7 +953,7 @@ fun ReportDeveloperProfileDialog(
         title = {
             Text(
                 stringResource(Res.string.profile_report_title, username),
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
@@ -988,6 +991,17 @@ fun ReportDeveloperProfileDialog(
             TextButton(onClick = onDismiss, enabled = !isSubmitting) {
                 Text(stringResource(Res.string.common_cancel))
             }
+        }
+    )
+}
+
+@Composable
+private fun PortfolioKindTag(kind: PortfolioAppKind) {
+    BgTag(
+        when (kind) {
+            PortfolioAppKind.LIVE -> stringResource(Res.string.profile_badge_live_short)
+            PortfolioAppKind.TESTING -> stringResource(Res.string.profile_badge_testing_short)
+            PortfolioAppKind.EXTERNAL -> stringResource(Res.string.profile_badge_showcase_short)
         }
     )
 }

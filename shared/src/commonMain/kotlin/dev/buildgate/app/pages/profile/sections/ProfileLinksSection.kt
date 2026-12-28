@@ -1,156 +1,54 @@
 package dev.buildgate.app.pages.profile.sections
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
-import dev.buildgate.app.resources.Res
-import dev.buildgate.app.resources.profile_btn_add_links_prompt
-import dev.buildgate.app.resources.profile_link_play
-import dev.buildgate.app.resources.profile_link_website
-import dev.buildgate.app.shared.designsystem.LocalBgColors
+import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgIcons
+import dev.buildgate.app.shared.designsystem.alignQuietButtons
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Monochrome outlined social & store icon button bar (Google Play, GitHub, X, Website).
- */
+/** Where else to find this developer, plus Edit for the owner. */
 object ProfileLinksSection : ProfileSection {
     override val key: String = "links"
 
-    override fun isVisible(state: ProfileUiState): Boolean =
-        hasLinks(state) || state.isOwner
+    override fun isVisible(state: ProfileUiState): Boolean = state.isOwner || linksOf(state).isNotEmpty()
 
-    private fun hasLinks(state: ProfileUiState): Boolean {
-        val p = state.profile
-        return !p.playDeveloperUrl.isNullOrBlank() ||
-            !p.githubUrl.isNullOrBlank() ||
-            !p.xUrl.isNullOrBlank() ||
-            !p.websiteUrl.isNullOrBlank()
+    private fun linksOf(state: ProfileUiState): List<String> = with(state.profile) {
+        listOfNotNull(playDeveloperUrl, githubUrl, xUrl, websiteUrl).filter { it.isNotBlank() }
     }
 
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     override fun Content(state: ProfileUiState, actions: ProfileActions) {
-        val bgColors = LocalBgColors.current
         val p = state.profile
-
-        val items = buildList<Triple<ImageVector, String, String>> {
-            p.playDeveloperUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(BgIcons.GooglePlay, stringResource(Res.string.profile_link_play), it))
-            }
-            p.githubUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(BgIcons.GitHub, "GitHub", it))
-            }
-            p.xUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(BgIcons.X, "X", it))
-            }
-            p.websiteUrl?.takeIf { it.isNotBlank() }?.let {
-                add(Triple(BgIcons.Globe, stringResource(Res.string.profile_link_website), it))
-            }
-        }
-
-        if (items.isEmpty()) {
-            // Subtle owner-only prompt
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, bgColors.line),
-                modifier = Modifier.clickable(onClick = actions.onEditProfile)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = BgIcons.Add,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(15.dp)
-                    )
-                    Text(
-                        text = stringResource(Res.string.profile_btn_add_links_prompt),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        val links = listOf(
+            Triple(BgIcons.GooglePlay, stringResource(Res.string.profile_link_play), p.playDeveloperUrl),
+            Triple(BgIcons.GitHub, "GitHub", p.githubUrl),
+            Triple(BgIcons.X, "X", p.xUrl),
+            Triple(BgIcons.Globe, stringResource(Res.string.profile_link_website), p.websiteUrl)
+        )
+        FlowRow(Modifier.alignQuietButtons(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            links.forEach { (icon, label, url) ->
+                if (!url.isNullOrBlank()) {
+                    BgButton(label, { actions.onOpenUrl(url) }, style = BgButtonStyle.QUIET, icon = icon)
                 }
             }
-            return
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEach { (icon, label, url) ->
-                Surface(
-                    shape = RoundedCornerShape(11.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, bgColors.line),
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clickable { actions.onOpenUrl(url) }
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-
-            if (state.isOwner && items.size < 4) {
-                Surface(
-                    shape = RoundedCornerShape(11.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-                    border = BorderStroke(1.dp, bgColors.line.copy(alpha = 0.7f)),
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clickable(onClick = actions.onEditProfile)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = BgIcons.Edit,
-                            contentDescription = "Edit links",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(15.dp)
-                        )
-                    }
-                }
+            if (state.isOwner) {
+                BgButton(
+                    text = if (linksOf(state).isEmpty()) stringResource(Res.string.profile_btn_add_links_prompt)
+                    else stringResource(Res.string.profile_btn_edit),
+                    onClick = actions.onEditProfile,
+                    style = BgButtonStyle.QUIET,
+                    icon = BgIcons.Edit
+                )
             }
         }
     }

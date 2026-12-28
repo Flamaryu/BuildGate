@@ -5,15 +5,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 
-enum class TopLevelTab(
-    val title: String,
-    val icon: String
-) {
-    DISCOVERY("Discover", "🔍"),
-    DAILY_QUEUE("Daily Queue", "▶️"),
-    TRIAGE_BOARD("QA & Triage", "📊"),
-    PUBLISH_APP("Publish App", "🚀"),
-    ACCOUNT("Account", "👤")
+enum class TopLevelTab {
+    DISCOVERY,
+    DAILY_QUEUE,
+    TRIAGE_BOARD,
+    PUBLISH_APP,
+    ACCOUNT
 }
 
 @Serializable

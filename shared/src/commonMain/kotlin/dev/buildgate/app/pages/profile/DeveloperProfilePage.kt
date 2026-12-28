@@ -1,6 +1,5 @@
 package dev.buildgate.app.pages.profile
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,15 +32,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.app.navigation.DeepLinkRouter
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.testerprofile.model.DeveloperProfileLookupResult
 import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
-import dev.buildgate.app.pages.profile.components.PortfolioSecondaryButton
-import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.pages.profile.dialogs.EditDeveloperProfileDialog
 import dev.buildgate.app.pages.profile.dialogs.FeaturedAppPickerDialog
 import dev.buildgate.app.pages.profile.dialogs.PortfolioAppDetailDialog
@@ -57,6 +51,7 @@ import dev.buildgate.app.pages.profile.playstats.NoOpPlayStoreStatsProvider
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStats
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStatsProvider
 import dev.buildgate.app.pages.profile.sections.DefaultProfileSections
+import dev.buildgate.app.pages.profile.sections.ProfileContentWidth
 import dev.buildgate.app.pages.profile.sections.ProfileSection
 import dev.buildgate.app.resources.Res
 import dev.buildgate.app.resources.common_back
@@ -69,7 +64,10 @@ import dev.buildgate.app.resources.profile_report_sent
 import dev.buildgate.app.resources.profile_showcase_saved
 import dev.buildgate.app.resources.profile_toast_copied_link
 import dev.buildgate.app.resources.profile_toast_saved
-import dev.buildgate.app.shared.designsystem.LocalBgColors
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -386,19 +384,19 @@ fun DeveloperProfilePage(
                     contentAlignment = Alignment.TopCenter
                 ) {
                     LazyColumn(
-                        modifier = Modifier
-                            .widthIn(max = 820.dp)
-                            .fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 32.dp)
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        contentPadding = PaddingValues(bottom = 40.dp)
                     ) {
                         items(visibleSections, key = { it.key }) { section ->
                             val sectionModifier = if (section.fullBleed) {
                                 Modifier.fillMaxWidth()
                             } else {
                                 Modifier
+                                    .widthIn(max = ProfileContentWidth)
                                     .fillMaxWidth()
                                     .padding(horizontal = 20.dp)
-                                    .padding(top = 16.dp)
+                                    .padding(top = 20.dp)
                             }
                             Box(modifier = sectionModifier) {
                                 section.Content(state = uiState, actions = actions)
@@ -417,7 +415,6 @@ private fun NotFoundOrPrivateState(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bgColors = LocalBgColors.current
     Column(modifier = modifier) {
         Row(
             modifier = Modifier
@@ -438,12 +435,7 @@ private fun NotFoundOrPrivateState(
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Surface(
-                modifier = Modifier.widthIn(max = 420.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, bgColors.line)
-            ) {
+            BgCard(modifier = Modifier.widthIn(max = 420.dp)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -464,7 +456,6 @@ private fun NotFoundOrPrivateState(
                             stringResource(Res.string.profile_not_found_title)
                         },
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
                         textAlign = TextAlign.Center
                     )
                     Text(
@@ -478,8 +469,9 @@ private fun NotFoundOrPrivateState(
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(6.dp))
-                    PortfolioSecondaryButton(
+                    BgButton(
                         text = stringResource(Res.string.common_back),
+                        style = BgButtonStyle.SECONDARY,
                         icon = BgIcons.Back,
                         onClick = onBack
                     )

@@ -375,6 +375,23 @@ class VerifySessionViewModel(
         }
     }
 
+    /** Reopens the app under test in the same session, so the time already counted is kept. */
+    fun returnToTargetApp() {
+        val session = sessionCoordinator.state.value
+        val app = session.activeApp ?: return
+        val launched = platformVerifier.launchTargetApp(
+            packageName = app.packageName,
+            sessionToken = session.sessionToken,
+            deepLinkScheme = app.deepLinkScheme,
+            testerToken = session.testerTokensByAppId[app.id]
+        )
+        if (!launched) {
+            viewModelScope.launch {
+                _eventChannel.send(SessionUiEvent.ShowMessage("Unable to launch ${app.packageName}"))
+            }
+        }
+    }
+
     private fun startMonotonicTicker(expectedAppId: String) {
         tickerJob?.cancel()
         tickerJob = viewModelScope.launch {

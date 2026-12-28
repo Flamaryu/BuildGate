@@ -1,22 +1,18 @@
 package dev.buildgate.app.app.ui
 
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -37,7 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
@@ -71,18 +66,15 @@ import dev.buildgate.app.pages.publish.PublishAppPage
 import dev.buildgate.app.pages.sessionverification.SessionVerificationPage
 import dev.buildgate.app.pages.triageboard.TriageBoardPage
 import dev.buildgate.app.app.di.koinScopedViewModel
-import dev.buildgate.app.shared.designsystem.BgAvatar
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.notifications.DailyQueueReminderPreferences
 import dev.buildgate.app.shared.notifications.syncDailyQueueReminder
 import dev.buildgate.app.shared.theme.BuildGateTheme
-import dev.buildgate.app.shared.theme.BuildGateThemeMode
 import dev.buildgate.app.shared.theme.BuildGateThemePreferences
 import dev.buildgate.app.shared.time.BuildGateClock
-import dev.buildgate.app.shared.ui.BuildGateLogo
 import dev.buildgate.app.resources.*
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
-import dev.buildgate.app.widgets.notifications.NotificationBellButton
 import dev.buildgate.app.widgets.notifications.NotificationInboxSheet
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -488,10 +480,9 @@ fun AppShell() {
 
                 if (isWideScreen) {
                     Row(modifier = Modifier.fillMaxSize()) {
-                        DesktopBrandSidebar(
+                        DesktopSidebar(
                             activeTab = activeTab,
                             tabs = orderedTabs,
-                            isWebCompanion = isWebCompanion,
                             isCollapsed = isSidebarCollapsed,
                             onToggleCollapse = { isSidebarCollapsed = !isSidebarCollapsed },
                             isSignedIn = authSession.isLoggedIn,
@@ -534,18 +525,18 @@ fun AppShell() {
                                         val tabLabel = when (tab) {
                                             TopLevelTab.DISCOVERY -> stringResource(Res.string.nav_discover)
                                             TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_queue)
-                                            TopLevelTab.TRIAGE_BOARD -> if (isWebCompanion) stringResource(Res.string.nav_dev_hub) else stringResource(Res.string.nav_qa_hub)
+                                            TopLevelTab.TRIAGE_BOARD -> stringResource(Res.string.nav_dev_hub)
                                             TopLevelTab.PUBLISH_APP -> stringResource(Res.string.nav_publish)
                                             TopLevelTab.ACCOUNT -> stringResource(Res.string.nav_account)
                                         }
                                         NavigationBarItem(
                                             selected = isSelected,
                                             onClick = { onTabSelected(tab) },
-                                            icon = { Text(tab.icon, style = MaterialTheme.typography.titleMedium) },
+                                            icon = { Icon(tab.navIcon, contentDescription = null) },
                                             label = {
                                                 Text(
                                                     text = tabLabel,
-                                                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                                     maxLines = 1,
                                                     softWrap = false,
                                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -564,7 +555,8 @@ fun AppShell() {
                             }
                         }
                     ) { innerPadding ->
-                        movableNavHost(Modifier.padding(innerPadding))
+                        // Consumed so that each page's own top bar does not add the status bar a second time.
+                        movableNavHost(Modifier.padding(innerPadding).consumeWindowInsets(innerPadding))
                     }
                 }
 
@@ -592,7 +584,7 @@ fun AppShell() {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(text = "🔔", style = MaterialTheme.typography.titleMedium)
+                            Icon(BgIcons.Bell, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = banner.title,
@@ -644,362 +636,6 @@ fun AppShell() {
                 )
             }
         }
-        }
-    }
-}
-
-@Composable
-private fun DesktopBrandSidebar(
-    activeTab: TopLevelTab,
-    tabs: List<TopLevelTab> = TopLevelTab.entries,
-    isWebCompanion: Boolean = false,
-    isCollapsed: Boolean,
-    onToggleCollapse: () -> Unit,
-    isSignedIn: Boolean,
-    isDemoMode: Boolean,
-    username: String,
-    avatarUrl: String? = null,
-    karmaPoints: Int,
-    themeMode: BuildGateThemeMode,
-    onCycleTheme: () -> Unit,
-    unreadNotificationCount: Int = 0,
-    onOpenNotifications: () -> Unit = {},
-    onOpenKarmaInfo: () -> Unit,
-    onOpenDeveloperProfile: (String) -> Unit = {},
-    onOpenPrivacyPolicy: () -> Unit,
-    onOpenSupportTip: (() -> Unit)? = null,
-    onTabSelected: (TopLevelTab) -> Unit
-) {
-    val sidebarWidth by animateDpAsState(targetValue = if (isCollapsed) 74.dp else 224.dp)
-
-    Surface(
-        modifier = Modifier
-            .width(sidebarWidth)
-            .fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = if (isCollapsed) 10.dp else 14.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = if (isCollapsed) Alignment.CenterHorizontally else Alignment.Start
-        ) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalAlignment = if (isCollapsed) Alignment.CenterHorizontally else Alignment.Start
-            ) {
-                if (isCollapsed) {
-                    BuildGateLogo(size = 34.dp)
-                    if (isSignedIn) {
-                        NotificationBellButton(
-                            unreadCount = unreadNotificationCount,
-                            onClick = onOpenNotifications
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                            .clickable(onClick = onToggleCollapse)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "»",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            BuildGateLogo(size = 34.dp)
-                            Column {
-                                Text(
-                                    text = stringResource(Res.string.app_name),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = if (isWebCompanion) stringResource(Res.string.shell_subtitle_web) else stringResource(Res.string.shell_subtitle_mobile),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        if (isSignedIn) {
-                            NotificationBellButton(
-                                unreadCount = unreadNotificationCount,
-                                onClick = onOpenNotifications
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                                .clickable(onClick = onToggleCollapse)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "«",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                Spacer(modifier = Modifier.height(4.dp))
-
-                tabs.forEach { tab ->
-                    val selected = activeTab == tab
-                    val label = when {
-                        tab == TopLevelTab.TRIAGE_BOARD -> stringResource(Res.string.nav_developer_hub)
-                        isWebCompanion && tab == TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_phone_queue)
-                        tab == TopLevelTab.DISCOVERY -> stringResource(Res.string.nav_discover)
-                        tab == TopLevelTab.DAILY_QUEUE -> stringResource(Res.string.nav_daily_queue)
-                        tab == TopLevelTab.PUBLISH_APP -> stringResource(Res.string.nav_publish_app)
-                        tab == TopLevelTab.ACCOUNT -> stringResource(Res.string.nav_account)
-                        else -> tab.title
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                if (selected) MaterialTheme.colorScheme.primaryContainer
-                                else androidx.compose.ui.graphics.Color.Transparent
-                            )
-                            .clickable { onTabSelected(tab) }
-                            .padding(
-                                horizontal = if (isCollapsed) 0.dp else 12.dp,
-                                vertical = 11.dp
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = if (isCollapsed) Arrangement.Center else Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = tab.icon,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        if (!isCollapsed) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = if (isCollapsed) Alignment.CenterHorizontally else Alignment.Start
-            ) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                if (isCollapsed) {
-                    // Compact icon-only Theme toggle
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                            .clickable(onClick = onCycleTheme)
-                            .padding(vertical = 9.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = themeMode.icon, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    // Compact icon-only Karma / Account trigger
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                            .clickable { if (isSignedIn) onOpenKarmaInfo() else onTabSelected(TopLevelTab.ACCOUNT) }
-                            .padding(vertical = 9.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = if (isSignedIn) "⚡$karmaPoints" else "👤",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    // Compact icon-only Privacy Policy link
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(onClick = onOpenPrivacyPolicy)
-                            .padding(vertical = 6.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(text = "🔒", style = MaterialTheme.typography.bodyMedium)
-                    }
-                    if (onOpenSupportTip != null) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(onClick = onOpenSupportTip)
-                                .padding(vertical = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = "☕", style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                            .clickable(onClick = onCycleTheme)
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.shell_theme_label, themeMode.icon),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = themeMode.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                            .clickable {
-                                if (isSignedIn) onOpenDeveloperProfile(username)
-                                else onTabSelected(TopLevelTab.ACCOUNT)
-                            }
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (isSignedIn) {
-                                BgAvatar(
-                                    handle = username,
-                                    avatarUrl = avatarUrl,
-                                    size = 30.dp,
-                                )
-                            }
-                            Text(
-                                text = if (isSignedIn) "@$username" else stringResource(Res.string.shell_not_signed_in),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = if (isDemoMode) stringResource(Res.string.shell_status_demo) else if (isSignedIn) stringResource(Res.string.shell_status_live) else "⚪",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSignedIn && !isDemoMode) LocalBgColors.current.done
-                                else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = if (isSignedIn) stringResource(Res.string.shell_karma_points, karmaPoints) else stringResource(Res.string.shell_click_to_sign_in),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            if (isSignedIn) {
-                                Text(
-                                    text = stringResource(Res.string.shell_how_short),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .clickable(onClick = onOpenKarmaInfo)
-                                        .padding(horizontal = 4.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(onClick = onOpenPrivacyPolicy)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(Res.string.shell_privacy_policy),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "↗",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    if (onOpenSupportTip != null) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(onClick = onOpenSupportTip)
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(Res.string.shell_support_kofi),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "↗",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
         }
     }
 }

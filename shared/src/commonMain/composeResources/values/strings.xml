@@ -22,7 +22,7 @@
     <string name="common_open_hub">↗ Open Hub</string>
     <string name="common_open_web">↗ Open Web</string>
     <string name="common_how_it_works">How it works ⓘ</string>
-    <string name="common_back">← Back</string>
+    <string name="common_back">Back</string>
 
     <!-- ================================================================ -->
     <!-- Device Metadata Table Widget                                     -->
@@ -94,12 +94,12 @@
     <!-- ================================================================ -->
     <!-- QR Handoff Card Widget                                           -->
     <!-- ================================================================ -->
-    <string name="qr_handoff_title">📲 Continue Daily Check-In on Android</string>
-    <string name="qr_handoff_body">To protect developers from fake browser sessions, BuildGate verifies real Android package installations and foreground testing time on physical/emulator Android devices.</string>
+    <string name="qr_handoff_title">Check in to %1$s on your phone</string>
+    <string name="qr_handoff_body">Check-ins run on Android, where BuildGate can confirm the app is installed and open. Scan this code with your phone to start.</string>
     <string name="qr_handoff_deep_link_label">Deep link: %1$s</string>
     <string name="qr_handoff_copy_campaign">Copy Campaign Link</string>
-    <string name="qr_handoff_join_group">1. Join Google Group</string>
-    <string name="qr_handoff_play_opt_in">2. Play Web Opt-In</string>
+    <string name="qr_handoff_join_group">Join Google Group</string>
+    <string name="qr_handoff_play_opt_in">Join on Google Play</string>
 
     <!-- ================================================================ -->
     <!-- 14-Day Retention Tracker Widget                                  -->
@@ -112,9 +112,9 @@
     <!-- Top-Level Navigation & Shell                                     -->
     <!-- ================================================================ -->
     <string name="nav_discover">Discover</string>
-    <string name="nav_daily_queue">Daily Queue</string>
+    <string name="nav_daily_queue">Daily queue</string>
     <string name="nav_triage_board">QA &amp; Triage</string>
-    <string name="nav_publish_app">Publish App</string>
+    <string name="nav_publish_app">Publish app</string>
     <string name="nav_account">Account</string>
 
     <!-- ================================================================ -->
@@ -161,79 +161,83 @@
     <string name="nav_developer_hub">Developer Hub</string>
     <string name="nav_qa_hub">QA Hub</string>
     <string name="nav_publish">Publish</string>
-    <string name="shell_banner_view">View ➔</string>
+    <string name="shell_expand_sidebar">Expand sidebar</string>
+    <string name="shell_collapse_sidebar">Collapse sidebar</string>
+    <string name="shell_banner_view">View</string>
     <string name="shell_subtitle_web">Web Dev Hub</string>
     <string name="shell_subtitle_mobile">Closed-Testing Hub</string>
-    <string name="shell_theme_label">%1$s Theme</string>
-    <string name="shell_not_signed_in">Not Signed In</string>
-    <string name="shell_status_demo">DEMO</string>
-    <string name="shell_status_live">🟢 LIVE</string>
-    <string name="shell_karma_points">⚡ %1$d Karma</string>
-    <string name="shell_click_to_sign_in">Click to Sign In</string>
-    <string name="shell_how_short">How? ⓘ</string>
-    <string name="shell_privacy_policy">🔒 Privacy Policy</string>
-    <string name="shell_support_kofi">☕ Support / Ko-fi</string>
+    <string name="shell_theme_label">Theme: %1$s</string>
+    <string name="shell_not_signed_in">Not signed in</string>
+    <string name="shell_status_demo">Demo account</string>
+    <string name="shell_status_live">LIVE</string>
+    <string name="shell_karma_points">%1$d Karma</string>
+    <string name="shell_click_to_sign_in">Sign in</string>
+    <string name="shell_how_short">How?</string>
+    <string name="shell_privacy_policy">Privacy policy</string>
+    <string name="shell_support_kofi">Support on Ko-fi</string>
 
     <!-- ================================================================ -->
     <!-- Daily Check-In Card                                              -->
     <!-- ================================================================ -->
-    <string name="usage_disclosure_title">🛡️ Usage Access Disclosure</string>
+    <string name="usage_disclosure_title">Usage access</string>
     <string name="usage_disclosure_intro">BuildGate optionally uses Android Usage Access (PACKAGE_USAGE_STATS) ONLY while an active 60-second QA timer is running.</string>
     <string name="usage_disclosure_checked">• What is checked: Whether the enrolled closed-test app (%1$s) stays in the foreground so the timer pauses if you switch away or lock your screen.</string>
     <string name="usage_disclosure_never">• What is NEVER collected: BuildGate never reads your messages, browsing history, or uploads your list of unrelated apps.</string>
     <string name="usage_disclosure_revoke">You can revoke Usage Access anytime in Android Settings. See our Privacy Policy at buildgatehub.com/privacy.</string>
     <string name="usage_disclosure_continue">Continue to Settings</string>
-    <string name="checkin_target_build">Target Build %1$s</string>
-    <string name="checkin_installed_version"> • Installed %1$s</string>
+    <string name="checkin_target_build">Build %1$s</string>
+    <string name="checkin_installed_version">, you have %1$s</string>
     <string name="checkin_deeplink_verified"> • 🔗 Deep-Link Verified</string>
     <string name="checkin_badge_installed">📲 Installed</string>
     <string name="checkin_badge_not_installed">⚠️ Not Installed</string>
-    <string name="checkin_onboarding_header">3-Step Closed Testing Onboarding</string>
-    <string name="checkin_step1_title">Join Developer\'s Google Group</string>
-    <string name="checkin_step1_sub">Unlocks Google Play Closed Test access for your Google email</string>
-    <string name="checkin_step1_open_again">Open Again</string>
-    <string name="checkin_step1_join">Join Group ➔</string>
-    <string name="checkin_step2_title">Accept Google Play Web Opt-In</string>
-    <string name="checkin_step2_sub">Click \'Become a Tester\' on Play Store testing page</string>
-    <string name="checkin_step2_play_link">Play Link</string>
-    <string name="checkin_step2_opt_in">Opt-In ➔</string>
-    <string name="checkin_step3_title">Install App &amp; Auto-Detect Package</string>
+    <string name="checkin_onboarding_header">Set up this test</string>
+    <string name="checkin_step1_title">Join the developer\'s Google Group</string>
+    <string name="checkin_step1_sub">This gives your Google account access to the test</string>
+    <string name="checkin_step1_open_again">Open Google Group</string>
+    <string name="checkin_step1_join">Join Google Group</string>
+    <string name="checkin_step2_title">Become a tester on Google Play</string>
+    <string name="checkin_step2_sub">Tap Become a tester on the Play testing page</string>
+    <string name="checkin_step2_play_link">Open Play testing page</string>
+    <string name="checkin_step2_opt_in">Open Play testing page</string>
+    <string name="checkin_step3_title">Install the app</string>
     <string name="checkin_step3_verified">Verified ✅</string>
-    <string name="checkin_step3_recheck">Re-check</string>
-    <string name="checkin_overlay_enabled_title">🟢 Floating QA Overlay Pill Enabled</string>
-    <string name="checkin_overlay_disabled_title">💡 Floating QA Pill (1-Tap Bug, Screenshot &amp; 15s Clip)</string>
-    <string name="checkin_overlay_enabled_sub">Tap the floating pill inside %1$s to pause &amp; log bugs anytime.</string>
-    <string name="checkin_overlay_disabled_sub">Optional: Enable overlay for in-app capture (Ongoing Notification fallback is always active).</string>
-    <string name="checkin_btn_enable">Enable</string>
-    <string name="checkin_usage_enabled_title">🛡️ Strict Foreground Verification Active</string>
-    <string name="checkin_usage_disabled_title">🛡️ Foreground Anti-Cheat (Usage Access)</string>
-    <string name="checkin_usage_enabled_sub">Timer automatically pauses if %1$s is backgrounded or screen locks.</string>
-    <string name="checkin_usage_disabled_sub">Optional: Grant Usage Access to verify the target app stays on screen for the full 60s.</string>
-    <string name="checkin_btn_manage_off">Manage / Off</string>
-    <string name="checkin_cohort_warmup_title">🔥 Warm-Up Mode (%1$d/12 Testers Recruiting)</string>
-    <string name="checkin_cohort_complete_title">✅ Check-ins Complete! Keep Installed Until %1$s</string>
-    <string name="checkin_cohort_active_title">🛡️ Play Cohort Active • Safe to Uninstall: %1$s</string>
-    <string name="checkin_cohort_end_fallback">Cohort End</string>
-    <string name="checkin_cohort_tbd">TBD</string>
+    <string name="checkin_step3_recheck">Check again</string>
+    <string name="checkin_overlay_enabled_title">Floating button is on</string>
+    <string name="checkin_overlay_disabled_title">Floating button</string>
+    <string name="checkin_overlay_enabled_sub">Tap it inside %1$s to pause and report a bug.</string>
+    <string name="checkin_overlay_disabled_sub">Report bugs, screenshots and clips without leaving the app. Until then, use the notification.</string>
+    <string name="checkin_btn_enable">Turn on</string>
+    <string name="checkin_usage_enabled_title">Usage access is on</string>
+    <string name="checkin_usage_disabled_title">Usage access</string>
+    <string name="checkin_usage_enabled_sub">The timer pauses if %1$s leaves the screen.</string>
+    <string name="checkin_usage_disabled_sub">Lets BuildGate confirm the app stayed open for the full 60 seconds.</string>
+    <string name="checkin_btn_manage_off">Manage</string>
+    <string name="checkin_cohort_warmup_title">Recruiting: %1$d of 12 testers</string>
+    <string name="checkin_cohort_complete_title">Keep it installed until %1$s</string>
+    <string name="checkin_cohort_active_title">Keep it installed until %1$s</string>
+    <string name="checkin_cohort_end_fallback">the test ends</string>
+    <string name="checkin_cohort_tbd">the test ends</string>
     <string name="checkin_cohort_recently">recently</string>
-    <string name="checkin_cohort_warmup_body">Your daily check-ins earn +10⚡ Karma right now. Google Play\'s synced %1$d-day clock starts at 12 testers (free exit if stalled &gt;7 days).</string>
-    <string name="checkin_cohort_complete_body">No more daily check-ins required, but keep %1$s installed until %2$s so the developer passes Google Play\'s 14-day review.</string>
-    <string name="checkin_cohort_active_body">Started %1$s • Every tester shares this Safe-to-Uninstall date so nobody uninstalls early.</string>
+    <string name="checkin_cohort_warmup_body">Google Play starts the shared %1$d-day clock at 12 testers. Your check-ins earn Karma now. You can leave free if it stalls for more than 7 days.</string>
+    <string name="checkin_cohort_complete_body">You have no more check-ins. Keeping %1$s installed until %2$s helps the developer pass Google Play\'s review.</string>
+    <string name="checkin_cohort_active_body">The shared test started %1$s. Everyone finishes on the same date.</string>
     <string name="checkin_streak_label">%1$d-Day Continuity Streak (1-Day Grace Active)</string>
-    <string name="checkin_streak_day">Day %1$d / %2$d</string>
-    <string name="checkin_missions_header">Today\'s Developer QA Missions:</string>
-    <string name="checkin_timer_paused_bug">⏸️ Session Paused for QA Bug Logging (%1$d s remaining — Queue Held)</string>
-    <string name="checkin_timer_paused_bg">⏸️ Timer Paused — Return to %1$s to resume (%2$d s left)</string>
+    <string name="checkin_streak_day">Day %1$d of %2$d</string>
+    <string name="checkin_missions_header">What to try today</string>
+    <string name="checkin_timer_paused_bug">Paused while you report a bug. %1$d seconds left.</string>
+    <string name="checkin_timer_paused_bg">Paused. Go back to %1$s to finish the last %2$d seconds.</string>
     <string name="checkin_timer_running">⏱️ Active in Target App: %1$d s remaining</string>
     <string name="checkin_verified_banner">🎉 Verified Today! +%1$d Karma Earned!</string>
     <string name="checkin_btn_install_play">Install on Google Play</string>
-    <string name="checkin_btn_claim">✅ Claim Verified 60s Check-In</string>
-    <string name="checkin_btn_roster_full">Roster Full (%1$d/%2$d)</string>
-    <string name="checkin_btn_paused">Paused for Bug Log…</string>
-    <string name="checkin_btn_testing">Testing Active (%1$d s)…</string>
-    <string name="checkin_btn_verified_today">Verified Today ✅</string>
-    <string name="checkin_btn_enroll_start">Enroll &amp; Start 60s Check-In</string>
-    <string name="checkin_btn_launch_start">Launch &amp; Start 60s Check-In</string>
+    <string name="checkin_btn_claim">Log this check-in</string>
+    <string name="checkin_btn_roster_full">Test is full (%1$d of %2$d)</string>
+    <string name="checkin_btn_return">Return to %1$s</string>
+    <string name="checkin_btn_next_app">Next: %1$s</string>
+    <string name="checkin_btn_paused">Paused</string>
+    <string name="checkin_btn_testing">%1$d seconds left</string>
+    <string name="checkin_btn_verified_today">Checked in today</string>
+    <string name="checkin_btn_enroll_start">Join and start check-in</string>
+    <string name="checkin_btn_launch_start">Start 60-second check-in</string>
 
     <!-- ================================================================ -->
     <!-- Daily Queue Page                                                 -->
@@ -241,24 +245,24 @@
     <string name="queue_title_web">📱 Phone Queue Launchpad</string>
     <string name="queue_title_android">Daily Testing Queue Playlist</string>
     <string name="queue_subtitle_remaining">%1$d app(s) left today • Pause-safe bug logging active</string>
-    <string name="queue_subtitle_done">All queued apps verified for today!</string>
-    <string name="queue_empty_title">Your Daily Queue is Empty</string>
-    <string name="queue_empty_body">Enroll in closed-testing apps from Discovery to step through all your daily 60-second check-ins in one streamlined playlist.</string>
-    <string name="queue_btn_browse_discovery">Browse Discovery Hub</string>
+    <string name="queue_subtitle_done">All done for today</string>
+    <string name="queue_empty_title">No tests yet</string>
+    <string name="queue_empty_body">Join a closed test and it shows up here. Each app takes one 60-second check-in a day.</string>
+    <string name="queue_btn_browse_discovery">Find apps to test</string>
     <string name="queue_step_counter">Queue Step %1$d of %2$d</string>
-    <string name="queue_btn_log_bug">⏸️ Log Bug</string>
-    <string name="queue_btn_skip">⏭️ Skip</string>
-    <string name="queue_btn_leave_test">Leave Test</string>
+    <string name="queue_btn_log_bug">Report a bug</string>
+    <string name="queue_btn_skip">Skip for now</string>
+    <string name="queue_btn_leave_test">Leave test</string>
     <string name="queue_web_scan_title">📱 Scan on Android to Run Today’s Queue (%1$d/%2$d Pending)</string>
     <string name="queue_web_scan_body">60-second foreground check-ins run on your Android phone with the Floating QA Overlay. Scan the QR code below or jump straight into your Android queue.</string>
-    <string name="queue_web_copied_link">Copied buildgate://queue — open on your Android phone!</string>
-    <string name="queue_btn_copy_phone_link">📋 Copy Phone Queue Link</string>
-    <string name="queue_btn_open_qa_hub">🐞 Open QA Hub</string>
-    <string name="queue_playlist_overview">Playlist Overview</string>
+    <string name="queue_web_copied_link">Link copied. Open it on your Android phone.</string>
+    <string name="queue_btn_copy_phone_link">Copy link for phone</string>
+    <string name="queue_btn_open_qa_hub">Report a bug</string>
+    <string name="queue_playlist_overview">Your tests</string>
     <string name="queue_streak_day">Streak: Day %1$d/%2$d</string>
-    <string name="queue_status_verified">✅ Verified</string>
-    <string name="queue_status_current">▶️ Current</string>
-    <string name="queue_status_queued">⏳ Queued</string>
+    <string name="queue_status_verified">done today</string>
+    <string name="queue_status_current">up now</string>
+    <string name="queue_status_queued">due today</string>
     <string name="queue_btn_leave">Leave</string>
     <string name="queue_leave_dialog_title">Leave %1$s?</string>
     <string name="queue_leave_dialog_prompt">Why are you leaving this closed test?</string>
@@ -671,12 +675,12 @@
     <string name="profile_badge_private">Private</string>
     <string name="profile_member_since">Member since %1$s</string>
     <string name="profile_badge_shipped_dev">Shipped Dev</string>
-    <string name="profile_empty_bio_owner">Add a short bio, social links, and showcase apps so testers and fellow indie devs can explore your work.</string>
+    <string name="profile_empty_bio_owner">Tell people what you make. Tap to add a bio and links.</string>
     <string name="profile_link_play">Google Play</string>
     <string name="profile_link_website">Website</string>
-    <string name="profile_btn_edit">Edit Profile</string>
-    <string name="profile_btn_add_showcase">Add Portfolio App</string>
-    <string name="profile_btn_share">Share Profile</string>
+    <string name="profile_btn_edit">Edit profile</string>
+    <string name="profile_btn_add_showcase">Add an app</string>
+    <string name="profile_btn_share">Share profile</string>
     <string name="profile_toast_copied_link">Copied %1$s</string>
     <string name="profile_stat_shipped">Apps Shipped</string>
     <string name="profile_stat_triaged">Bugs Triaged</string>
@@ -710,7 +714,7 @@
     <string name="profile_apps_shipped_meta">%1$d apps shipped</string>
     <string name="profile_app_shipped_meta_one">1 app shipped</string>
     <string name="profile_apps_portfolio_meta">%1$d in portfolio</string>
-    <string name="profile_badge_verified_publisher">Verified Publisher</string>
+    <string name="profile_badge_verified_publisher">Published on Google Play</string>
     <string name="profile_stat_shipped_short">Shipped</string>
     <string name="profile_stat_triaged_short">Bugs triaged</string>
     <string name="profile_stat_tested_short">Apps tested</string>
@@ -734,7 +738,39 @@
     <string name="profile_cta_get_on_play">Get it on Google Play</string>
     <string name="profile_cta_join_test">View closed test</string>
     <string name="profile_cta_open_project">Open project</string>
-    <string name="profile_btn_add_links_prompt">Add social &amp; store links</string>
+    <string name="profile_btn_add_links_prompt">Add your links</string>
     <string name="profile_play_reviews_fmt">(%1$s reviews)</string>
     <string name="profile_play_downloads_fmt">%1$s downloads</string>
+    <string name="common_more_options">More options</string>
+    <string name="queue_today_progress">%1$d of %2$d done today</string>
+    <string name="queue_done_body">Come back tomorrow to keep your streaks going.</string>
+    <string name="checkin_grace_none">No grace days left</string>
+    <string name="checkin_grace_one">1 grace day left</string>
+    <string name="checkin_grace_many">%1$d grace days left</string>
+    <string name="checkin_warn_last_chance">You have no grace days left. If you miss today, this streak starts over.</string>
+    <string name="checkin_warn_uses_grace">You missed yesterday. Check in today and a grace day keeps your streak.</string>
+    <string name="checkin_warn_restarts">You missed too many days, so this streak starts again at day 1.</string>
+    <string name="checkin_test_complete">Test complete</string>
+    <string name="checkin_karma_reward">+%1$d Karma</string>
+    <string name="checkin_mission_required">Required</string>
+    <string name="checkin_setup_done">Setup complete</string>
+    <string name="checkin_options">Testing options</string>
+    <string name="profile_proof_trust">%1$s trust score</string>
+    <string name="profile_group_live">Live on Google Play</string>
+    <string name="profile_group_testing">In testing now</string>
+    <string name="profile_group_other">Other projects</string>
+    <string name="profile_empty_title">No apps yet</string>
+    <string name="profile_testing_status">%1$s, %2$d of %3$d testers</string>
+    <plurals name="profile_proof_shipped">
+        <item quantity="one">%1$d app shipped</item>
+        <item quantity="other">%1$d apps shipped</item>
+    </plurals>
+    <plurals name="profile_proof_reviewed">
+        <item quantity="one">%1$d bug reviewed</item>
+        <item quantity="other">%1$d bugs reviewed</item>
+    </plurals>
+    <plurals name="profile_proof_tested">
+        <item quantity="one">%1$d app tested</item>
+        <item quantity="other">%1$d apps tested</item>
+    </plurals>
 </resources>

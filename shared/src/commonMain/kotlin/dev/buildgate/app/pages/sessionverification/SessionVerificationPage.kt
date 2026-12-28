@@ -31,7 +31,10 @@ import dev.buildgate.app.features.verifysession.SessionUiEvent
 import dev.buildgate.app.features.verifysession.VerifySessionViewModel
 import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.platform.PlatformVerifier
+import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.widgets.checkin.DailyCheckInCard
+import dev.buildgate.app.widgets.daystrip.dayStripProgress
+import dev.buildgate.app.widgets.daystrip.dayStripState
 import dev.buildgate.app.widgets.qr.QrHandoffCard
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -130,12 +133,13 @@ fun SessionVerificationPage(
                 } else {
                     DailyCheckInCard(
                         app = selectedApp,
+                        strip = state.enrollment?.dayStripState(BuildGateClock.todayUtcDate(), selectedApp.targetDays)
+                            ?: dayStripProgress(0, selectedApp.targetDays),
                         isEnrolled = state.enrollment != null,
                         isInstalled = state.isInstalled,
                         installedVersionLabel = state.packageInfo.versionName,
                         hasJoinedGoogleGroup = state.hasJoinedGoogleGroup,
                         hasAcceptedPlayOptIn = state.hasAcceptedPlayOptIn,
-                        verifiedDaysCount = state.enrollment?.currentStreak ?: 0,
                         isSessionRunning = state.isSessionRunning,
                         isSessionPaused = state.isSessionPaused,
                         isTargetBackgrounded = state.isTargetBackgrounded,
@@ -148,6 +152,7 @@ fun SessionVerificationPage(
                         onToggleMission = { viewModel.toggleMission(it) },
                         onStartSessionClick = { viewModel.startDailyTestSession() },
                         onClaimSessionClick = { viewModel.claimCompletedSession() },
+                        onReturnToAppClick = { viewModel.returnToTargetApp() },
                         onOpenGoogleGroupClick = { viewModel.openGoogleGroupAndMarkJoined() },
                         onOptInClick = { viewModel.openPlayOptInAndMarkAccepted() },
                         onRefreshInstallClick = { viewModel.refreshInstallStatus() },
