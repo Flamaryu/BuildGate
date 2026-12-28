@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +47,11 @@ import dev.buildgate.app.pages.profile.dialogs.UpsertShowcaseItemDialog
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
+import dev.buildgate.app.pages.profile.model.defaultProfileSide
+import dev.buildgate.app.pages.profile.model.profileSides
 import dev.buildgate.app.pages.profile.model.toPortfolioApp
+import dev.buildgate.app.pages.profile.model.ProfileSide
+import dev.buildgate.app.entities.testerprofile.model.TesterRecord
 import dev.buildgate.app.pages.profile.playstats.NoOpPlayStoreStatsProvider
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStats
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStatsProvider
@@ -69,6 +74,8 @@ import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
 import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.platform.PlatformVerifier
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -103,6 +110,8 @@ fun DeveloperProfilePage(
 
     var isLoading by remember(handleOrId) { mutableStateOf(true) }
     var lookup by remember(handleOrId) { mutableStateOf<DeveloperProfileLookupResult?>(null) }
+    var testerRecord by remember(handleOrId) { mutableStateOf<TesterRecord?>(null) }
+    var chosenSide by rememberSaveable(handleOrId) { mutableStateOf<ProfileSide?>(null) }
     var refreshTrigger by remember { mutableStateOf(0) }
     var playStatsMap by remember(handleOrId) { mutableStateOf<Map<String, PlayStoreStats>>(emptyMap()) }
 
@@ -115,16 +124,14 @@ fun DeveloperProfilePage(
 
     LaunchedEffect(handleOrId, refreshTrigger) {
         isLoading = true
-        appListingRepository.getPublicDeveloperProfile(handleOrId).fold(
-            onSuccess = { res ->
-                lookup = res
-                isLoading = false
-            },
-            onFailure = {
-                lookup = DeveloperProfileLookupResult(found = false)
-                isLoading = false
-            }
-        )
+        // Both load before anything shows, so the page does not switch sides under the reader.
+        coroutineScope {
+            val record = async { appListingRepository.getTesterRecord(handleOrId) }
+            lookup = appListingRepository.getPublicDeveloperProfile(handleOrId)
+                .getOrDefault(DeveloperProfileLookupResult(found = false))
+            testerRecord = record.await()
+        }
+        isLoading = false
     }
 
     val profile = lookup?.profile
@@ -188,6 +195,7 @@ fun DeveloperProfilePage(
         EditDeveloperProfileDialog(
             profile = profile,
             allApps = allPortfolioApps,
+            supportsSocialLinks = lookup?.supportsSocialLinks == true,
             appListingRepository = appListingRepository,
             onDismiss = { showEditProfileDialog = false },
             onSaved = { updated, chosenFeaturedRef ->
@@ -199,8 +207,7 @@ fun DeveloperProfilePage(
                 scope.launch {
                     snackbarHostState.showSnackbar(getString(Res.string.profile_toast_saved))
                 }
-            },
-            onError = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
+            }
         )
     }
 
@@ -334,8 +341,13 @@ fun DeveloperProfilePage(
                     testingApps,
                     externalApps,
                     featuredApp,
-                    playStatsMap
+                    playStatsMap,
+                    testerRecord,
+                    chosenSide
                 ) {
+                    val sides = profileSides(allPortfolioApps.size, testerRecord, isOwner)
+                    val preferred = chosenSide
+                        ?: defaultProfileSide(allPortfolioApps.size, profile.bugsTriagedCount, testerRecord)
                     ProfileUiState(
                         profile = profile,
                         isOwner = isOwner,
@@ -345,7 +357,10 @@ fun DeveloperProfilePage(
                         testingApps = testingApps,
                         externalApps = externalApps,
                         featuredApp = featuredApp,
-                        playStats = playStatsMap
+                        playStats = playStatsMap,
+                        testerRecord = testerRecord,
+                        sides = sides,
+                        side = preferred.takeIf { it in sides } ?: sides.first()
                     )
                 }
 
@@ -368,13 +383,15 @@ fun DeveloperProfilePage(
                         onOpenAppDetails = { app -> inspectedApp = app },
                         onPrimaryAppAction = { app -> launchPrimaryAppAction(app) },
                         onPickFeaturedApp = { showFeaturedPickerDialog = true },
+                        onSelectSide = { chosenSide = it },
+                        onOpenCampaign = onOpenCampaign,
                         onOpenUrl = { url -> platformVerifier.openExternalUrl(url) },
                         onReport = { showReportDialog = true }
                     )
                 }
 
                 val visibleSections = remember(sections, uiState) {
-                    sections.filter { it.isVisible(uiState) }
+                    sections.filter { (it.side == null || it.side == uiState.side) && it.isVisible(uiState) }
                 }
 
                 Box(

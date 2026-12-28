@@ -1,6 +1,7 @@
 package dev.buildgate.app.pages.profile.model
 
 import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
+import dev.buildgate.app.entities.testerprofile.model.TesterRecord
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStats
 
 /**
@@ -17,7 +18,11 @@ data class ProfileUiState(
     val externalApps: List<PortfolioApp>,
     val featuredApp: PortfolioApp?,
     /** Keyed by package name. Empty until a real [dev.buildgate.app.pages.profile.playstats.PlayStoreStatsProvider] is wired. */
-    val playStats: Map<String, PlayStoreStats> = emptyMap()
+    val playStats: Map<String, PlayStoreStats> = emptyMap(),
+    val testerRecord: TesterRecord? = null,
+    /** Sides that have something to show, and the one on screen. */
+    val sides: List<ProfileSide> = listOf(ProfileSide.DEVELOPER),
+    val side: ProfileSide = ProfileSide.DEVELOPER
 ) {
     val allApps: List<PortfolioApp> get() = liveApps + testingApps + externalApps
     val isVerifiedPublisher: Boolean get() = profile.playVerifiedCount > 0 || profile.appsGraduatedCount > 0
@@ -38,6 +43,8 @@ class ProfileActions(
     val onOpenAppDetails: (PortfolioApp) -> Unit,
     val onPrimaryAppAction: (PortfolioApp) -> Unit,
     val onPickFeaturedApp: () -> Unit,
+    val onSelectSide: (ProfileSide) -> Unit,
+    val onOpenCampaign: (String) -> Unit,
     val onOpenUrl: (String) -> Unit,
     val onReport: () -> Unit
 )

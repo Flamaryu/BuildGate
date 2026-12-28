@@ -22,7 +22,7 @@ object ProfileLinksSection : ProfileSection {
     override fun isVisible(state: ProfileUiState): Boolean = state.isOwner || linksOf(state).isNotEmpty()
 
     private fun linksOf(state: ProfileUiState): List<String> = with(state.profile) {
-        listOfNotNull(playDeveloperUrl, githubUrl, xUrl, websiteUrl).filter { it.isNotBlank() }
+        listOfNotNull(playDeveloperUrl, githubUrl, blueskyUrl, mastodonUrl, redditUrl, xUrl, websiteUrl).filter { it.isNotBlank() }
     }
 
     @OptIn(ExperimentalLayoutApi::class)
@@ -32,6 +32,9 @@ object ProfileLinksSection : ProfileSection {
         val links = listOf(
             Triple(BgIcons.GooglePlay, stringResource(Res.string.profile_link_play), p.playDeveloperUrl),
             Triple(BgIcons.GitHub, "GitHub", p.githubUrl),
+            Triple(BgIcons.Bluesky, "Bluesky", p.blueskyUrl),
+            Triple(BgIcons.Mastodon, "Mastodon", p.mastodonUrl),
+            Triple(BgIcons.Reddit, "Reddit", p.redditUrl),
             Triple(BgIcons.X, "X", p.xUrl),
             Triple(BgIcons.Globe, stringResource(Res.string.profile_link_website), p.websiteUrl)
         )

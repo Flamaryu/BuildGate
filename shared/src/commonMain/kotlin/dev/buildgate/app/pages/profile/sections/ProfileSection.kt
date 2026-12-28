@@ -3,6 +3,7 @@ package dev.buildgate.app.pages.profile.sections
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.model.ProfileActions
+import dev.buildgate.app.pages.profile.model.ProfileSide
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 
 /**
@@ -20,6 +21,9 @@ interface ProfileSection {
     /** Full-bleed sections (e.g. the cover) skip the page's horizontal gutter. */
     val fullBleed: Boolean get() = false
 
+    /** The side of the profile this belongs to, or null to show it on both. */
+    val side: ProfileSide? get() = null
+
     /** Hide the module entirely for this state (e.g. no links, no featured app for visitors). */
     fun isVisible(state: ProfileUiState): Boolean = true
 
@@ -34,6 +38,9 @@ internal val ProfileContentWidth = 760.dp
 val DefaultProfileSections: List<ProfileSection> = listOf(
     ProfileHeroSection,
     ProfileLinksSection,
+    ProfileSideTabsSection,
     ProfileFeaturedAppSection,
-    ProfilePortfolioSection
+    ProfilePortfolioSection,
+    ProfileTesterImpactSection,
+    ProfileTestedAppsSection
 )

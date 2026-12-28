@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.PortfolioAppKind
 import dev.buildgate.app.pages.profile.model.ProfileActions
+import dev.buildgate.app.pages.profile.model.ProfileSide
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStatsRow
 import dev.buildgate.app.resources.*
@@ -38,6 +39,7 @@ import org.jetbrains.compose.resources.stringResource
 /** The developer's pick, or their latest live app. Screenshots lead; they are the best color on the page. */
 object ProfileFeaturedAppSection : ProfileSection {
     override val key: String = "featured_app"
+    override val side = ProfileSide.DEVELOPER
 
     override fun isVisible(state: ProfileUiState): Boolean = state.featuredApp != null
 

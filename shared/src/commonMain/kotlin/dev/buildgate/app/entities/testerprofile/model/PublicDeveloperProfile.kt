@@ -12,6 +12,9 @@ data class PublicDeveloperProfile(
     @SerialName("website_url") val websiteUrl: String? = null,
     @SerialName("github_url") val githubUrl: String? = null,
     @SerialName("x_url") val xUrl: String? = null,
+    @SerialName("bluesky_url") val blueskyUrl: String? = null,
+    @SerialName("mastodon_url") val mastodonUrl: String? = null,
+    @SerialName("reddit_url") val redditUrl: String? = null,
     @SerialName("play_developer_url") val playDeveloperUrl: String? = null,
     @SerialName("is_profile_public") val isProfilePublic: Boolean = true,
     @SerialName("karma_points") val karmaPoints: Int = 50,
@@ -59,5 +62,7 @@ data class DeveloperProfileLookupResult(
     val isPrivate: Boolean = false,
     val isOwner: Boolean = false,
     val profile: PublicDeveloperProfile? = null,
-    val showcaseItems: List<DeveloperShowcaseItem> = emptyList()
+    val showcaseItems: List<DeveloperShowcaseItem> = emptyList(),
+    /** False while the server does not know about Bluesky, Mastodon and Reddit links yet. */
+    val supportsSocialLinks: Boolean = true
 )

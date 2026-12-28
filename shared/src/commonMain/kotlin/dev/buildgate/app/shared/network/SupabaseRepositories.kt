@@ -34,6 +34,8 @@ import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
 import dev.buildgate.app.entities.testerprofile.model.KarmaEntry
 import dev.buildgate.app.entities.testerprofile.model.KarmaReason
 import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
+import dev.buildgate.app.entities.testerprofile.model.SocialLinks
+import dev.buildgate.app.entities.testerprofile.model.TesterRecord
 import dev.buildgate.app.entities.testerprofile.model.TesterProfile
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.shared.platform.DeviceMetadata
@@ -46,6 +48,7 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.storage.storage
 import io.ktor.client.HttpClient
@@ -70,6 +73,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -123,6 +127,22 @@ private data class InsertFeedbackPayload(
     @SerialName("media_duration_ms") val mediaDurationMs: Int? = null
 )
 
+private val lenientJson = Json { ignoreUnknownKeys = true }
+
+/**
+ * Named one by one because a signed-in app must keep working when the private columns
+ * (email, devices) can no longer be read. Do not add a column here in the same release
+ * as the migration that creates it: selecting a missing column fails sign-in.
+ */
+private val OwnProfileColumns = Columns.list(
+    "id", "username", "karma_points", "trusted_score", "completed_campaigns_count",
+    "notify_community_launches", "notify_new_apps_digest", "timezone_offset_minutes",
+    "bio", "avatar_url", "website_url", "github_url", "x_url", "play_developer_url", "is_profile_public"
+)
+
+@Serializable
+private data class OwnDevicesRow(@SerialName("registered_devices") val devices: List<DeviceMetadata> = emptyList())
+
 class SupabaseAuthRepository(
     private val client: SupabaseClient
 ) : AuthRepository {
@@ -172,9 +192,21 @@ class SupabaseAuthRepository(
 
     private suspend fun fetchProfile(uid: String): TesterProfile? = runCatching {
         client.from("profiles")
-            .select { filter { eq("id", uid) } }
+            .select(columns = OwnProfileColumns) { filter { eq("id", uid) } }
             .decodeSingleOrNull<TesterProfile>()
+            ?.copy(registeredDevices = fetchOwnDevices(uid))
     }.getOrNull()
+
+    /** The fallback reads the column directly, for servers without get_own_devices() yet. */
+    private suspend fun fetchOwnDevices(uid: String): List<DeviceMetadata> = runCatching {
+        val response = client.postgrest.rpc("get_own_devices")
+        lenientJson.decodeFromString(ListSerializer(DeviceMetadata.serializer()), response.data)
+    }.getOrElse {
+        client.from("profiles")
+            .select(columns = Columns.list("registered_devices")) { filter { eq("id", uid) } }
+            .decodeSingleOrNull<OwnDevicesRow>()
+            ?.devices.orEmpty()
+    }
 
     private suspend fun refreshLedger(uid: String) {
         runCatching {
@@ -860,6 +892,9 @@ class SupabaseAppListingRepository(
             websiteUrl = profObj.optStr("website_url"),
             githubUrl = profObj.optStr("github_url"),
             xUrl = profObj.optStr("x_url"),
+            blueskyUrl = profObj.optStr("bluesky_url"),
+            mastodonUrl = profObj.optStr("mastodon_url"),
+            redditUrl = profObj.optStr("reddit_url"),
             playDeveloperUrl = profObj.optStr("play_developer_url"),
             isProfilePublic = profObj["is_profile_public"]?.jsonPrimitive?.booleanOrNull ?: true,
             karmaPoints = profObj["karma_points"]?.jsonPrimitive?.intOrNull ?: 50,
@@ -905,7 +940,8 @@ class SupabaseAppListingRepository(
             isPrivate = false,
             isOwner = isOwner,
             profile = profile,
-            showcaseItems = showcaseItems
+            showcaseItems = showcaseItems,
+            supportsSocialLinks = "bluesky_url" in profObj
         )
     }
 
@@ -926,7 +962,8 @@ class SupabaseAppListingRepository(
         githubUrl: String?,
         xUrl: String?,
         playDeveloperUrl: String?,
-        isProfilePublic: Boolean
+        isProfilePublic: Boolean,
+        socialLinks: SocialLinks?
     ): Result<DeveloperProfileLookupResult> = runCatching {
         runCatching { client.auth.awaitInitialization() }
         val response = client.postgrest.rpc(
@@ -939,12 +976,29 @@ class SupabaseAppListingRepository(
                 xUrl?.takeIf { it.isNotBlank() }?.let { put("p_x_url", it.trim()) }
                 playDeveloperUrl?.takeIf { it.isNotBlank() }?.let { put("p_play_developer_url", it.trim()) }
                 put("p_is_profile_public", isProfilePublic)
+                // Always sent when known: the server reads a missing link as "keep it".
+                socialLinks?.let {
+                    put("p_bluesky_url", it.bluesky)
+                    put("p_mastodon_url", it.mastodon)
+                    put("p_reddit_url", it.reddit)
+                }
             }
         )
         refreshAll()
         val payload = Json.parseToJsonElement(response.data).jsonObject
         parseDeveloperProfileResult(payload)
     }
+
+    override suspend fun getTesterRecord(handleOrId: String): TesterRecord? = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val response = client.postgrest.rpc(
+            "get_public_tester_record",
+            buildJsonObject { put("p_handle_or_id", handleOrId.trim()) }
+        )
+        val payload = Json.parseToJsonElement(response.data).jsonObject
+        if (payload["found"]?.jsonPrimitive?.booleanOrNull != true) return@runCatching null
+        lenientJson.decodeFromJsonElement(TesterRecord.serializer(), payload)
+    }.getOrNull()
 
     override suspend fun upsertDeveloperShowcaseItem(
         itemId: String?,
@@ -1121,7 +1175,7 @@ class SupabaseEnrollmentRepository(
             val profileMap: Map<String, RosterProfileRow> = if (testerIds.isNotEmpty()) {
                 runCatching {
                     client.from("profiles").select(
-                        columns = io.github.jan.supabase.postgrest.query.Columns.list(
+                        columns = Columns.list(
                             "id",
                             "username",
                             "trusted_score",
@@ -1628,7 +1682,7 @@ class SupabaseFeedbackRepository(
             val userIds = (rawComments.map { it.authorId } + rawComments.mapNotNull { it.replyToUserId }).distinct()
             val namesById = if (userIds.isNotEmpty()) {
                 runCatching {
-                    client.from("profiles").select {
+                    client.from("profiles").select(columns = Columns.list("id", "username")) {
                         filter { isIn("id", userIds) }
                     }.decodeList<TesterProfile>().associate { it.id to it.username }
                 }.getOrDefault(emptyMap())

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.PortfolioAppKind
 import dev.buildgate.app.pages.profile.model.ProfileActions
+import dev.buildgate.app.pages.profile.model.ProfileSide
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStatsRow
 import dev.buildgate.app.resources.*
@@ -29,6 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Every app, grouped by where it stands. Empty groups are left out. */
 object ProfilePortfolioSection : ProfileSection {
     override val key: String = "portfolio"
+    override val side = ProfileSide.DEVELOPER
 
     @Composable
     override fun Content(state: ProfileUiState, actions: ProfileActions) {

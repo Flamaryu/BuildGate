@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.resources.Res
@@ -89,24 +91,39 @@ fun BgIconTile(color: Color, icon: ImageVector, modifier: Modifier = Modifier, s
     }
 }
 
+/** One big number on a stage color. */
+@Composable
+fun BgCountTile(
+    color: Color,
+    icon: ImageVector,
+    count: Int,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier
+            .clip(BgRadius.controlShape)
+            .background(color)
+            .then(
+                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier.semantics(mergeDescendants = true) {}
+            )
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = null, tint = Palette.Ink, modifier = Modifier.size(22.dp))
+        Text(count.toString(), style = MaterialTheme.typography.displaySmall, color = Palette.Ink)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = Palette.Ink, textAlign = TextAlign.Center, maxLines = 2)
+    }
+}
+
 /** How many reports sit at each stage. */
 @Composable
 fun BgPipeline(counts: Map<BgStage, Int>, onOpen: (BgStage) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         BgStage.entries.forEach { stage ->
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(BgRadius.controlShape)
-                    .background(stage.color)
-                    .clickable(role = Role.Button) { onOpen(stage) }
-                    .padding(vertical = 12.dp, horizontal = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(stage.icon, contentDescription = null, tint = Palette.Ink, modifier = Modifier.size(22.dp))
-                Text((counts[stage] ?: 0).toString(), style = MaterialTheme.typography.displaySmall, color = Palette.Ink)
-                Text(stringResource(stage.label), style = MaterialTheme.typography.labelMedium, color = Palette.Ink, maxLines = 1)
-            }
+            BgCountTile(stage.color, stage.icon, counts[stage] ?: 0, stringResource(stage.label), Modifier.weight(1f)) { onOpen(stage) }
         }
     }
 }

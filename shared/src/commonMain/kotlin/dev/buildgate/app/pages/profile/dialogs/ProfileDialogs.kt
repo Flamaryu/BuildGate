@@ -27,7 +27,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,9 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
-import dev.buildgate.app.entities.testerprofile.model.DeveloperProfileLookupResult
 import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
-import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.PortfolioAppKind
 import dev.buildgate.app.pages.profile.playstats.PlayStoreStats
@@ -61,21 +58,14 @@ import dev.buildgate.app.resources.profile_badge_showcase_short
 import dev.buildgate.app.resources.profile_badge_testing_short
 import dev.buildgate.app.resources.profile_btn_pin_featured
 import dev.buildgate.app.resources.profile_btn_report
-import dev.buildgate.app.resources.profile_btn_upload_avatar
 import dev.buildgate.app.resources.profile_cta_get_on_play
 import dev.buildgate.app.resources.profile_cta_join_test
 import dev.buildgate.app.resources.profile_cta_open_project
-import dev.buildgate.app.resources.profile_edit_title
 import dev.buildgate.app.resources.profile_featured_auto_option
 import dev.buildgate.app.resources.profile_featured_picker_subtitle
 import dev.buildgate.app.resources.profile_featured_picker_title
-import dev.buildgate.app.resources.profile_field_bio
-import dev.buildgate.app.resources.profile_field_play_url
-import dev.buildgate.app.resources.profile_field_public_toggle
-import dev.buildgate.app.resources.profile_field_website
 import dev.buildgate.app.resources.profile_report_reason_label
 import dev.buildgate.app.resources.profile_report_title
-import dev.buildgate.app.resources.profile_section_featured
 import dev.buildgate.app.resources.profile_showcase_add_shot
 import dev.buildgate.app.resources.profile_showcase_add_title
 import dev.buildgate.app.resources.profile_showcase_edit_title
@@ -85,7 +75,6 @@ import dev.buildgate.app.resources.profile_showcase_field_title
 import dev.buildgate.app.resources.profile_showcase_field_url
 import dev.buildgate.app.resources.profile_showcase_screenshots_label
 import dev.buildgate.app.resources.profile_showcase_upload_icon
-import dev.buildgate.app.shared.designsystem.BgAvatar
 import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgIcons
@@ -454,247 +443,6 @@ fun PortfolioAppDetailDialog(
             }
         }
     )
-}
-
-@Composable
-fun EditDeveloperProfileDialog(
-    profile: PublicDeveloperProfile,
-    allApps: List<PortfolioApp>,
-    appListingRepository: AppListingRepository,
-    onDismiss: () -> Unit,
-    onSaved: (DeveloperProfileLookupResult, String?) -> Unit,
-    onError: (String) -> Unit
-) {
-    val scope = rememberCoroutineScope()
-    val bgColors = LocalBgColors.current
-    var bio by remember(profile) { mutableStateOf(profile.bio) }
-    var avatarUrl by remember(profile) { mutableStateOf(profile.avatarUrl) }
-    var avatarPreviewBytes by remember { mutableStateOf<ByteArray?>(null) }
-    var websiteUrl by remember(profile) { mutableStateOf(profile.websiteUrl.orEmpty()) }
-    var githubUrl by remember(profile) { mutableStateOf(profile.githubUrl.orEmpty()) }
-    var xUrl by remember(profile) { mutableStateOf(profile.xUrl.orEmpty()) }
-    var playDevUrl by remember(profile) { mutableStateOf(profile.playDeveloperUrl.orEmpty()) }
-    var isPublic by remember(profile) { mutableStateOf(profile.isProfilePublic) }
-    var featuredRef by remember(profile) { mutableStateOf(profile.featuredAppRef) }
-    var isSaving by remember { mutableStateOf(false) }
-    var isUploadingAvatar by remember { mutableStateOf(false) }
-
-    val pickAvatar = rememberAppIconPicker(
-        requireSquare = false,
-        maxDimension = 1024,
-        onPicked = { picked ->
-            avatarPreviewBytes = picked.bytes
-            isUploadingAvatar = true
-            scope.launch {
-                appListingRepository.uploadAppIcon(
-                    packageName = "avatar_${profile.username}",
-                    bytes = picked.bytes,
-                    fileName = picked.fileName,
-                    mimeType = picked.mimeType
-                ).fold(
-                    onSuccess = { uploadedUrl ->
-                        isUploadingAvatar = false
-                        avatarUrl = uploadedUrl
-                    },
-                    onFailure = { err ->
-                        isUploadingAvatar = false
-                        onError(err.message ?: "Could not upload avatar.")
-                    }
-                )
-            }
-        },
-        onError = onError
-    )
-
-    AlertDialog(
-        onDismissRequest = { if (!isSaving && !isUploadingAvatar) onDismiss() },
-        title = { Text(stringResource(Res.string.profile_edit_title), fontWeight = FontWeight.Bold) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    BgAvatar(
-                        handle = profile.username,
-                        avatarUrl = avatarUrl,
-                        previewBytes = avatarPreviewBytes,
-                        size = 64.dp
-                    )
-                    OutlinedButton(
-                        onClick = pickAvatar,
-                        enabled = !isUploadingAvatar && !isSaving,
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            if (isUploadingAvatar) stringResource(Res.string.common_saving)
-                            else stringResource(Res.string.profile_btn_upload_avatar)
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = bio,
-                    onValueChange = { bio = it.take(280) },
-                    label = { Text("${stringResource(Res.string.profile_field_bio)} (${bio.length}/280)") },
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (allApps.isNotEmpty()) {
-                    Text(
-                        text = stringResource(Res.string.profile_section_featured),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val autoSelected = featuredRef == null
-                        FeaturedChoiceChip(
-                            label = stringResource(Res.string.profile_featured_auto_option),
-                            selected = autoSelected,
-                            borderColor = if (autoSelected) MaterialTheme.colorScheme.primary else bgColors.line,
-                            onClick = { featuredRef = null }
-                        )
-                        allApps.forEach { app ->
-                            val isSelected = featuredRef == app.ref
-                            FeaturedChoiceChip(
-                                label = app.title,
-                                selected = isSelected,
-                                borderColor = if (isSelected) MaterialTheme.colorScheme.primary else bgColors.line,
-                                onClick = { featuredRef = app.ref }
-                            )
-                        }
-                    }
-                }
-
-                OutlinedTextField(
-                    value = playDevUrl,
-                    onValueChange = { playDevUrl = it.take(250) },
-                    label = { Text(stringResource(Res.string.profile_field_play_url)) },
-                    placeholder = { Text("https://play.google.com/store/apps/dev?id=...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = websiteUrl,
-                    onValueChange = { websiteUrl = it.take(250) },
-                    label = { Text(stringResource(Res.string.profile_field_website)) },
-                    placeholder = { Text("https://...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = githubUrl,
-                    onValueChange = { githubUrl = it.take(250) },
-                    label = { Text("GitHub URL") },
-                    placeholder = { Text("https://github.com/...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = xUrl,
-                    onValueChange = { xUrl = it.take(250) },
-                    label = { Text("X / Twitter URL") },
-                    placeholder = { Text("https://x.com/...") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(Res.string.profile_field_public_toggle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Switch(checked = isPublic, onCheckedChange = { isPublic = it })
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (isSaving || isUploadingAvatar) return@Button
-                    isSaving = true
-                    scope.launch {
-                        if (featuredRef != profile.featuredAppRef) {
-                            appListingRepository.setFeaturedPortfolioApp(featuredRef)
-                        }
-                        appListingRepository.updateDeveloperProfile(
-                            bio = bio,
-                            avatarUrl = avatarUrl,
-                            websiteUrl = websiteUrl.trim().ifBlank { null },
-                            githubUrl = githubUrl.trim().ifBlank { null },
-                            xUrl = xUrl.trim().ifBlank { null },
-                            playDeveloperUrl = playDevUrl.trim().ifBlank { null },
-                            isProfilePublic = isPublic
-                        ).fold(
-                            onSuccess = { res ->
-                                isSaving = false
-                                onSaved(res, featuredRef)
-                            },
-                            onFailure = { err ->
-                                isSaving = false
-                                onError(err.message ?: "Could not save profile.")
-                            }
-                        )
-                    }
-                },
-                enabled = !isSaving && !isUploadingAvatar
-            ) {
-                Text(if (isSaving) stringResource(Res.string.common_saving) else stringResource(Res.string.common_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) {
-                Text(stringResource(Res.string.common_cancel))
-            }
-        }
-    )
-}
-
-@Composable
-private fun FeaturedChoiceChip(
-    label: String,
-    selected: Boolean,
-    borderColor: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        border = BorderStroke(1.dp, borderColor),
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            maxLines = 1
-        )
-    }
 }
 
 @Composable

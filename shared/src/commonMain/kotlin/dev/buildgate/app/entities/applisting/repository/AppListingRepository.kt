@@ -5,6 +5,9 @@ import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.testerprofile.model.DeveloperProfileLookupResult
 import dev.buildgate.app.entities.testerprofile.model.DeveloperShowcaseItem
 import dev.buildgate.app.entities.testerprofile.model.PublicDeveloperProfile
+import dev.buildgate.app.entities.testerprofile.model.SocialLinks
+import dev.buildgate.app.entities.testerprofile.model.TestedApp
+import dev.buildgate.app.entities.testerprofile.model.TesterRecord
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.shared.time.BuildGateClock
 import kotlinx.coroutines.flow.Flow
@@ -116,8 +119,12 @@ interface AppListingRepository {
         githubUrl: String?,
         xUrl: String?,
         playDeveloperUrl: String?,
-        isProfilePublic: Boolean
+        isProfilePublic: Boolean,
+        socialLinks: SocialLinks? = null
     ): Result<DeveloperProfileLookupResult>
+
+    /** Null when the profile is private or the server cannot answer yet. */
+    suspend fun getTesterRecord(handleOrId: String): TesterRecord?
     suspend fun upsertDeveloperShowcaseItem(
         itemId: String? = null,
         title: String,
@@ -475,26 +482,45 @@ class DemoAppListingRepository : AppListingRepository {
         appId: String?
     ): Result<String> = Result.success(text)
 
-    override suspend fun getPublicDeveloperProfile(handleOrId: String): Result<DeveloperProfileLookupResult> =
-        Result.success(
+    private var ownDemoProfile = PublicDeveloperProfile(
+        id = "tester_1",
+        username = "AlexDeveloper",
+        bio = "Indie Android creator shipping cozy games & productivity tools with Kotlin Multiplatform.",
+        githubUrl = "https://github.com/AlexDeveloper",
+        blueskyUrl = "https://bsky.app/profile/alexdeveloper.bsky.social",
+        mastodonUrl = "https://mastodon.social/@alexdeveloper",
+        redditUrl = "https://www.reddit.com/user/AlexDeveloper",
+        karmaPoints = 340,
+        trustedScore = 4.95,
+        appsPublishedCount = 3,
+        appsGraduatedCount = 2,
+        playVerifiedCount = 2,
+        bugsTriagedCount = 14,
+        testersHelpedCount = 3
+    )
+
+    private fun isOwnDemoProfile(handleOrId: String): Boolean =
+        handleOrId.trim().removePrefix("@").let { it.isBlank() || it.equals("AlexDeveloper", true) || it == "tester_1" }
+
+    override suspend fun getPublicDeveloperProfile(handleOrId: String): Result<DeveloperProfileLookupResult> {
+        val isOwn = isOwnDemoProfile(handleOrId)
+        val handle = handleOrId.trim().removePrefix("@")
+        return Result.success(
             DeveloperProfileLookupResult(
                 found = true,
-                isOwner = true,
-                profile = PublicDeveloperProfile(
-                    id = "tester_1",
-                    username = handleOrId.trim().removePrefix("@").ifBlank { "AlexDeveloper" },
-                    bio = "Indie Android creator shipping cozy games & productivity tools with Kotlin Multiplatform.",
-                    karmaPoints = 340,
-                    trustedScore = 4.95,
-                    appsPublishedCount = 3,
-                    appsGraduatedCount = 2,
-                    playVerifiedCount = 2,
-                    bugsTriagedCount = 14,
-                    testersHelpedCount = 6
-                ),
-                showcaseItems = emptyList()
+                isOwner = isOwn,
+                profile = if (isOwn) ownDemoProfile else PublicDeveloperProfile(
+                    id = "demo_$handle",
+                    username = handle,
+                    bio = "I test indie games on older phones and write down exactly how to break them.",
+                    mastodonUrl = "https://mastodon.social/@$handle",
+                    karmaPoints = 510,
+                    trustedScore = 4.9,
+                    testersHelpedCount = 9
+                )
             )
         )
+    }
 
     override suspend fun updateDeveloperProfile(
         bio: String,
@@ -503,8 +529,36 @@ class DemoAppListingRepository : AppListingRepository {
         githubUrl: String?,
         xUrl: String?,
         playDeveloperUrl: String?,
-        isProfilePublic: Boolean
-    ): Result<DeveloperProfileLookupResult> = getPublicDeveloperProfile("AlexDeveloper")
+        isProfilePublic: Boolean,
+        socialLinks: SocialLinks?
+    ): Result<DeveloperProfileLookupResult> {
+        ownDemoProfile = ownDemoProfile.copy(
+            bio = bio.trim(),
+            avatarUrl = avatarUrl,
+            websiteUrl = websiteUrl,
+            githubUrl = githubUrl,
+            xUrl = xUrl,
+            playDeveloperUrl = playDeveloperUrl,
+            isProfilePublic = isProfilePublic,
+            blueskyUrl = if (socialLinks == null) ownDemoProfile.blueskyUrl else socialLinks.bluesky.ifBlank { null },
+            mastodonUrl = if (socialLinks == null) ownDemoProfile.mastodonUrl else socialLinks.mastodon.ifBlank { null },
+            redditUrl = if (socialLinks == null) ownDemoProfile.redditUrl else socialLinks.reddit.ifBlank { null }
+        )
+        return getPublicDeveloperProfile("AlexDeveloper")
+    }
+
+    override suspend fun getTesterRecord(handleOrId: String): TesterRecord {
+        val apps = listOf(
+            TestedApp("demo_t1", "Tide Tables", "Weather", packageName = "com.demo.tides", isLive = true, days = 14, isFinished = true, bugsConfirmed = 3),
+            TestedApp("demo_t2", "Pocket Budget", "Finance", packageName = "com.demo.budget", days = 14, isFinished = true, bugsConfirmed = 1),
+            TestedApp("demo_t3", "Moss Garden", "Puzzle", packageName = "com.demo.moss", days = 9)
+        )
+        return if (isOwnDemoProfile(handleOrId)) {
+            TesterRecord(bugsConfirmed = 4, bugsFixed = 3, testsFinished = 2, testDays = 37, appsTested = 3, apps = apps)
+        } else {
+            TesterRecord(bugsConfirmed = 21, bugsFixed = 16, testsFinished = 8, testDays = 126, appsTested = 9, apps = apps)
+        }
+    }
 
     override suspend fun upsertDeveloperShowcaseItem(
         itemId: String?,
