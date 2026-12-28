@@ -1,5 +1,6 @@
 package dev.buildgate.app.shared.designsystem
 
+import dev.buildgate.app.shared.theme.BuildGateThemeMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -156,3 +157,11 @@ object BgIcons {
     val Alert by lazy { icon("Alert", "M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-2h2v2zM13,13h-2V7h2v6z") }
     val Wrench by lazy { icon("Wrench", "M22.7,19l-9.1,-9.1c0.9,-2.3 0.4,-5 -1.5,-6.9 -2,-2 -5,-2.4 -7.4,-1.3L9,6 6,9 1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1c1.9,1.9 4.6,2.4 6.9,1.5l9.1,9.1c0.4,0.4 1,0.4 1.4,0l2.3,-2.3c0.5,-0.4 0.5,-1.1 0.1,-1.4z") }
 }
+
+val BuildGateThemeMode.icon: ImageVector
+    get() = when (this) {
+        BuildGateThemeMode.SYSTEM -> BgIcons.Computer
+        BuildGateThemeMode.LIGHT -> BgIcons.Sun
+        BuildGateThemeMode.DARK -> BgIcons.Moon
+        BuildGateThemeMode.OLED -> BgIcons.Contrast
+    }

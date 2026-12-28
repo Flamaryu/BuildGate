@@ -42,6 +42,7 @@ import dev.buildgate.app.shared.designsystem.BgIconButton
 import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.LocalBgColors
+import dev.buildgate.app.shared.designsystem.icon
 import dev.buildgate.app.shared.theme.BuildGateThemeMode
 import dev.buildgate.app.shared.ui.BuildGateLogo
 import dev.buildgate.app.widgets.notifications.UnreadCount
@@ -54,14 +55,6 @@ internal val TopLevelTab.navIcon: ImageVector
         TopLevelTab.TRIAGE_BOARD -> BgIcons.Hub
         TopLevelTab.PUBLISH_APP -> BgIcons.Publish
         TopLevelTab.ACCOUNT -> BgIcons.Person
-    }
-
-private val BuildGateThemeMode.navIcon: ImageVector
-    get() = when (this) {
-        BuildGateThemeMode.SYSTEM -> BgIcons.Computer
-        BuildGateThemeMode.LIGHT -> BgIcons.Sun
-        BuildGateThemeMode.DARK -> BgIcons.Moon
-        BuildGateThemeMode.OLED -> BgIcons.Contrast
     }
 
 /** Navigation for wide windows: places at the top, you and your settings at the bottom. */
@@ -141,7 +134,7 @@ internal fun DesktopSidebar(
                     )
                 }
                 SidebarItem(
-                    icon = themeMode.navIcon,
+                    icon = themeMode.icon,
                     label = stringResource(Res.string.shell_theme_label, themeMode.label),
                     isCollapsed = isCollapsed,
                     onClick = onCycleTheme

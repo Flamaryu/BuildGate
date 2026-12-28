@@ -17,11 +17,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class BuildGateThemeMode(val label: String, val icon: String) {
-    SYSTEM("System", "📱"),
-    LIGHT("Light", "☀️"),
-    DARK("Dark", "🌙"),
-    OLED("OLED", "🖤");
+enum class BuildGateThemeMode(val label: String) {
+    SYSTEM("System"),
+    LIGHT("Light"),
+    DARK("Dark"),
+    OLED("OLED");
 
     fun next(): BuildGateThemeMode = when (this) {
         SYSTEM -> LIGHT

@@ -113,17 +113,27 @@ fun BgPipeline(counts: Map<BgStage, Int>, onOpen: (BgStage) -> Unit, modifier: M
 
 /** Switches between views of the same thing. The selected one is solid, so it does not depend on hue. */
 @Composable
-fun BgTab(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BgTab(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surface
+) {
     val scheme = MaterialTheme.colorScheme
-    Box(
+    val content = if (isSelected) scheme.onPrimary else scheme.onSurface
+    Row(
         modifier = modifier
             .heightIn(min = 44.dp)
             .clip(BgRadius.filterShape)
-            .background(if (isSelected) scheme.primary else scheme.surface)
+            .background(if (isSelected) scheme.primary else containerColor)
             .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (isSelected) scheme.onPrimary else scheme.onSurface, maxLines = 1)
+        if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+        Text(text, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
     }
 }
