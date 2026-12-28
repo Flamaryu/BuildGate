@@ -1,41 +1,37 @@
 package dev.buildgate.app.widgets.notifications
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.notification.model.AppNotification
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgEmptyState
+import dev.buildgate.app.shared.designsystem.BgIconButton
+import dev.buildgate.app.shared.designsystem.BgIconTile
 import dev.buildgate.app.shared.designsystem.BgIcons
+import dev.buildgate.app.shared.designsystem.BgRow
+import dev.buildgate.app.shared.designsystem.BgSectionHeader
+import dev.buildgate.app.shared.designsystem.BgStage
 import dev.buildgate.app.shared.designsystem.LocalBgColors
+import dev.buildgate.app.shared.designsystem.alignQuietButtons
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -79,124 +75,70 @@ fun NotificationInboxSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = stringResource(Res.string.notifications_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (unreadCount > 0) stringResource(Res.string.notifications_unread_count, unreadCount) else stringResource(Res.string.notifications_all_caught_up),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = onRefresh) {
-                        Text(stringResource(Res.string.common_refresh))
-                    }
-                    if (unreadCount > 0) {
-                        OutlinedButton(
-                            onClick = onMarkAllRead,
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(stringResource(Res.string.notifications_mark_all_read))
-                        }
-                    }
-                }
+            BgSectionHeader(
+                title = stringResource(Res.string.notifications_title),
+                supporting = if (unreadCount > 0) {
+                    stringResource(Res.string.notifications_unread_count, unreadCount)
+                } else {
+                    stringResource(Res.string.notifications_all_caught_up)
+                },
+                trailing = { BgIconButton(BgIcons.Refresh, stringResource(Res.string.common_refresh), onRefresh) }
+            )
+            if (unreadCount > 0) {
+                BgButton(
+                    text = stringResource(Res.string.notifications_mark_all_read),
+                    icon = BgIcons.Check,
+                    onClick = onMarkAllRead,
+                    style = BgButtonStyle.QUIET,
+                    modifier = Modifier.alignQuietButtons()
+                )
             }
 
-            HorizontalDivider()
-
             if (notifications.isEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = stringResource(Res.string.notifications_empty_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(Res.string.notifications_empty_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                BgEmptyState(
+                    title = stringResource(Res.string.notifications_empty_title),
+                    body = stringResource(Res.string.notifications_empty_body)
+                )
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp)) {
                     items(notifications, key = { it.id }) { item ->
-                        val icon = when (item.type) {
-                            "KARMA_BOUNTY" -> "⚡"
-                            "NEW_FEEDBACK" -> "🐞"
-                            "FEEDBACK_REPLY" -> "💬"
-                            "FEEDBACK_STATUS" -> "✅"
-                            else -> "🔔"
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(
-                                    if (!item.isRead) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                )
-                                .clickable { onOpenNotification(item) }
-                                .padding(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Text(text = icon, style = MaterialTheme.typography.titleMedium)
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Text(
-                                        text = item.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = if (!item.isRead) FontWeight.Bold else FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = item.body,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                TextButton(onClick = { onDeleteNotification(item.id) }) {
-                                    Text("✕", style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                        }
+                        NotificationRow(
+                            item = item,
+                            onOpen = { onOpenNotification(item) },
+                            onDelete = { onDeleteNotification(item.id) }
+                        )
                     }
                 }
             }
         }
     }
+}
+
+/** Unread ones carry a colored tile; read ones go neutral. */
+@Composable
+private fun NotificationRow(item: AppNotification, onOpen: () -> Unit, onDelete: () -> Unit) {
+    val colors = LocalBgColors.current
+    val scheme = MaterialTheme.colorScheme
+    val (icon, color) = when (item.type) {
+        "KARMA_BOUNTY" -> BgIcons.Bolt to colors.today
+        "NEW_FEEDBACK" -> BgStage.FOUND.icon to BgStage.FOUND.color
+        "FEEDBACK_REPLY" -> BgIcons.Chat to BgStage.FIXED.color
+        "FEEDBACK_STATUS" -> BgIcons.Check to colors.done
+        else -> BgIcons.Bell to colors.today
+    }
+    BgRow(
+        title = item.title,
+        supporting = item.body,
+        leading = {
+            if (item.isRead) BgIconTile(scheme.surfaceVariant, icon, tint = scheme.onSurfaceVariant) else BgIconTile(color, icon)
+        },
+        trailing = { BgIconButton(BgIcons.Close, stringResource(Res.string.notifications_delete), onDelete) },
+        onClick = onOpen
+    )
 }

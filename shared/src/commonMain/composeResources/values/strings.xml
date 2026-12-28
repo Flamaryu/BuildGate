@@ -47,39 +47,39 @@
     <!-- ================================================================ -->
     <!-- Karma Explainer Sheet                                            -->
     <!-- ================================================================ -->
-    <string name="karma_sheet_title">BuildGate Karma Economy</string>
-    <string name="karma_sheet_subtitle">Earn Karma by testing other indie apps, then use it to passively boost your Discover rank or spend it on high-impact campaign boosts.</string>
-    <string name="karma_boost_header">YOUR PASSIVE DISCOVER RANKING BOOST</string>
-    <string name="karma_boost_value">%1$d Karma +%2$d pts</string>
-    <string name="karma_boost_formula">Formula: (Owner Karma × 2) + (Active Testers × 5) + Featured (+500)</string>
-    <string name="karma_earn_section">How You Earn Karma</string>
-    <string name="karma_earn_signup_title">Create Account</string>
-    <string name="karma_earn_signup_sub">Starter credit on sign-up</string>
-    <string name="karma_earn_daily_title">Daily 60s Check-In</string>
-    <string name="karma_earn_daily_sub">Once per UTC day per enrolled app</string>
-    <string name="karma_earn_deeplink_title">Deep-Link Handshake</string>
-    <string name="karma_earn_deeplink_sub">Bonus on apps with Deep-Link enabled</string>
-    <string name="karma_earn_bounty_title">Accepted Bug Bounty</string>
-    <string name="karma_earn_bounty_sub">Triaged bug (+50 Karma if 2× Bounty Pool active)</string>
-    <string name="karma_earn_day14_title">Day-14 Completion</string>
-    <string name="karma_earn_day14_sub">Finish all 14 verified days for an app</string>
-    <string name="karma_spend_section">Optional Karma Boosts (Publishing is Always Free)</string>
-    <string name="karma_spend_retest_title">New Build Re-Test Ping</string>
-    <string name="karma_spend_retest_sub">24h alert to testers (+5 Karma Early Upgrader bonus)</string>
-    <string name="karma_spend_grace_title">Extra Streak Grace Shield</string>
-    <string name="karma_spend_grace_sub">Buy +1 extra grace day (up to 3 per campaign)</string>
-    <string name="karma_spend_bounty_title">2× Priority Bug Bounty Pool</string>
-    <string name="karma_spend_bounty_sub">Doubles next 2 accepted bug bounties to +50 Karma</string>
-    <string name="karma_spend_veteran_title">72h Veteran Tester Wave</string>
-    <string name="karma_spend_veteran_sub">Prioritize 4.5★+ veteran 14-day finishers</string>
-    <string name="karma_spend_featured_title">48h Featured Spotlight</string>
-    <string name="karma_spend_featured_sub">Pins your app (+500 Discover score) for 48h</string>
-    <string name="karma_rules_section">Fair-Play &amp; Accountability Rules</string>
-    <string name="karma_rule_grace">• 1-Day Grace Window: Missing 1 UTC day won\'t break your 14-day streak.</string>
-    <string name="karma_rule_uninstall">• Early Uninstall (-20 Karma &amp; -0.3★ Trust): Uninstalling mid-campaign resets your streak and hurts the developer\'s Play Console 12-tester count.</string>
-    <string name="karma_rule_spam">• Spam Reports (-15 Karma): Only applied if a report is explicitly flagged as SPAM (honest WONT_FIX reports are never penalized).</string>
-    <string name="karma_rule_ghost">• Ghost Enrollment Timeout (-10 Karma): Enrolling without logging Day 1 within 72h releases your slot back to the pool.</string>
-    <string name="karma_rule_owner_triage">• Owner Triage Accountability (0.75× Rank): Leaving OPEN tester bug reports untouched for &gt;7 days temporarily dips Discover visibility until reviewed.</string>
+    <string name="karma_sheet_title">How Karma works</string>
+    <string name="karma_sheet_subtitle">Earn Karma by testing other apps. It moves your own app up in Discover, and you can spend it on boosts.</string>
+    <string name="karma_boost_header">Your ranking boost</string>
+    <string name="karma_boost_value">%1$d Karma, +%2$d points</string>
+    <string name="karma_boost_formula">Your app\'s score is 2 points per Karma, 5 per active tester, and 500 while it is featured.</string>
+    <string name="karma_earn_section">Ways to earn</string>
+    <string name="karma_earn_signup_title">Create an account</string>
+    <string name="karma_earn_signup_sub">Karma to start with</string>
+    <string name="karma_earn_daily_title">Check in for 60 seconds</string>
+    <string name="karma_earn_daily_sub">Once a day for each app you test</string>
+    <string name="karma_earn_deeplink_title">Deep link bonus</string>
+    <string name="karma_earn_deeplink_sub">Extra on apps that support deep links</string>
+    <string name="karma_earn_bounty_title">Get a bug accepted</string>
+    <string name="karma_earn_bounty_sub">50 while the app has a double bounty</string>
+    <string name="karma_earn_day14_title">Finish a test</string>
+    <string name="karma_earn_day14_sub">Reach the last day of an app\'s test</string>
+    <string name="karma_spend_section">Ways to spend (publishing is free)</string>
+    <string name="karma_spend_retest_title">Ask testers to try a new build</string>
+    <string name="karma_spend_retest_sub">Alerts them for 24 hours. Early updaters earn 5 extra.</string>
+    <string name="karma_spend_grace_title">Extra grace day</string>
+    <string name="karma_spend_grace_sub">Up to 3 for each test</string>
+    <string name="karma_spend_bounty_title">Double bug bounty</string>
+    <string name="karma_spend_bounty_sub">The next 2 accepted bugs pay 50 Karma</string>
+    <string name="karma_spend_veteran_title">Veteran testers first</string>
+    <string name="karma_spend_veteran_sub">72 hours of priority with testers rated 4.5 or higher</string>
+    <string name="karma_spend_featured_title">Featured in Discover</string>
+    <string name="karma_spend_featured_sub">48 hours near the top of the list</string>
+    <string name="karma_rules_section">Fair play</string>
+    <string name="karma_rule_grace">Miss one day and your streak is safe. Days are counted in UTC.</string>
+    <string name="karma_rule_uninstall">Uninstalling early costs 20 Karma and 0.3 trust, and restarts your streak. It also lowers the developer\'s tester count.</string>
+    <string name="karma_rule_spam">A report marked as spam costs 15 Karma. An honest report the developer decides not to fix costs nothing.</string>
+    <string name="karma_rule_ghost">If you join a test and don\'t check in within 72 hours, you lose 10 Karma and your spot opens up.</string>
+    <string name="karma_rule_owner_triage">If you leave a report unreviewed for more than 7 days, your app ranks lower in Discover until you review it.</string>
 
     <!-- ================================================================ -->
     <!-- Notification Inbox Sheet                                         -->
@@ -120,28 +120,23 @@
     <!-- ================================================================ -->
     <!-- Discovery Page                                                   -->
     <!-- ================================================================ -->
-    <string name="discover_hub_title">BuildGate Hub</string>
-    <string name="discover_hub_subtitle">Karma-Ranked Android Closed Testing &amp; QA Pipeline</string>
-    <string name="discover_hero_waiting">%1$d Enrolled App(s) Waiting Today</string>
-    <string name="discover_hero_complete">All Daily Check-Ins Complete!</string>
-    <string name="discover_hero_karma_pitch">Earn +10 Karma/day, +25/bug, and +100 Day-14 bonus to boost your own app.</string>
-    <string name="discover_hero_ranked_link">Ranked by Karma — How it works</string>
-    <string name="discover_btn_publish">Publish App</string>
-    <string name="discover_btn_run_queue">Run Queue</string>
-    <string name="discover_tab_closed_tests">Closed Tests (%1$d)</string>
-    <string name="discover_tab_live_on_play">Live on Play (%1$d)</string>
-    <string name="discover_section_graduated">Shipped to Production with BuildGate</string>
-    <string name="discover_section_closed">Karma-Boosted Apps Needing Closed Testers</string>
-    <string name="discover_count_graduated">%1$d Graduated</string>
-    <string name="discover_count_open_total">%1$d Open · %2$d Total</string>
-    <string name="discover_empty_graduated_title">First Graduates Coming Soon!</string>
-    <string name="discover_empty_graduated_body">Once an app passes Google Play\'s 14-day review and its developer marks it Approved for Production in 14-Day Health, it will be spotlighted here so the community can check out the live release.</string>
-    <string name="discover_graduated_tested_by">%1$s • Tested by %2$d testers</string>
-    <string name="discover_graduated_live_date"> • Live %1$s</string>
+    <string name="discover_hero_complete">You\'re done for today</string>
+    <string name="discover_hero_karma_pitch">Earn 10 Karma a day, 25 for each accepted bug and 100 for finishing a test. Karma moves your own app up this list.</string>
+    <string name="discover_hero_ranked_link">How ranking works</string>
+    <string name="discover_btn_publish">Publish an app</string>
+    <string name="discover_btn_run_queue">Open daily queue</string>
+    <string name="discover_tab_closed_tests">In testing (%1$d)</string>
+    <string name="discover_tab_live_on_play">On Google Play (%1$d)</string>
+    <string name="discover_section_graduated">Shipped with BuildGate</string>
+    <string name="discover_section_closed">Apps looking for testers</string>
+    <string name="discover_count_open_total">%1$d of %2$d have open spots</string>
+    <string name="discover_empty_graduated_title">No shipped apps yet</string>
+    <string name="discover_empty_graduated_body">When an app is approved for production, its developer can mark it in Test health and it shows up here.</string>
+    <string name="discover_graduated_tested_by">Tested by %1$d people</string>
+    <string name="discover_graduated_live_date">Live since %1$s</string>
     <string name="discover_graduated_badge">Live on Play</string>
     <string name="discover_btn_view_play">View on Google Play</string>
-    <string name="discover_btn_honest_review">Honest Review</string>
-    <string name="discover_graduated_policy_note">Organic indie community support — Play Store reviews are optional and never tied to Karma.</string>
+    <string name="discover_graduated_policy_note">Play Store reviews are optional and never earn Karma.</string>
 
     <!-- ================================================================ -->
     <!-- Session Verification Page                                        -->
@@ -512,16 +507,12 @@
     <!-- ================================================================ -->
     <!-- Entity Cards (AppListingCard, FeedbackItemCard, ProfileBadge)    -->
     <!-- ================================================================ -->
-    <string name="card_app_clock_active">Play Clock Active • Safe uninstall %1$s</string>
-    <string name="card_app_warmup">Recruiting (%1$d of 12), +10 Karma a day</string>
-    <string name="card_app_slots_full">Full (%1$d/%2$d)</string>
-    <string name="card_app_slots_open">%1$d/%2$d Slots</string>
-    <string name="card_app_progress_day">Verified Progress: Day %1$d / %2$d</string>
-    <string name="card_app_active_badge">Active</string>
-    <string name="card_app_btn_opt_in">Play Opt-In</string>
-    <string name="card_app_btn_daily_session">Daily Session</string>
-    <string name="card_app_btn_roster_full">Roster Full</string>
-    <string name="card_app_btn_enroll_start">Enroll &amp; Start</string>
+    <string name="card_app_clock_active">The test is running. Keep the app installed until %1$s.</string>
+    <string name="card_app_warmup">%1$d of 12 testers have joined</string>
+    <string name="card_app_slots_full">Full</string>
+    <string name="card_app_slots_open">Open spots: %1$d</string>
+    <string name="card_app_btn_daily_session">Check in</string>
+    <string name="card_app_btn_enroll_start">Start testing</string>
     <string name="card_fb_screenshot_attached">Screenshot Attached</string>
     <string name="card_fb_clip_attached">%1$ds Screen Clip Attached</string>
     <string name="card_fb_cat_bug">Bug</string>
@@ -618,7 +609,7 @@
     <string name="account_community_launches_sub">Once-a-day 6:00 PM local roundup of BuildGate apps that newly launched on Google Play (skipped if none).</string>
     <string name="account_new_apps_digest_title">Daily New Apps Digest (11 AM)</string>
     <string name="account_new_apps_digest_sub">Once-a-day 11:00 AM local roundup of newly uploaded apps looking for closed testers (skipped if none).</string>
-    <string name="discover_graduated_verified_badge">Play-Verified</string>
+    <string name="discover_graduated_verified_badge">Verified on Play</string>
     <string name="triage_grad_dialog_title">Verify &amp; Graduate to Production?</string>
     <string name="triage_grad_dialog_body">BuildGate will verify that %1$s is publicly live on Google Play (not 404 or Early Access).\n\n• Active mid-clock testers are removed from daily queues with ZERO penalty and receive a pro-rated Graduation Bonus (15–100 Karma).\n• Both your testers and the BuildGate community will be notified of your launch.</string>
     <string name="triage_grad_btn_verifying">Verifying on Google Play…</string>
@@ -810,4 +801,11 @@
     <string name="hub_desktop_title">Faster on a computer</string>
     <string name="hub_desktop_body">Watch clips, export bugs and edit missions with a full keyboard at buildgatehub.com/hub.</string>
     <string name="hub_btn_open">Open</string>
+    <string name="discover_hero_first">Test your first app</string>
+    <string name="card_app_btn_open">Open test</string>
+    <string name="notifications_delete">Delete notification</string>
+    <plurals name="discover_hero_waiting">
+        <item quantity="one">%1$d check-in due today</item>
+        <item quantity="other">%1$d check-ins due today</item>
+    </plurals>
 </resources>

@@ -83,9 +83,9 @@ fun BgStageLabel(stage: BgStage, modifier: Modifier = Modifier) {
 
 /** Colored square with an ink icon, for the start of a row. */
 @Composable
-fun BgIconTile(color: Color, icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 38.dp) {
+fun BgIconTile(color: Color, icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 38.dp, tint: Color = Palette.Ink) {
     Box(modifier.size(size).clip(BgRadius.smallShape).background(color), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = Palette.Ink, modifier = Modifier.size(size * 0.56f))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.56f))
     }
 }
 
