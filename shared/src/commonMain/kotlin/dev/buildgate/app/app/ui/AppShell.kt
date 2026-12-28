@@ -76,6 +76,7 @@ import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.resources.*
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
 import dev.buildgate.app.widgets.notifications.NotificationInboxSheet
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.KoinApplication
@@ -211,6 +212,12 @@ fun AppShell() {
                 }
             }
 
+            // The NavHost is composed during layout, after this shell's first effects have run, so
+            // navigation that starts from an effect has to wait for the graph or it throws.
+            suspend fun awaitNavGraph() {
+                navController.currentBackStackEntryFlow.first()
+            }
+
             val isWebCompanion = !platformVerifier.supportsDeviceVerification
             val orderedTabs = remember(isWebCompanion) {
                 if (isWebCompanion) {
@@ -254,6 +261,7 @@ fun AppShell() {
 
             // On Web Dev Hub (/hub), default signed-in developers straight into Dev Hub
             LaunchedEffect(isWebCompanion, authSession.isLoggedIn, allListings.size) {
+                awaitNavGraph()
                 if (isWebCompanion && authSession.isLoggedIn && !hasAppliedWebDefaultHub) {
                     hasAppliedWebDefaultHub = true
                     navigateTo(BuildGateRoute.TriageBoard(resolveDefaultHubAppId()))
@@ -264,6 +272,7 @@ fun AppShell() {
             LaunchedEffect(incomingLink) {
                 when (val link = incomingLink) {
                     is IncomingDeepLink.Navigate -> {
+                        awaitNavGraph()
                         navigateTo(link.route)
                         DeepLinkRouter.consume()
                     }
