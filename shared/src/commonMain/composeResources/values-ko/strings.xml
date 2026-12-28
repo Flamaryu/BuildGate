@@ -468,9 +468,9 @@
     <string name="triage_action_play_packet">패킷 재생</string>
     <string name="triage_workspace_header">앱 워크스페이스</string>
     <string name="triage_filter_apps">🔍 앱 필터링…</string>
-    <string name="triage_group_published">내가 게시한 앱 (%1$d)</string>
-    <string name="triage_group_testing">테스트 중 (%1$d)</string>
-    <string name="triage_group_live">🏆 Google Play 라이브 (%1$d)</string>
+    <string name="triage_group_published">내 앱 (%1$d)</string>
+    <string name="triage_group_testing">테스트 중인 앱 (%1$d)</string>
+    <string name="triage_group_live">🏆 출시된 앱 (%1$d)</string>
     <string name="triage_role_owner">소유자</string>
     <string name="triage_role_tester">테스터</string>
     <string name="triage_role_live">라이브</string>
@@ -503,8 +503,10 @@
     <string name="triage_picker_badge_owner">🛠️ 소유자</string>
     <string name="triage_picker_badge_readonly">👀 읽기 전용</string>
     <string name="triage_picker_filter_label">앱 필터링…</string>
-    <string name="triage_picker_header_owned">내가 게시한 앱 (소유자)</string>
-    <string name="triage_picker_header_testing">테스트 중인 앱 (읽기 전용)</string>
+    <string name="triage_picker_header_owned">내 앱 — 테스트 중 (%1$d)</string>
+    <string name="triage_picker_header_testing">테스트 중인 앱 (%1$d)</string>
+    <string name="triage_picker_header_graduated">🏆 출시된 앱 (%1$d)</string>
+    <string name="triage_picker_badge_graduated">🏆 출시됨</string>
     <string name="publish_dl_transparency_title">🔍 딥링크 핸드셰이크의 기능 및 제한 사항</string>
     <string name="publish_dl_does_header">✅ 지원하는 기능</string>
     <string name="publish_dl_does_1">• 일일 60초 BuildGate 세션을 암호학적으로 인증합니다 (사용정보 접근 권한이나 플로팅 오버레이가 없어도 가능).</string>

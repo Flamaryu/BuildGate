@@ -468,9 +468,9 @@
     <string name="triage_action_play_packet">Paquete Play</string>
     <string name="triage_workspace_header">ESPACIO DE TRABAJO DE LA APP</string>
     <string name="triage_filter_apps">🔍 Filtrar apps…</string>
-    <string name="triage_group_published">MIS PUBLICACIONES (%1$d)</string>
-    <string name="triage_group_testing">PRUEBAS (%1$d)</string>
-    <string name="triage_group_live">🏆 EN VIVO EN PLAY (%1$d)</string>
+    <string name="triage_group_published">MIS APPS (%1$d)</string>
+    <string name="triage_group_testing">APPS QUE PRUEBO (%1$d)</string>
+    <string name="triage_group_live">🏆 APPS PUBLICADAS (%1$d)</string>
     <string name="triage_role_owner">Propietario</string>
     <string name="triage_role_tester">Evaluador</string>
     <string name="triage_role_live">En vivo</string>
@@ -503,8 +503,10 @@
     <string name="triage_picker_badge_owner">🛠️ Propietario</string>
     <string name="triage_picker_badge_readonly">👀 Solo lectura</string>
     <string name="triage_picker_filter_label">Filtrar apps…</string>
-    <string name="triage_picker_header_owned">MIS APPS PUBLICADAS (PROPIETARIO)</string>
-    <string name="triage_picker_header_testing">APPS QUE ESTOY PROBANDO (SOLO LECTURA)</string>
+    <string name="triage_picker_header_owned">MIS APPS — EN PRUEBA (%1$d)</string>
+    <string name="triage_picker_header_testing">APPS QUE ESTOY PROBANDO (%1$d)</string>
+    <string name="triage_picker_header_graduated">🏆 APPS PUBLICADAS (%1$d)</string>
+    <string name="triage_picker_badge_graduated">🏆 Publicada</string>
     <string name="publish_dl_transparency_title">🔍 Qué hace y qué NO hace la conexión por enlace profundo</string>
     <string name="publish_dl_does_header">✅ Qué hace</string>
     <string name="publish_dl_does_1">• Verifica criptográficamente las sesiones diarias de 60 s de BuildGate (incluso sin acceso a uso o superposición flotante).</string>

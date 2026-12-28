@@ -468,9 +468,9 @@
     <string name="triage_action_play_packet">प्ले पैकेट</string>
     <string name="triage_workspace_header">ऐप वर्कस्पेस</string>
     <string name="triage_filter_apps">🔍 ऐप्स फ़िल्टर करें…</string>
-    <string name="triage_group_published">मेरे प्रकाशित (%1$d)</string>
-    <string name="triage_group_testing">परीक्षण चल रहा है (%1$d)</string>
-    <string name="triage_group_live">🏆 प्ले पर लाइव (%1$d)</string>
+    <string name="triage_group_published">मेरे ऐप्स (%1$d)</string>
+    <string name="triage_group_testing">ऐप्स जिनका मैं परीक्षण कर रहा हूँ (%1$d)</string>
+    <string name="triage_group_live">🏆 प्रकाशित ऐप्स (%1$d)</string>
     <string name="triage_role_owner">मालिक</string>
     <string name="triage_role_tester">टेस्टर</string>
     <string name="triage_role_live">लाइव</string>
@@ -503,8 +503,10 @@
     <string name="triage_picker_badge_owner">🛠️ मालिक</string>
     <string name="triage_picker_badge_readonly">👀 केवल-पढ़ने के लिए</string>
     <string name="triage_picker_filter_label">ऐप्स फ़िल्टर करें…</string>
-    <string name="triage_picker_header_owned">मेरे प्रकाशित ऐप्स (मालिक)</string>
-    <string name="triage_picker_header_testing">ऐप्स जिनका मैं परीक्षण कर रहा हूँ (केवल-पढ़ने के लिए)</string>
+    <string name="triage_picker_header_owned">मेरे ऐप्स — परीक्षण में (%1$d)</string>
+    <string name="triage_picker_header_testing">ऐप्स जिनका मैं परीक्षण कर रहा हूँ (%1$d)</string>
+    <string name="triage_picker_header_graduated">🏆 प्रकाशित ऐप्स (%1$d)</string>
+    <string name="triage_picker_badge_graduated">🏆 प्रकाशित</string>
     <string name="publish_dl_transparency_title">🔍 डीप-लिंक हैंडशेक क्या करता है और क्या नहीं करता है</string>
     <string name="publish_dl_does_header">✅ यह क्या करता है</string>
     <string name="publish_dl_does_1">• दैनिक 60s BuildGate सत्रों को क्रिपोग्राफिक रूप से सत्यापित करता है (उपयोग पहुंच या फ़्लोटिंग ओवरले के बिना भी)।</string>

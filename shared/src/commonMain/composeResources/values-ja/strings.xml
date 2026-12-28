@@ -468,9 +468,9 @@
     <string name="triage_action_play_packet">プレイパケット</string>
     <string name="triage_workspace_header">アプリワークスペース</string>
     <string name="triage_filter_apps">🔍 アプリをフィルター…</string>
-    <string name="triage_group_published">マイ公開 (%1$d)</string>
-    <string name="triage_group_testing">テスト中 (%1$d)</string>
-    <string name="triage_group_live">🏆 プレイ中で公開中 (%1$d)</string>
+    <string name="triage_group_published">マイアプリ (%1$d)</string>
+    <string name="triage_group_testing">テスト中のアプリ (%1$d)</string>
+    <string name="triage_group_live">🏆 公開済みアプリ (%1$d)</string>
     <string name="triage_role_owner">オーナー</string>
     <string name="triage_role_tester">テスター</string>
     <string name="triage_role_live">公開中</string>
@@ -503,8 +503,10 @@
     <string name="triage_picker_badge_owner">🛠️ オーナー</string>
     <string name="triage_picker_badge_readonly">👀 読み取り専用</string>
     <string name="triage_picker_filter_label">アプリをフィルター…</string>
-    <string name="triage_picker_header_owned">マイ公開アプリ (オーナー)</string>
-    <string name="triage_picker_header_testing">テスト中のアプリ (読み取り専用)</string>
+    <string name="triage_picker_header_owned">マイアプリ — テスト中 (%1$d)</string>
+    <string name="triage_picker_header_testing">テスト中のアプリ (%1$d)</string>
+    <string name="triage_picker_header_graduated">🏆 公開済みアプリ (%1$d)</string>
+    <string name="triage_picker_badge_graduated">🏆 公開済み</string>
     <string name="publish_dl_transparency_title">🔍 ディープリンクハンドシェイクが行うこと・行わないこと</string>
     <string name="publish_dl_does_header">✅ 行うこと</string>
     <string name="publish_dl_does_1">• 毎日の60秒のBuildGateセッションを暗号学的に検証します（使用状況アクセスやフローティングオーバーレイがなくても）。</string>

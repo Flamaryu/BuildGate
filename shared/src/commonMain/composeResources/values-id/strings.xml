@@ -468,9 +468,9 @@
     <string name="triage_action_play_packet">Paket Putar</string>
     <string name="triage_workspace_header">RUANG KERJA APLIKASI</string>
     <string name="triage_filter_apps">🔍 Filter aplikasi…</string>
-    <string name="triage_group_published">YANG SAYA PUBLIKASIKAN (%1$d)</string>
-    <string name="triage_group_testing">PENGUJIAN (%1$d)</string>
-    <string name="triage_group_live">🏆 LIVE DI PLAY (%1$d)</string>
+    <string name="triage_group_published">APLIKASI SAYA (%1$d)</string>
+    <string name="triage_group_testing">APLIKASI YANG SAYA UJI (%1$d)</string>
+    <string name="triage_group_live">🏆 APLIKASI DIPUBLIKASIKAN (%1$d)</string>
     <string name="triage_role_owner">Pemilik</string>
     <string name="triage_role_tester">Penguji</string>
     <string name="triage_role_live">Live</string>
@@ -503,8 +503,10 @@
     <string name="triage_picker_badge_owner">🛠️ Pemilik</string>
     <string name="triage_picker_badge_readonly">👀 Baca-Saja</string>
     <string name="triage_picker_filter_label">Filter aplikasi…</string>
-    <string name="triage_picker_header_owned">APLIKASI SAYA YANG DIPUBLIKASIKAN (PEMILIK)</string>
-    <string name="triage_picker_header_testing">APLIKASI YANG SAYA UJI (BACA-SAJA)</string>
+    <string name="triage_picker_header_owned">APLIKASI SAYA — DALAM UJI (%1$d)</string>
+    <string name="triage_picker_header_testing">APLIKASI YANG SAYA UJI (%1$d)</string>
+    <string name="triage_picker_header_graduated">🏆 APLIKASI DIPUBLIKASIKAN (%1$d)</string>
+    <string name="triage_picker_badge_graduated">🏆 Dipublikasikan</string>
     <string name="publish_dl_transparency_title">🔍 Apa yang Dilakukan &amp; TIDAK Dilakukan oleh Handshake Tautan Langsung</string>
     <string name="publish_dl_does_header">✅ Apa yang Dilakukan</string>
     <string name="publish_dl_does_1">• Memverifikasi sesi BuildGate 60 detik harian secara kriptografis (bahkan tanpa Akses Penggunaan atau overlay mengambang).</string>

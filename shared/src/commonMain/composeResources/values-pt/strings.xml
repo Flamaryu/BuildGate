@@ -468,9 +468,9 @@
     <string name="triage_action_play_packet">Pacote Play</string>
     <string name="triage_workspace_header">ESPAÇO DE TRABALHO DO APP</string>
     <string name="triage_filter_apps">🔍 Filtrar aplicativos…</string>
-    <string name="triage_group_published">MEUS PUBLICADOS (%1$d)</string>
-    <string name="triage_group_testing">TESTANDO (%1$d)</string>
-    <string name="triage_group_live">🏆 NO AR NO PLAY (%1$d)</string>
+    <string name="triage_group_published">MEUS APPS (%1$d)</string>
+    <string name="triage_group_testing">APPS QUE ESTOU TESTANDO (%1$d)</string>
+    <string name="triage_group_live">🏆 APPS PUBLICADOS (%1$d)</string>
     <string name="triage_role_owner">Proprietário</string>
     <string name="triage_role_tester">Testador</string>
     <string name="triage_role_live">No ar</string>
@@ -503,8 +503,10 @@
     <string name="triage_picker_badge_owner">🛠️ Proprietário</string>
     <string name="triage_picker_badge_readonly">👀 Somente Leitura</string>
     <string name="triage_picker_filter_label">Filtrar aplicativos…</string>
-    <string name="triage_picker_header_owned">MEUS APPS PUBLICADOS (PROPRIETÁRIO)</string>
-    <string name="triage_picker_header_testing">APPS QUE ESTOU TESTANDO (SOMENTE LEITURA)</string>
+    <string name="triage_picker_header_owned">MEUS APPS — EM TESTE (%1$d)</string>
+    <string name="triage_picker_header_testing">APPS QUE ESTOU TESTANDO (%1$d)</string>
+    <string name="triage_picker_header_graduated">🏆 APPS PUBLICADOS (%1$d)</string>
+    <string name="triage_picker_badge_graduated">🏆 Publicado</string>
     <string name="publish_dl_transparency_title">🔍 O que o Handshake de Deep-Link Faz e NÃO Faz</string>
     <string name="publish_dl_does_header">✅ O que Ele Faz</string>
     <string name="publish_dl_does_1">• Verifica criptograficamente sessões diárias de 60s do BuildGate (mesmo sem Acesso ao Uso ou a sobreposição flutuante).</string>

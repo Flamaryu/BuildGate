@@ -244,12 +244,27 @@ fun AppShell() {
                 }
             }
 
+            fun resolveDefaultHubAppId(): String {
+                val activeOwnedId = allListings.firstOrNull {
+                    it.ownerId.equals(currentUserId, ignoreCase = true) && !it.isGraduated
+                }?.id
+                if (activeOwnedId != null) return activeOwnedId
+
+                val activeTestingId = userEnrollments.asSequence()
+                    .mapNotNull { enr -> allListings.find { it.id == enr.appId && !it.isGraduated } }
+                    .firstOrNull()?.id
+                if (activeTestingId != null) return activeTestingId
+
+                return allListings.firstOrNull {
+                    it.ownerId.equals(currentUserId, ignoreCase = true) && it.isGraduated
+                }?.id ?: ""
+            }
+
             // On Web Dev Hub (/hub), default signed-in developers straight into Dev Hub
             LaunchedEffect(isWebCompanion, authSession.isLoggedIn, allListings.size) {
                 if (isWebCompanion && authSession.isLoggedIn && !hasAppliedWebDefaultHub) {
                     hasAppliedWebDefaultHub = true
-                    val defaultAppId = allListings.firstOrNull { it.ownerId == currentUserId }?.id ?: ""
-                    navigateTo(BuildGateRoute.TriageBoard(defaultAppId))
+                    navigateTo(BuildGateRoute.TriageBoard(resolveDefaultHubAppId()))
                 }
             }
 
@@ -280,9 +295,7 @@ fun AppShell() {
                         if (!authSession.isLoggedIn) {
                             navigateTo(BuildGateRoute.TriageBoard(""))
                         } else {
-                            val defaultAppId = allListings.firstOrNull { it.ownerId == currentUserId }?.id
-                                ?: ""
-                            navigateTo(BuildGateRoute.TriageBoard(defaultAppId))
+                            navigateTo(BuildGateRoute.TriageBoard(resolveDefaultHubAppId()))
                         }
                     }
                     TopLevelTab.PUBLISH_APP -> navigateTo(BuildGateRoute.PublishApp)

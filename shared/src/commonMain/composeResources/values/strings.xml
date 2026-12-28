@@ -540,9 +540,9 @@
     <string name="triage_action_play_packet">Play Packet</string>
     <string name="triage_workspace_header">APP WORKSPACE</string>
     <string name="triage_filter_apps">🔍 Filter apps…</string>
-    <string name="triage_group_published">MY PUBLISHED (%1$d)</string>
-    <string name="triage_group_testing">TESTING (%1$d)</string>
-    <string name="triage_group_live">🏆 LIVE ON PLAY (%1$d)</string>
+    <string name="triage_group_published">MY APPS (%1$d)</string>
+    <string name="triage_group_testing">APPS I\'M TESTING (%1$d)</string>
+    <string name="triage_group_live">🏆 PUBLISHED APPS (%1$d)</string>
     <string name="triage_role_owner">Owner</string>
     <string name="triage_role_tester">Tester</string>
     <string name="triage_role_live">Live</string>
@@ -573,10 +573,12 @@
     <string name="triage_btn_browse_discover">Browse Discover</string>
     <string name="triage_picker_switch_hint">Tap to switch app (%1$d in your hub) ▾</string>
     <string name="triage_picker_badge_owner">🛠️ Owner</string>
+    <string name="triage_picker_badge_graduated">🏆 Published</string>
     <string name="triage_picker_badge_readonly">👀 Read-Only</string>
     <string name="triage_picker_filter_label">Filter apps…</string>
-    <string name="triage_picker_header_owned">MY PUBLISHED APPS (OWNER)</string>
-    <string name="triage_picker_header_testing">APPS I\'M TESTING (READ-ONLY)</string>
+    <string name="triage_picker_header_owned">MY APPS — IN TESTING (%1$d)</string>
+    <string name="triage_picker_header_testing">APPS I\'M TESTING (%1$d)</string>
+    <string name="triage_picker_header_graduated">🏆 PUBLISHED APPS (%1$d)</string>
 
     <!-- ================================================================ -->
     <!-- Deep-Link Handshake v3: Transparency Guide & Device Specs        -->

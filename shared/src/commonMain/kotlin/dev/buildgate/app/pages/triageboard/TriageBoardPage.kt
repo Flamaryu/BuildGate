@@ -3200,22 +3200,20 @@ private fun GroupedAppPickerBar(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    val totalScoped = ownedApps.size + enrolledApps.size
+    val activeOwned = remember(ownedApps) { ownedApps.filter { !it.isGraduated } }
+    val graduatedOwned = remember(ownedApps) { ownedApps.filter { it.isGraduated } }
+    val activeEnrolled = remember(enrolledApps) { enrolledApps.filter { !it.isGraduated } }
+    val totalScoped = activeOwned.size + activeEnrolled.size + graduatedOwned.size
+    val bgColors = dev.buildgate.app.shared.designsystem.LocalBgColors.current
 
     Box(modifier = Modifier.fillMaxWidth()) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(enabled = totalScoped > 1) { expanded = true },
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        dev.buildgate.app.shared.designsystem.BgCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 11.dp),
+            onClick = if (totalScoped > 1) ({ expanded = true }) else null
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -3223,7 +3221,7 @@ private fun GroupedAppPickerBar(
                     Text(
                         text = selectedApp.title,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         text = if (totalScoped > 1) stringResource(Res.string.triage_picker_switch_hint, totalScoped) else selectedApp.packageName,
@@ -3231,23 +3229,28 @@ private fun GroupedAppPickerBar(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (canTriage) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = if (canTriage) stringResource(Res.string.triage_picker_badge_owner) else stringResource(Res.string.triage_picker_badge_readonly),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (canTriage) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant
+                val (badgeLabel, badgeBg, badgeFg) = when {
+                    selectedApp.isGraduated && canTriage -> Triple(
+                        stringResource(Res.string.triage_picker_badge_graduated),
+                        bgColors.verifiedContainer,
+                        bgColors.verified
+                    )
+                    canTriage -> Triple(
+                        stringResource(Res.string.triage_picker_badge_owner),
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    else -> Triple(
+                        stringResource(Res.string.triage_picker_badge_readonly),
+                        MaterialTheme.colorScheme.surfaceVariant,
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                dev.buildgate.app.shared.designsystem.BgPill(
+                    text = badgeLabel,
+                    containerColor = badgeBg,
+                    contentColor = badgeFg
+                )
             }
         }
 
@@ -3271,25 +3274,34 @@ private fun GroupedAppPickerBar(
             }
 
             val q = searchQuery.trim().lowercase()
-            val filteredOwned = ownedApps.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
-            val filteredEnrolled = enrolledApps.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
+            val filteredActiveOwned = activeOwned.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
+            val filteredEnrolled = activeEnrolled.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
+            val filteredGraduatedOwned = graduatedOwned.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
 
-            if (filteredOwned.isNotEmpty()) {
+            // 1. My Apps (Currently in Closed Testing / Working On) — Top
+            if (filteredActiveOwned.isNotEmpty()) {
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = stringResource(Res.string.triage_picker_header_owned),
+                            text = stringResource(Res.string.triage_picker_header_owned, filteredActiveOwned.size),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.primary
                         )
                     },
                     onClick = {},
                     enabled = false
                 )
-                filteredOwned.forEach { app ->
+                filteredActiveOwned.forEach { app ->
+                    val isSelected = app.id == selectedApp.id
                     DropdownMenuItem(
-                        text = { Text("🛠️ ${app.title} (${app.currentBuildVersion})") },
+                        text = {
+                            Text(
+                                text = "🛠️ ${app.title} (${app.currentBuildVersion})" + if (isSelected) "  ✓" else "",
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                        },
                         onClick = {
                             onSelectApp(app.id)
                             expanded = false
@@ -3299,14 +3311,15 @@ private fun GroupedAppPickerBar(
                 }
             }
 
+            // 2. Apps I'm Testing — Middle
             if (filteredEnrolled.isNotEmpty()) {
-                if (filteredOwned.isNotEmpty()) HorizontalDivider()
+                if (filteredActiveOwned.isNotEmpty()) HorizontalDivider()
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = stringResource(Res.string.triage_picker_header_testing),
+                            text = stringResource(Res.string.triage_picker_header_testing, filteredEnrolled.size),
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
@@ -3314,8 +3327,49 @@ private fun GroupedAppPickerBar(
                     enabled = false
                 )
                 filteredEnrolled.forEach { app ->
+                    val isSelected = app.id == selectedApp.id
                     DropdownMenuItem(
-                        text = { Text("🧪 ${app.title} (${app.currentBuildVersion})") },
+                        text = {
+                            Text(
+                                text = "🧪 ${app.title} (${app.currentBuildVersion})" + if (isSelected) "  ✓" else "",
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                        },
+                        onClick = {
+                            onSelectApp(app.id)
+                            expanded = false
+                            searchQuery = ""
+                        }
+                    )
+                }
+            }
+
+            // 3. Published Apps (Graduated / Closed to Testing) — Bottom
+            if (filteredGraduatedOwned.isNotEmpty()) {
+                if (filteredActiveOwned.isNotEmpty() || filteredEnrolled.isNotEmpty()) HorizontalDivider()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(Res.string.triage_picker_header_graduated, filteredGraduatedOwned.size),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = bgColors.verified
+                        )
+                    },
+                    onClick = {},
+                    enabled = false
+                )
+                filteredGraduatedOwned.forEach { app ->
+                    val isSelected = app.id == selectedApp.id
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "🏆 ${app.title} (${app.currentBuildVersion})" + if (isSelected) "  ✓" else "",
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (isSelected) bgColors.verified else MaterialTheme.colorScheme.onSurface
+                            )
+                        },
                         onClick = {
                             onSelectApp(app.id)
                             expanded = false

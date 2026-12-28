@@ -94,12 +94,14 @@ class TriageFeedbackViewModel(
         val enrolled = if (signedIn && uid.isNotBlank()) {
             testerEnrollments
                 .mapNotNull { enr -> allApps.find { it.id == enr.appId } }
-                .filter { it.id !in ownedIds }
+                .filter { it.id !in ownedIds && !it.isGraduated }
                 .distinctBy { it.id }
         } else {
             emptyList()
         }
-        val scoped = owned + enrolled
+        val activeOwned = owned.filter { !it.isGraduated }
+        val graduatedOwned = owned.filter { it.isGraduated }
+        val scoped = activeOwned + enrolled + graduatedOwned
 
         // If a specific appId/package was requested (e.g., from Discover -> View Known Issues),
         // allow viewing it read-only even if not owned/enrolled. Otherwise default to owned -> enrolled.
