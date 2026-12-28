@@ -470,6 +470,8 @@ fun EditDeveloperProfileDialog(
     var websiteUrl by remember(profile) { mutableStateOf(profile.websiteUrl.orEmpty()) }
     var githubUrl by remember(profile) { mutableStateOf(profile.githubUrl.orEmpty()) }
     var xUrl by remember(profile) { mutableStateOf(profile.xUrl.orEmpty()) }
+    var blueskyUrl by remember(profile) { mutableStateOf(profile.blueskyUrl.orEmpty()) }
+    var mastodonUrl by remember(profile) { mutableStateOf(profile.mastodonUrl.orEmpty()) }
     var playDevUrl by remember(profile) { mutableStateOf(profile.playDeveloperUrl.orEmpty()) }
     var isPublic by remember(profile) { mutableStateOf(profile.isProfilePublic) }
     var featuredRef by remember(profile) { mutableStateOf(profile.featuredAppRef) }
@@ -607,6 +609,22 @@ fun EditDeveloperProfileDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = blueskyUrl,
+                    onValueChange = { blueskyUrl = it.take(250) },
+                    label = { Text("Bluesky URL or @handle") },
+                    placeholder = { Text("https://bsky.app/profile/you.bsky.social") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = mastodonUrl,
+                    onValueChange = { mastodonUrl = it.take(250) },
+                    label = { Text("Mastodon URL or @user@server") },
+                    placeholder = { Text("https://androiddev.social/@you") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -637,6 +655,8 @@ fun EditDeveloperProfileDialog(
                             websiteUrl = websiteUrl.trim().ifBlank { null },
                             githubUrl = githubUrl.trim().ifBlank { null },
                             xUrl = xUrl.trim().ifBlank { null },
+                            blueskyUrl = blueskyUrl.trim().ifBlank { null },
+                            mastodonUrl = mastodonUrl.trim().ifBlank { null },
                             playDeveloperUrl = playDevUrl.trim().ifBlank { null },
                             isProfilePublic = isPublic
                         ).fold(

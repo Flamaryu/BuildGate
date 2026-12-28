@@ -860,6 +860,8 @@ class SupabaseAppListingRepository(
             websiteUrl = profObj.optStr("website_url"),
             githubUrl = profObj.optStr("github_url"),
             xUrl = profObj.optStr("x_url"),
+            blueskyUrl = profObj.optStr("bluesky_url"),
+            mastodonUrl = profObj.optStr("mastodon_url"),
             playDeveloperUrl = profObj.optStr("play_developer_url"),
             isProfilePublic = profObj["is_profile_public"]?.jsonPrimitive?.booleanOrNull ?: true,
             karmaPoints = profObj["karma_points"]?.jsonPrimitive?.intOrNull ?: 50,
@@ -925,6 +927,8 @@ class SupabaseAppListingRepository(
         websiteUrl: String?,
         githubUrl: String?,
         xUrl: String?,
+        blueskyUrl: String?,
+        mastodonUrl: String?,
         playDeveloperUrl: String?,
         isProfilePublic: Boolean
     ): Result<DeveloperProfileLookupResult> = runCatching {
@@ -937,6 +941,8 @@ class SupabaseAppListingRepository(
                 websiteUrl?.takeIf { it.isNotBlank() }?.let { put("p_website_url", it.trim()) }
                 githubUrl?.takeIf { it.isNotBlank() }?.let { put("p_github_url", it.trim()) }
                 xUrl?.takeIf { it.isNotBlank() }?.let { put("p_x_url", it.trim()) }
+                blueskyUrl?.takeIf { it.isNotBlank() }?.let { put("p_bluesky_url", it.trim()) }
+                mastodonUrl?.takeIf { it.isNotBlank() }?.let { put("p_mastodon_url", it.trim()) }
                 playDeveloperUrl?.takeIf { it.isNotBlank() }?.let { put("p_play_developer_url", it.trim()) }
                 put("p_is_profile_public", isProfilePublic)
             }

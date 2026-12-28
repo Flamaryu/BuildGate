@@ -115,6 +115,8 @@ interface AppListingRepository {
         websiteUrl: String?,
         githubUrl: String?,
         xUrl: String?,
+        blueskyUrl: String? = null,
+        mastodonUrl: String? = null,
         playDeveloperUrl: String?,
         isProfilePublic: Boolean
     ): Result<DeveloperProfileLookupResult>
@@ -502,6 +504,8 @@ class DemoAppListingRepository : AppListingRepository {
         websiteUrl: String?,
         githubUrl: String?,
         xUrl: String?,
+        blueskyUrl: String?,
+        mastodonUrl: String?,
         playDeveloperUrl: String?,
         isProfilePublic: Boolean
     ): Result<DeveloperProfileLookupResult> = getPublicDeveloperProfile("AlexDeveloper")

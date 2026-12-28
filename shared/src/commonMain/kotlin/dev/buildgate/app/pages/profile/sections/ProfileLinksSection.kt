@@ -34,7 +34,7 @@ import dev.buildgate.app.shared.designsystem.LocalBgColors
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Monochrome outlined social & store icon button bar (Google Play, GitHub, X, Website).
+ * Monochrome outlined social & store icon button bar (Google Play, GitHub, X, Bluesky, Mastodon, Website).
  */
 object ProfileLinksSection : ProfileSection {
     override val key: String = "links"
@@ -47,6 +47,8 @@ object ProfileLinksSection : ProfileSection {
         return !p.playDeveloperUrl.isNullOrBlank() ||
             !p.githubUrl.isNullOrBlank() ||
             !p.xUrl.isNullOrBlank() ||
+            !p.blueskyUrl.isNullOrBlank() ||
+            !p.mastodonUrl.isNullOrBlank() ||
             !p.websiteUrl.isNullOrBlank()
     }
 
@@ -64,6 +66,12 @@ object ProfileLinksSection : ProfileSection {
             }
             p.xUrl?.takeIf { it.isNotBlank() }?.let {
                 add(Triple(ProfileIcons.X, "X", it))
+            }
+            p.blueskyUrl?.takeIf { it.isNotBlank() }?.let {
+                add(Triple(ProfileIcons.Bluesky, "Bluesky", it))
+            }
+            p.mastodonUrl?.takeIf { it.isNotBlank() }?.let {
+                add(Triple(ProfileIcons.Mastodon, "Mastodon", it))
             }
             p.websiteUrl?.takeIf { it.isNotBlank() }?.let {
                 add(Triple(ProfileIcons.Globe, stringResource(Res.string.profile_link_website), it))
@@ -130,7 +138,7 @@ object ProfileLinksSection : ProfileSection {
                 }
             }
 
-            if (state.isOwner && items.size < 4) {
+            if (state.isOwner && items.size < 6) {
                 Surface(
                     shape = RoundedCornerShape(11.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
