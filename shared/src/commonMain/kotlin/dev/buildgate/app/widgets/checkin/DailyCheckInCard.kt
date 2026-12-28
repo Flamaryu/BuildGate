@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,7 @@ import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.designsystem.BgButtonStyle
 import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgHero
 import dev.buildgate.app.shared.designsystem.BgIconButton
 import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.BgRadius
@@ -48,8 +50,9 @@ import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.designsystem.alignQuietButtons
 import dev.buildgate.app.shared.platform.prefersReducedMotion
 import dev.buildgate.app.shared.ui.AppIconView
-import dev.buildgate.app.widgets.daystrip.DayStrip
 import dev.buildgate.app.widgets.daystrip.DayStripState
+import dev.buildgate.app.widgets.gate.BuildGateArch
+import dev.buildgate.app.widgets.gate.gateStones
 import dev.buildgate.app.widgets.daystrip.StreakStanding
 import org.jetbrains.compose.resources.stringResource
 
@@ -105,48 +108,30 @@ fun DailyCheckInCard(
         )
     }
 
-    BgCard(modifier = modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    val colors = LocalBgColors.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Yellow while it needs you, green once it is done.
+        BgHero(if (isVerifiedToday || strip.isComplete) colors.done else colors.today) {
             CheckInHeader(app, installedVersionLabel, onDeveloperClick, onLeaveTest)
-
             if (isEnrolled) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
+                Column {
+                    Text(
+                        text = stringResource(Res.string.checkin_streak_day, strip.daysDone, strip.targetDays),
+                        style = MaterialTheme.typography.displayMedium
+                    )
+                    if (!strip.isComplete) {
                         Text(
-                            text = stringResource(Res.string.checkin_streak_day, strip.daysDone, strip.targetDays),
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            text = when (strip.graceDaysLeft) {
+                                0 -> stringResource(Res.string.checkin_grace_none)
+                                1 -> stringResource(Res.string.checkin_grace_one)
+                                else -> stringResource(Res.string.checkin_grace_many, strip.graceDaysLeft)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (!strip.isComplete) {
-                            Text(
-                                text = when (strip.graceDaysLeft) {
-                                    0 -> stringResource(Res.string.checkin_grace_none)
-                                    1 -> stringResource(Res.string.checkin_grace_one)
-                                    else -> stringResource(Res.string.checkin_grace_many, strip.graceDaysLeft)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
-                    DayStrip(strip)
-                    StreakWarning(strip)
                 }
-            }
-
-            if (!isInstalled) {
-                SetupSteps(
-                    packageName = app.packageName,
-                    hasJoinedGoogleGroup = hasJoinedGoogleGroup,
-                    hasAcceptedPlayOptIn = hasAcceptedPlayOptIn,
-                    onOpenGoogleGroupClick = onOpenGoogleGroupClick,
-                    onOptInClick = onOptInClick,
-                    onRefreshInstallClick = onRefreshInstallClick
-                )
+                StreakWarning(strip)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -209,6 +194,28 @@ fun DailyCheckInCard(
                     }
                 }
             }
+        }
+
+        BgCard(contentPadding = PaddingValues(18.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            if (!isInstalled) {
+                SetupSteps(
+                    packageName = app.packageName,
+                    hasJoinedGoogleGroup = hasJoinedGoogleGroup,
+                    hasAcceptedPlayOptIn = hasAcceptedPlayOptIn,
+                    onOpenGoogleGroupClick = onOpenGoogleGroupClick,
+                    onOptInClick = onOptInClick,
+                    onRefreshInstallClick = onRefreshInstallClick
+                )
+            }
+
+            if (isEnrolled) {
+                BuildGateArch(
+                    stones = gateStones(strip.daysDone, strip.targetDays, isDueToday = !strip.isDoneToday && !strip.isComplete),
+                    description = stringResource(Res.string.checkin_streak_day, strip.daysDone, strip.targetDays),
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
 
             if (missions.isNotEmpty()) MissionChecklist(missions, onToggleMission)
 
@@ -243,6 +250,7 @@ fun DailyCheckInCard(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -315,17 +323,9 @@ private fun StreakWarning(strip: DayStripState) {
         StreakStanding.USES_GRACE -> stringResource(Res.string.checkin_warn_uses_grace)
         StreakStanding.RESTARTS -> stringResource(Res.string.checkin_warn_restarts)
     }
-    val colors = LocalBgColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(BgRadius.smallShape)
-            .background(colors.todayContainer)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Icon(BgIcons.Warning, contentDescription = null, tint = colors.onTodayContainer, modifier = Modifier.size(20.dp))
-        Text(message, style = MaterialTheme.typography.bodySmall, color = colors.onTodayContainer)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(BgIcons.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
+        Text(message, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -345,18 +345,16 @@ private fun CheckedInBanner(app: AppListing, strip: DayStripState) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(BgRadius.controlShape)
-            .background(colors.doneContainer)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(BgIcons.Check, contentDescription = null, tint = colors.done, modifier = Modifier.size(22.dp))
+        Icon(BgIcons.Check, contentDescription = null, tint = colors.onDone, modifier = Modifier.size(22.dp))
         Text(
             text = if (strip.isComplete) stringResource(Res.string.checkin_test_complete)
             else stringResource(Res.string.checkin_btn_verified_today),
             style = MaterialTheme.typography.labelLarge,
-            color = colors.done,
+            color = colors.onDone,
             modifier = Modifier.weight(1f)
         )
         Row(

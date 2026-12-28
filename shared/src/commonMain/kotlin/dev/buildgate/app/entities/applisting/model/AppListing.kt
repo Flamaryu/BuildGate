@@ -7,32 +7,27 @@ import kotlinx.serialization.Serializable
 enum class AppBoostType(
     val title: String,
     val costKarma: Int,
-    val description: String,
-    val icon: String
+    val description: String
 ) {
     FEATURED_SPOTLIGHT(
         title = "48h Featured Spotlight",
         costKarma = 100,
-        description = "Pins your app (+500 Discover score) for 48 hours to fill your roster faster.",
-        icon = "🚀"
+        description = "Pins your app (+500 Discover score) for 48 hours to fill your roster faster."
     ),
     PRIORITY_BOUNTY_POOL(
         title = "2× Priority Bug Bounty Pool",
         costKarma = 50,
-        description = "Doubles bug bounties from +25⚡ to +50⚡ for the next 2 accepted reports.",
-        icon = "🎯"
+        description = "Doubles bug bounties from 25 to 50 Karma for the next 2 accepted reports."
     ),
     BUILD_RETEST_PING(
         title = "New Build Re-Test Ping",
         costKarma = 30,
-        description = "Alerts enrolled testers for 24h that a new build is ready (+5⚡ Early Upgrader bonus).",
-        icon = "📲"
+        description = "Alerts enrolled testers for 24h that a new build is ready, and pays 5 extra Karma for updating early."
     ),
     VETERAN_WAVE(
         title = "72h Veteran Tester Wave",
         costKarma = 75,
-        description = "Prioritizes your app for 4.5★+ veteran testers with completed 14-day streaks.",
-        icon = "⭐"
+        description = "Prioritizes your app for 4.5★+ veteran testers with completed 14-day streaks."
     )
 }
 

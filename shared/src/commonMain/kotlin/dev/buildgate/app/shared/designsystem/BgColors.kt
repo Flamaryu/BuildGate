@@ -9,10 +9,9 @@ import dev.buildgate.app.shared.theme.Palette
 @Immutable
 data class BgExtendedColors(
     val isDark: Boolean,
-    /** Lower edge of the one pressable primary button on a screen. */
-    val primaryEdge: Color,
-    /** Completed days, finished steps, live apps. */
+    /** Completed days, finished steps, live apps. A fill: put [onDone] on it, use [doneText] for words. */
     val done: Color,
+    val doneText: Color,
     val onDone: Color,
     val doneContainer: Color,
     /** Needs you today, or Karma earned. A fill: put [onToday] on it, never use it for text. */
@@ -20,13 +19,13 @@ data class BgExtendedColors(
     val onToday: Color,
     val todayContainer: Color,
     val onTodayContainer: Color,
-    /** Bugs, penalties, destructive actions. */
+    /** Bugs, penalties, destructive actions. A fill: put [onProblem] on it. */
     val problem: Color,
     val onProblem: Color,
     val problemContainer: Color,
     val onProblemContainer: Color,
     val line: Color,
-    /** Solid pine band that carries identity in every theme. */
+    /** Large block of color behind a developer's identity, the same in every theme. */
     val brandBand: Color,
     val onBrandBand: Color,
     val onBrandBandSoft: Color
@@ -34,44 +33,35 @@ data class BgExtendedColors(
 
 val LightBgExtendedColors = BgExtendedColors(
     isDark = false,
-    primaryEdge = Palette.PineEdge,
-    done = Palette.Pine,
-    onDone = Palette.White,
-    doneContainer = Palette.PinePale,
-    today = Palette.Marigold,
+    done = Palette.Retested,
+    doneText = Palette.RetestedText,
+    onDone = Palette.Ink,
+    doneContainer = Palette.RetestedPale,
+    today = Palette.Confirmed,
     onToday = Palette.Ink,
-    todayContainer = Palette.MarigoldPale,
+    todayContainer = Palette.ConfirmedPale,
     onTodayContainer = Palette.Ink,
-    problem = Palette.Brick,
-    onProblem = Palette.White,
-    problemContainer = Palette.BrickPale,
-    onProblemContainer = Palette.BrickInk,
+    problem = Palette.Found,
+    onProblem = Palette.Ink,
+    problemContainer = Palette.FoundPale,
+    onProblemContainer = Palette.FoundInk,
     line = Palette.Line,
-    brandBand = Palette.Pine,
-    onBrandBand = Palette.White,
-    onBrandBandSoft = Palette.PinePale
+    brandBand = Palette.Fixed,
+    onBrandBand = Palette.Ink,
+    onBrandBandSoft = Palette.Ink
 )
 
-val DarkBgExtendedColors = BgExtendedColors(
+val DarkBgExtendedColors = LightBgExtendedColors.copy(
     isDark = true,
-    primaryEdge = Palette.PineLightEdge,
-    done = Palette.PineLight,
-    onDone = Palette.NightInk,
-    doneContainer = Palette.PineDeep,
-    today = Palette.MarigoldLight,
-    onToday = Palette.Ink,
-    todayContainer = Palette.MarigoldDeep,
-    onTodayContainer = Palette.MarigoldPale,
-    problem = Palette.BrickLight,
-    onProblem = Palette.NightInk,
-    problemContainer = Palette.BrickDeep,
-    onProblemContainer = Palette.BrickMist,
-    line = Palette.NightLine,
-    brandBand = Palette.Pine,
-    onBrandBand = Palette.White,
-    onBrandBandSoft = Palette.PinePale
+    doneText = Palette.Retested,
+    doneContainer = Palette.RetestedDeep,
+    todayContainer = Palette.ConfirmedDeep,
+    onTodayContainer = Palette.ConfirmedPale,
+    problemContainer = Palette.FoundDeep,
+    onProblemContainer = Palette.FoundPale,
+    line = Palette.NightLine
 )
 
-val OledBgExtendedColors = DarkBgExtendedColors.copy(brandBand = Palette.PineEdge)
+val OledBgExtendedColors = DarkBgExtendedColors
 
 val LocalBgColors = staticCompositionLocalOf { LightBgExtendedColors }

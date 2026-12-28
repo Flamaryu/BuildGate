@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,7 +70,7 @@ private object BgMediaBitmapCache {
 }
 
 enum class BgButtonStyle {
-    /** The one main action on a screen. Presses down on its edge. */
+    /** The one main action on a screen. */
     PRIMARY,
     SECONDARY,
     QUIET,
@@ -109,7 +108,6 @@ fun BgButton(
     val colors = LocalBgColors.current
     val scheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
 
     val face = when {
         style == BgButtonStyle.QUIET || style == BgButtonStyle.SECONDARY -> Color.Transparent
@@ -123,21 +121,14 @@ fun BgButton(
         style == BgButtonStyle.DESTRUCTIVE -> colors.onProblem
         else -> scheme.primary
     }
-    val edge = if (style == BgButtonStyle.PRIMARY && enabled) PrimaryEdgeHeight else 0.dp
-    val travel = if (isPressed) edge else 0.dp
-
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .padding(top = travel)
-            .clip(BgRadius.controlShape)
-            .background(if (edge > 0.dp) colors.primaryEdge else Color.Transparent)
-            .padding(bottom = edge - travel)
+            .heightIn(min = 50.dp)
             .clip(BgRadius.controlShape)
             .background(face)
             .then(
                 if (style == BgButtonStyle.SECONDARY) {
-                    Modifier.border(1.dp, if (enabled) scheme.outline else colors.line, BgRadius.controlShape)
+                    Modifier.border(2.dp, if (enabled) scheme.outline else colors.line, BgRadius.controlShape)
                 } else Modifier
             )
             .clickable(
@@ -169,7 +160,6 @@ fun BgButton(
     }
 }
 
-private val PrimaryEdgeHeight = 3.dp
 private val QuietButtonInset = 10.dp
 
 /** Put on a row of quiet buttons so their icons line up with the text above and below. */

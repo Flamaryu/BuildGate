@@ -1,0 +1,129 @@
+package dev.buildgate.app.shared.designsystem
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.buildgate.app.resources.Res
+import dev.buildgate.app.resources.stage_confirmed
+import dev.buildgate.app.resources.stage_fixed
+import dev.buildgate.app.resources.stage_found
+import dev.buildgate.app.shared.theme.LightColorScheme
+import dev.buildgate.app.shared.theme.Palette
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** Where a report is on its way to a better app. Always shown with its icon and name, never color alone. */
+enum class BgStage(val color: Color, val icon: ImageVector, val label: StringResource) {
+    FOUND(Palette.Found, BgIcons.Alert, Res.string.stage_found),
+    CONFIRMED(Palette.Confirmed, BgIcons.Flag, Res.string.stage_confirmed),
+    FIXED(Palette.Fixed, BgIcons.Wrench, Res.string.stage_fixed)
+}
+
+/**
+ * The one big block of color on a screen: the next thing to do.
+ * Everything inside is drawn in ink, in every theme, because the block keeps its color in the dark.
+ */
+@Composable
+fun BgHero(
+    color: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val scheme = LightColorScheme.copy(
+        surface = color,
+        background = color,
+        onSurfaceVariant = Palette.Ink,
+        surfaceVariant = Palette.Ink.copy(alpha = 0.12f),
+        primaryContainer = Palette.White,
+        outline = Palette.Ink,
+        error = Palette.FoundInk
+    )
+    MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
+        CompositionLocalProvider(LocalBgColors provides LightBgExtendedColors, LocalContentColor provides Palette.Ink) {
+            Column(
+                modifier = modifier.fillMaxWidth().clip(BgRadius.panelShape).background(color).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(BgSpacing.sm),
+                content = content
+            )
+        }
+    }
+}
+
+/** Icon and stage name, for the top of a [BgHero]. */
+@Composable
+fun BgStageLabel(stage: BgStage, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(stage.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+        Text(stringResource(stage.label), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Colored square with an ink icon, for the start of a row. */
+@Composable
+fun BgIconTile(color: Color, icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 38.dp) {
+    Box(modifier.size(size).clip(BgRadius.smallShape).background(color), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = Palette.Ink, modifier = Modifier.size(size * 0.56f))
+    }
+}
+
+/** How many reports sit at each stage. */
+@Composable
+fun BgPipeline(counts: Map<BgStage, Int>, onOpen: (BgStage) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        BgStage.entries.forEach { stage ->
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(BgRadius.controlShape)
+                    .background(stage.color)
+                    .clickable(role = Role.Button) { onOpen(stage) }
+                    .padding(vertical = 12.dp, horizontal = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(stage.icon, contentDescription = null, tint = Palette.Ink, modifier = Modifier.size(22.dp))
+                Text((counts[stage] ?: 0).toString(), style = MaterialTheme.typography.displaySmall, color = Palette.Ink)
+                Text(stringResource(stage.label), style = MaterialTheme.typography.labelMedium, color = Palette.Ink, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Switches between views of the same thing. The selected one is solid, so it does not depend on hue. */
+@Composable
+fun BgTab(text: String, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(BgRadius.filterShape)
+            .background(if (isSelected) scheme.primary else scheme.surface)
+            .selectable(selected = isSelected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (isSelected) scheme.onPrimary else scheme.onSurface, maxLines = 1)
+    }
+}

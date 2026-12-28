@@ -37,6 +37,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.resources.*
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import dev.buildgate.app.shared.designsystem.BgIcons
+import dev.buildgate.app.shared.designsystem.BgIconButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgButton
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -68,7 +74,7 @@ internal fun DesktopAppSwitcherPanel(
             modifier = Modifier
                 .width(46.dp)
                 .fillMaxHeight(),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+            color = MaterialTheme.colorScheme.background
         ) {
             Column(
                 modifier = Modifier
@@ -77,21 +83,7 @@ internal fun DesktopAppSwitcherPanel(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-                        .clickable { isCollapsed = false }
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "»",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                BgIconButton(BgIcons.SidebarOpen, stringResource(Res.string.shell_expand_sidebar), { isCollapsed = false })
                 Text(
                     text = "${activeOwned.size}",
                     style = MaterialTheme.typography.labelSmall,
@@ -107,7 +99,7 @@ internal fun DesktopAppSwitcherPanel(
         modifier = Modifier
             .width(236.dp)
             .fillMaxHeight(),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
+        color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
@@ -134,20 +126,7 @@ internal fun DesktopAppSwitcherPanel(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                            .clickable { isCollapsed = true }
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "«",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    BgIconButton(BgIcons.SidebarClose, stringResource(Res.string.shell_collapse_sidebar), { isCollapsed = true })
                 }
 
                 if (totalCount > 4) {
@@ -225,13 +204,12 @@ internal fun DesktopAppSwitcherPanel(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                Button(
+                BgButton(
+                    text = stringResource(Res.string.triage_btn_publish_new),
                     onClick = onPublishNewApp,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(Res.string.triage_btn_publish_new), maxLines = 1, softWrap = false)
-                }
+                    style = BgButtonStyle.SECONDARY
+                )
             }
         }
     }
@@ -261,10 +239,11 @@ internal fun WorkspaceGroupHeader(
             maxLines = 1,
             softWrap = false
         )
-        Text(
-            text = if (expanded) "▾" else "▸",
-            style = MaterialTheme.typography.labelSmall,
-            color = accent
+        Icon(
+            if (expanded) BgIcons.ChevronDown else BgIcons.ChevronRight,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(20.dp)
         )
     }
 }
@@ -282,12 +261,12 @@ internal fun AppSwitcherTile(
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+        color = if (isSelected) MaterialTheme.colorScheme.surface
         else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = 1.dp,
+            width = 2.dp,
             color = if (isSelected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            else MaterialTheme.colorScheme.surface
         )
     ) {
         Row(
@@ -401,7 +380,7 @@ internal fun GroupedAppPickerBar(
                     selectedApp.isGraduated && canTriage -> Triple(
                         stringResource(Res.string.triage_picker_badge_graduated),
                         bgColors.doneContainer,
-                        bgColors.done
+                        bgColors.doneText
                     )
                     canTriage -> Triple(
                         stringResource(Res.string.triage_picker_badge_owner),
@@ -522,7 +501,7 @@ internal fun GroupedAppPickerBar(
                             text = stringResource(Res.string.triage_picker_header_graduated, filteredGraduatedOwned.size),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = bgColors.done
+                            color = bgColors.doneText
                         )
                     },
                     onClick = {},
@@ -535,7 +514,7 @@ internal fun GroupedAppPickerBar(
                             Text(
                                 text = "🏆 ${app.title} (${app.currentBuildVersion})" + if (isSelected) "  ✓" else "",
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                color = if (isSelected) bgColors.done else MaterialTheme.colorScheme.onSurface
+                                color = if (isSelected) bgColors.doneText else MaterialTheme.colorScheme.onSurface
                             )
                         },
                         onClick = {

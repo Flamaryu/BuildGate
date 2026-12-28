@@ -1,6 +1,5 @@
 package dev.buildgate.app.pages.triageboard
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,8 +25,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,8 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
@@ -63,6 +59,12 @@ import dev.buildgate.app.pages.triageboard.missions.QaMissionsStudio
 import dev.buildgate.app.pages.triageboard.overview.DeveloperOverviewTab
 import dev.buildgate.app.pages.triageboard.report.ReportBugTabContent
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgIconButton
+import dev.buildgate.app.shared.designsystem.BgIcons
+import dev.buildgate.app.shared.designsystem.BgTab
+import dev.buildgate.app.shared.designsystem.BgTopBar
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -99,7 +101,7 @@ fun TriageBoardPage(
     val snackbarHostState = remember { SnackbarHostState() }
     val platformVerifier: PlatformVerifier = koinInject()
 
-    var selectedSubTabName by rememberSaveable { mutableStateOf(TriageSubTab.ISSUES.name) }
+    var selectedSubTabName by rememberSaveable { mutableStateOf(TriageSubTab.OVERVIEW.name) }
     val requestedSubTab = TriageSubTab.entries.find { it.name == selectedSubTabName } ?: TriageSubTab.ISSUES
     val activeSubTab = if (requestedSubTab.ownerOnly && !triageState.canTriage) {
         TriageSubTab.ISSUES
@@ -157,35 +159,12 @@ fun TriageBoardPage(
         Scaffold(
             topBar = {
                 if (!isCommandCenter) {
-                    TopAppBar(
-                        title = {
-                            Column {
-                                Text(
-                                    text = if (triageState.canTriage) stringResource(Res.string.triage_title_owner) else stringResource(Res.string.triage_title_tester),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = currentApp?.let {
-                                        "${it.title} (${it.currentBuildVersion})"
-                                    } ?: if (isSignedIn) stringResource(Res.string.triage_sub_select_app) else stringResource(Res.string.triage_sub_signed_out),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        },
+                    BgTopBar(
+                        title = stringResource(if (triageState.canTriage || currentApp == null) Res.string.nav_dev_hub else Res.string.triage_title_tester),
                         actions = {
                             if (triageState.canTriage && currentApp != null) {
-                                TextButton(onClick = { onEditCampaign(currentApp.id) }) {
-                                    Text(stringResource(Res.string.triage_action_edit))
-                                }
-                                OutlinedButton(
-                                    onClick = { onOpenProductionPacket(currentApp.id) },
-                                    modifier = Modifier.padding(end = 12.dp),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Text(stringResource(Res.string.triage_action_play_packet))
-                                }
+                                BgIconButton(BgIcons.Edit, stringResource(Res.string.hub_tool_edit), { onEditCampaign(currentApp.id) })
+                                BgIconButton(BgIcons.Document, stringResource(Res.string.hub_tool_packet), { onOpenProductionPacket(currentApp.id) })
                             }
                         }
                     )
@@ -265,6 +244,8 @@ fun TriageBoardPage(
                                         onEditCampaignClick = { onEditCampaign(currentApp.id) },
                                         onOpenPacketClick = { onOpenProductionPacket(currentApp.id) },
                                         onPurchaseBoost = { boost -> triageViewModel.purchaseAppBoost(boost) },
+                                        onStatusChange = { id, st -> triageViewModel.updateStatus(id, st) },
+                                        onOpenBoard = { selectedSubTabName = TriageSubTab.ISSUES.name },
                                         onInspectIssue = { item ->
                                             triageViewModel.selectItem(item)
                                             selectedSubTabName = TriageSubTab.ISSUES.name
@@ -365,6 +346,8 @@ fun TriageBoardPage(
                                     onEditCampaignClick = { onEditCampaign(currentApp.id) },
                                     onOpenPacketClick = { onOpenProductionPacket(currentApp.id) },
                                     onPurchaseBoost = { boost -> triageViewModel.purchaseAppBoost(boost) },
+                                    onStatusChange = { id, st -> triageViewModel.updateStatus(id, st) },
+                                    onOpenBoard = { selectedSubTabName = TriageSubTab.ISSUES.name },
                                     onInspectIssue = { item ->
                                         triageViewModel.selectItem(item)
                                         selectedSubTabName = TriageSubTab.ISSUES.name
@@ -411,17 +394,16 @@ fun TriageBoardPage(
                                                 )
                                                 if (triageState.canTriage) {
                                                     val (nextStatus, nextLabel) = when (item.status) {
-                                                        FeedbackStatus.OPEN -> FeedbackStatus.IN_PROGRESS to "Move to Progress ➔"
-                                                        FeedbackStatus.IN_PROGRESS -> FeedbackStatus.FIXED to "Mark Fixed ✅"
-                                                        else -> FeedbackStatus.OPEN to "Reopen ↺"
+                                                        FeedbackStatus.OPEN -> FeedbackStatus.IN_PROGRESS to Res.string.hub_btn_confirm
+                                                        FeedbackStatus.IN_PROGRESS -> FeedbackStatus.FIXED to Res.string.hub_btn_fixed
+                                                        else -> FeedbackStatus.OPEN to Res.string.hub_btn_reopen
                                                     }
-                                                    OutlinedButton(
+                                                    BgButton(
+                                                        text = stringResource(nextLabel),
                                                         onClick = { triageViewModel.updateStatus(item.id, nextStatus) },
                                                         modifier = Modifier.fillMaxWidth(),
-                                                        shape = RoundedCornerShape(10.dp)
-                                                    ) {
-                                                        Text(nextLabel, style = MaterialTheme.typography.labelMedium)
-                                                    }
+                                                        style = BgButtonStyle.SECONDARY
+                                                    )
                                                 }
                                             }
                                         }
@@ -478,76 +460,28 @@ private fun CommandCenterHeader(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = app.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = stringResource(Res.string.triage_header_code, app.currentBuildVersion, app.minVersionCode),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(
-                            if (canTriage) MaterialTheme.colorScheme.tertiaryContainer
-                            else MaterialTheme.colorScheme.surfaceVariant
-                        )
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = if (canTriage) stringResource(Res.string.triage_badge_owner_access) else stringResource(Res.string.triage_badge_readonly_tester),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (canTriage) MaterialTheme.colorScheme.onTertiaryContainer
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            val verifyModeLabel = if (app.deepLinkScheme.isNullOrBlank()) stringResource(Res.string.triage_mode_nocode) else stringResource(Res.string.triage_mode_deeplink)
+        Column(Modifier.weight(1f)) {
             Text(
-                text = "${app.packageName}  •  ${app.category}  •  $verifyModeLabel",
+                text = app.title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(Res.string.checkin_target_build, app.currentBuildVersion) + ", " + app.packageName,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
-
         if (canTriage) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(
-                    onClick = onEditCampaign,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(Res.string.triage_btn_edit_app))
-                }
-                Button(
-                    onClick = onOpenProductionPacket,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(Res.string.triage_btn_play_packet))
-                }
-            }
+            BgIconButton(BgIcons.Edit, stringResource(Res.string.hub_tool_edit), onEditCampaign)
+            BgIconButton(BgIcons.Document, stringResource(Res.string.hub_tool_packet), onOpenProductionPacket)
         }
     }
 }
@@ -575,11 +509,7 @@ private fun SubTabRow(
                 TriageSubTab.REPORT -> stringResource(Res.string.triage_tab_report)
                 TriageSubTab.HEALTH -> stringResource(Res.string.triage_tab_health)
             }
-            FilterChip(
-                selected = activeSubTab == tab,
-                onClick = { onSelectTab(tab) },
-                label = { Text(displayLabel) }
-            )
+            BgTab(displayLabel, isSelected = activeSubTab == tab, onClick = { onSelectTab(tab) })
         }
     }
 }

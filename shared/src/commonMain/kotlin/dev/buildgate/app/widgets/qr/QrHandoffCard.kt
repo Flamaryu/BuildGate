@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.resources.*
 import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.designsystem.BgButtonStyle
-import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgHero
 import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.LocalBgColors
@@ -48,7 +47,7 @@ fun QrHandoffCard(
     copyLabel: String = stringResource(Res.string.qr_handoff_copy_campaign),
     onOpenDevHub: (() -> Unit)? = null
 ) {
-    BgCard(modifier = modifier.fillMaxWidth(), contentPadding = PaddingValues(20.dp)) {
+    BgHero(LocalBgColors.current.today, modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val code: @Composable () -> Unit = {
                 Box(
@@ -89,7 +88,7 @@ fun QrHandoffCard(
                 }
             }
         }
-        FlowRow(Modifier.padding(top = 12.dp).alignQuietButtons(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        FlowRow(Modifier.alignQuietButtons(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             BgButton(stringResource(Res.string.qr_handoff_join_group), onOpenGoogleGroup, style = BgButtonStyle.QUIET, icon = BgIcons.Group)
             BgButton(stringResource(Res.string.qr_handoff_play_opt_in), onOpenPlayOptIn, style = BgButtonStyle.QUIET, icon = BgIcons.GooglePlay)
             if (onOpenDevHub != null) {

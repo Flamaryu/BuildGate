@@ -157,7 +157,7 @@ fun DiscoveryPage(
                         .fillMaxWidth()
                         .clip(BgRadius.panelShape)
                         .background(LocalBgColors.current.brandBand)
-                        .border(1.5.dp, Color.White.copy(alpha = 0.22f), BgRadius.panelShape)
+                        .border(1.5.dp, LocalBgColors.current.onBrandBand.copy(alpha = 0.22f), BgRadius.panelShape)
                 ) {
                     BoxWithConstraints(
                         modifier = Modifier
@@ -179,17 +179,17 @@ fun DiscoveryPage(
                                         },
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
+                                        color = LocalBgColors.current.onBrandBand
                                     )
                                     Text(
                                         text = stringResource(Res.string.discover_hero_karma_pitch),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.92f)
+                                        color = LocalBgColors.current.onBrandBand.copy(alpha = 0.92f)
                                     )
                                     BgTag(
                                         text = stringResource(Res.string.discover_hero_ranked_link),
-                                        containerColor = Color.White.copy(alpha = 0.18f),
-                                        contentColor = Color.White,
+                                        containerColor = LocalBgColors.current.onBrandBand.copy(alpha = 0.18f),
+                                        contentColor = LocalBgColors.current.onBrandBand,
                                         onClick = { showKarmaSheet = true },
                                         modifier = Modifier.padding(top = 4.dp)
                                     )
@@ -230,17 +230,17 @@ fun DiscoveryPage(
                                         },
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
+                                        color = LocalBgColors.current.onBrandBand
                                     )
                                     Text(
                                         text = stringResource(Res.string.discover_hero_karma_pitch),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.92f)
+                                        color = LocalBgColors.current.onBrandBand.copy(alpha = 0.92f)
                                     )
                                     BgTag(
                                         text = stringResource(Res.string.discover_hero_ranked_link),
-                                        containerColor = Color.White.copy(alpha = 0.18f),
-                                        contentColor = Color.White,
+                                        containerColor = LocalBgColors.current.onBrandBand.copy(alpha = 0.18f),
+                                        contentColor = LocalBgColors.current.onBrandBand,
                                         onClick = { showKarmaSheet = true },
                                         modifier = Modifier.padding(top = 4.dp)
                                     )
@@ -433,7 +433,7 @@ private fun GraduatedShowcaseCard(
                         stringResource(Res.string.discover_graduated_badge)
                     },
                     containerColor = bgColors.doneContainer,
-                    contentColor = bgColors.done
+                    contentColor = bgColors.doneText
                 )
             }
 

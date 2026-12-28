@@ -110,7 +110,7 @@ fun AppListingCard(
                         stringResource(Res.string.card_app_slots_open, listing.activeTestersCount, listing.targetTesters)
                     },
                     containerColor = if (listing.isRosterFull) bgColors.doneContainer else MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = if (listing.isRosterFull) bgColors.done else MaterialTheme.colorScheme.onSecondaryContainer
+                    contentColor = if (listing.isRosterFull) bgColors.doneText else MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
 
@@ -130,14 +130,14 @@ fun AppListingCard(
                         Text(
                             text = stringResource(Res.string.card_app_progress_day, verifiedDaysCount, listing.targetDays),
                             style = MaterialTheme.typography.labelLarge,
-                            color = bgColors.done,
+                            color = bgColors.doneText,
                             fontWeight = FontWeight.ExtraBold
                         )
                         Text(
                             text = stringResource(Res.string.card_app_active_badge),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = bgColors.done
+                            color = bgColors.doneText
                         )
                     }
                 }

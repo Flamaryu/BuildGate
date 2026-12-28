@@ -14,9 +14,9 @@ object BgSpacing {
 
 /** Three radii, by role: day cells and tags, controls, and panels. */
 object BgRadius {
-    val small = 6.dp
-    val control = 12.dp
-    val panel = 16.dp
+    val small = 8.dp
+    val control = 14.dp
+    val panel = 20.dp
 
     val smallShape = RoundedCornerShape(small)
     val controlShape = RoundedCornerShape(control)

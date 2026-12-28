@@ -2,7 +2,6 @@ package dev.buildgate.app.widgets.kanban
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -10,29 +9,28 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.entities.feedbackitem.ui.FeedbackItemCard
 import dev.buildgate.app.resources.Res
-import dev.buildgate.app.resources.kanban_action_mark_fixed
-import dev.buildgate.app.resources.kanban_action_move_progress
-import dev.buildgate.app.resources.kanban_action_reopen
-import dev.buildgate.app.resources.kanban_col_fixed
-import dev.buildgate.app.resources.kanban_col_in_progress
-import dev.buildgate.app.resources.kanban_col_open
+import dev.buildgate.app.resources.hub_btn_fixed
+import dev.buildgate.app.resources.hub_btn_confirm
+import dev.buildgate.app.resources.hub_btn_reopen
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgRadius
+import dev.buildgate.app.shared.designsystem.BgStage
+import dev.buildgate.app.shared.designsystem.BgStageLabel
+import dev.buildgate.app.shared.designsystem.LocalBgColors
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -54,11 +52,11 @@ fun TriageKanbanBoard(
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         KanbanColumn(
-            title = stringResource(Res.string.kanban_col_open, openItems.size),
+            stage = BgStage.FOUND,
             items = openItems,
             canTriage = canTriage,
             targetStatus = FeedbackStatus.IN_PROGRESS,
-            actionLabel = stringResource(Res.string.kanban_action_move_progress),
+            actionLabel = stringResource(Res.string.hub_btn_confirm),
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
@@ -67,11 +65,11 @@ fun TriageKanbanBoard(
         )
 
         KanbanColumn(
-            title = stringResource(Res.string.kanban_col_in_progress, inProgressItems.size),
+            stage = BgStage.CONFIRMED,
             items = inProgressItems,
             canTriage = canTriage,
             targetStatus = FeedbackStatus.FIXED,
-            actionLabel = stringResource(Res.string.kanban_action_mark_fixed),
+            actionLabel = stringResource(Res.string.hub_btn_fixed),
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
@@ -80,11 +78,11 @@ fun TriageKanbanBoard(
         )
 
         KanbanColumn(
-            title = stringResource(Res.string.kanban_col_fixed, fixedItems.size),
+            stage = BgStage.FIXED,
             items = fixedItems,
             canTriage = canTriage,
             targetStatus = FeedbackStatus.OPEN,
-            actionLabel = stringResource(Res.string.kanban_action_reopen),
+            actionLabel = stringResource(Res.string.hub_btn_reopen),
             onStatusChange = onStatusChange,
             onUpvote = onUpvote,
             onItemSelect = onItemSelect,
@@ -96,7 +94,7 @@ fun TriageKanbanBoard(
 
 @Composable
 private fun KanbanColumn(
-    title: String,
+    stage: BgStage,
     items: List<FeedbackItem>,
     canTriage: Boolean,
     targetStatus: FeedbackStatus,
@@ -110,24 +108,23 @@ private fun KanbanColumn(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(BgRadius.panelShape)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 12.dp, vertical = 9.dp)
+                .clip(BgRadius.controlShape)
+                .background(stage.color)
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            CompositionLocalProvider(LocalContentColor provides LocalBgColors.current.onDone) {
+                BgStageLabel(stage, Modifier.weight(1f))
+                Text(items.size.toString(), style = MaterialTheme.typography.titleLarge)
+            }
         }
 
         LazyColumn(
@@ -146,17 +143,12 @@ private fun KanbanColumn(
                     )
 
                     if (canTriage) {
-                        Button(
+                        BgButton(
+                            text = actionLabel,
                             onClick = { onStatusChange(item.id, targetStatus) },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        ) {
-                            Text(actionLabel, style = MaterialTheme.typography.labelSmall)
-                        }
+                            style = BgButtonStyle.SECONDARY
+                        )
                     }
                 }
             }

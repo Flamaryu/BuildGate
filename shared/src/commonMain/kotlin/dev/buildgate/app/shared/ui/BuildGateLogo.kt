@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.shared.theme.Palette
 
 /**
- * The BuildGate arch: white gate, marigold threshold, pine tile.
+ * The BuildGate arch: white gate, yellow threshold, ink tile.
  * Keep in step with webApp/src/webMain/resources/favicon.svg and the Android launcher icon.
  */
 @Composable
@@ -26,7 +26,7 @@ fun BuildGateLogo(
     Canvas(modifier = modifier.size(size)) {
         val s = this.size.minDimension / 256f
         drawRoundRect(
-            color = Palette.Pine,
+            color = Palette.Ink,
             size = Size(256f * s, 256f * s),
             cornerRadius = CornerRadius(56f * s, 56f * s)
         )
@@ -37,6 +37,6 @@ fun BuildGateLogo(
             lineTo(178f * s, 182f * s)
         }
         drawPath(arch, Palette.White, style = Stroke(width = 28f * s))
-        drawRect(Palette.Marigold, Offset(52f * s, 182f * s), Size(152f * s, 20f * s))
+        drawRect(Palette.Confirmed, Offset(52f * s, 182f * s), Size(152f * s, 20f * s))
     }
 }

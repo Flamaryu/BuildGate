@@ -225,11 +225,17 @@ class TriageFeedbackViewModel(
                 }
                 _eventChannel.send(
                     TriageUiEvent.ShowMessage(
-                        "Moved to ${newStatus.name} • +${StreakAndKarmaCalculator.TRIAGED_BUG_BOUNTY_KARMA} Karma awarded to reporter!"
+                        "Confirmed. ${result.updatedItem?.authorUsername ?: "The reporter"} earned ${StreakAndKarmaCalculator.TRIAGED_BUG_BOUNTY_KARMA} Karma."
                     )
                 )
             } else {
-                _eventChannel.send(TriageUiEvent.ShowMessage("Status updated to ${newStatus.name}"))
+                _eventChannel.send(TriageUiEvent.ShowMessage(when (newStatus) {
+                    FeedbackStatus.OPEN -> "Reopened"
+                    FeedbackStatus.IN_PROGRESS -> "Confirmed"
+                    FeedbackStatus.FIXED -> "Marked fixed"
+                    FeedbackStatus.WONT_FIX -> "Closed without a fix"
+                    FeedbackStatus.SPAM -> "Marked as spam"
+                }))
             }
         }
     }
@@ -278,7 +284,7 @@ class TriageFeedbackViewModel(
                     }
                 }
                 _eventChannel.send(
-                    TriageUiEvent.ShowMessage("${boostType.icon} ${boostType.title} activated! Remaining Karma: $remaining⚡")
+                    TriageUiEvent.ShowMessage("${boostType.title} is on. You have $remaining Karma left.")
                 )
             }.onFailure { err ->
                 val raw = err.message.orEmpty()

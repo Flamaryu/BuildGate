@@ -1,27 +1,19 @@
 package dev.buildgate.app.pages.triageboard.overview
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,21 +22,38 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppBoostType
 import dev.buildgate.app.entities.applisting.model.AppListing
+import dev.buildgate.app.entities.auth.repository.AuthRepository
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackStatus
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgButton
+import dev.buildgate.app.shared.designsystem.BgButtonStyle
+import dev.buildgate.app.shared.designsystem.BgCard
+import dev.buildgate.app.shared.designsystem.BgHero
+import dev.buildgate.app.shared.designsystem.BgIconButton
+import dev.buildgate.app.shared.designsystem.BgIconTile
+import dev.buildgate.app.shared.designsystem.BgIcons
+import dev.buildgate.app.shared.designsystem.BgPipeline
+import dev.buildgate.app.shared.designsystem.BgRow
+import dev.buildgate.app.shared.designsystem.BgSectionHeader
+import dev.buildgate.app.shared.designsystem.BgStage
+import dev.buildgate.app.shared.designsystem.BgStageLabel
+import dev.buildgate.app.shared.designsystem.BgTag
+import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.platform.PlatformVerifier
-import dev.buildgate.app.widgets.daystrip.DayStripPanel
-import dev.buildgate.app.widgets.daystrip.dayStripProgress
+import dev.buildgate.app.widgets.gate.BuildGateArch
+import dev.buildgate.app.widgets.gate.gateStones
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
+private const val PLAY_MIN_TESTERS = 12
+
+/** Dev Hub home: the next report to deal with, the pipeline behind it, and how close the app is to shipping. */
 @Composable
 internal fun DeveloperOverviewTab(
     app: AppListing,
@@ -56,490 +65,331 @@ internal fun DeveloperOverviewTab(
     onEditCampaignClick: () -> Unit,
     onOpenPacketClick: () -> Unit,
     onPurchaseBoost: (AppBoostType) -> Unit,
+    onStatusChange: (String, FeedbackStatus) -> Unit,
+    onOpenBoard: () -> Unit,
     onInspectIssue: (FeedbackItem) -> Unit
 ) {
-    val openIssues = items.filter { it.status == FeedbackStatus.OPEN }
-    val fixedIssues = items.filter { it.status == FeedbackStatus.FIXED }
-    val requiredMissions = missions.count { it.isRequired }
+    val queue = workQueue(items)
+    val work: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            NextMoveHero(app, queue.firstOrNull(), enrolledCount, onStatusChange, onInspectIssue)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BgSectionHeader(stringResource(Res.string.hub_pipeline))
+                BgPipeline(
+                    counts = BgStage.entries.associateWith { stage -> items.count { it.status.stage == stage } },
+                    onOpen = { onOpenBoard() }
+                )
+            }
+            if (queue.size > 1) UpNext(queue.drop(1).take(3), onInspectIssue)
+        }
+    }
+    val rest: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            ReadyToShip(app, unfixedBugs(items), enrolledCount, bestStreak)
+            Tools(missions.size, onAddMissionClick, onEditCampaignClick, onOpenPacketClick)
+            InviteTesters(app, enrolledCount)
+            Boosts(app, onPurchaseBoost)
+            DesktopTip()
+        }
+    }
 
-    BoxWithConstraints(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        val isCompactOverview = maxWidth < 640.dp
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // KPI Stat Cards (2x2 grid on mobile, 4-across row on desktop)
-            if (isCompactOverview) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        KpiStatCard(
-                            label = "Active Testers",
-                            value = "$enrolledCount / ${app.targetTesters}",
-                            subtitle = "Google Play min: 12",
-                            modifier = Modifier.weight(1f)
-                        )
-                        KpiStatCard(
-                            label = "Open Bugs",
-                            value = "${openIssues.size}",
-                            subtitle = "${fixedIssues.size} fixed · ${items.size} total",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        KpiStatCard(
-                            label = "QA Missions",
-                            value = "${missions.size}",
-                            subtitle = "$requiredMissions req · ${app.currentBuildVersion}",
-                            modifier = Modifier.weight(1f)
-                        )
-                        KpiStatCard(
-                            label = "Best Streak",
-                            value = "$bestStreak / ${app.targetDays}d",
-                            subtitle = "Verified daily check-ins",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val isWide = maxWidth >= 760.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            if (isWide) {
+                Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                    work(Modifier.weight(1.15f))
+                    rest(Modifier.weight(1f))
                 }
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    KpiStatCard(
-                        label = "Active Testers",
-                        value = "$enrolledCount / ${app.targetTesters}",
-                        subtitle = "Google Play min: 12",
-                        modifier = Modifier.weight(1f)
-                    )
-                    KpiStatCard(
-                        label = "Open Bugs",
-                        value = "${openIssues.size}",
-                        subtitle = "${fixedIssues.size} fixed · ${items.size} total",
-                        modifier = Modifier.weight(1f)
-                    )
-                    KpiStatCard(
-                        label = "QA Missions",
-                        value = "${missions.size}",
-                        subtitle = "$requiredMissions required for ${app.currentBuildVersion}",
-                        modifier = Modifier.weight(1f)
-                    )
-                    KpiStatCard(
-                        label = "Best 14-Day Streak",
-                        value = "$bestStreak / ${app.targetDays}d",
-                        subtitle = "Verified daily check-ins",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-
-            // 14-Day Retention Pulse
-            DayStripPanel(title = "$enrolledCount Enrolled Testers · ${app.title}", state = dayStripProgress(bestStreak, app.targetDays))
-
-            // Quick Actions Bar (stacked on mobile, horizontal row on desktop)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                if (isCompactOverview) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = onAddMissionClick,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("🎯 Manage QA Missions")
-                        }
-                        OutlinedButton(
-                            onClick = onEditCampaignClick,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("✏️ Bump Build / Edit Details")
-                        }
-                        OutlinedButton(
-                            onClick = onOpenPacketClick,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("📦 Export Play Packet")
-                        }
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Button(onClick = onAddMissionClick, shape = RoundedCornerShape(12.dp)) {
-                            Text("🎯 Manage QA Missions")
-                        }
-                        OutlinedButton(onClick = onEditCampaignClick, shape = RoundedCornerShape(12.dp)) {
-                            Text("✏️ Bump Build / Edit Details")
-                        }
-                        OutlinedButton(onClick = onOpenPacketClick, shape = RoundedCornerShape(12.dp)) {
-                            Text("📦 Export Play Packet")
-                        }
-                    }
-                }
-            }
-
-            // Share & Recruit Testers Card (Rich OpenGraph Link + Reddit/Discord Post Template)
-            val overviewPlatformVerifier: dev.buildgate.app.shared.platform.PlatformVerifier = koinInject()
-            var showDesktopHubTip by remember { mutableStateOf(true) }
-            var desktopHubCopyNotice by remember { mutableStateOf(false) }
-
-            if (overviewPlatformVerifier.supportsDeviceVerification && showDesktopHubTip) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "💻 Manage Faster on Desktop",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = { showDesktopHubTip = false }) {
-                                Text("✕", maxLines = 1, softWrap = false)
-                            }
-                        }
-                        Text(
-                            text = "Open buildgatehub.com/hub on your computer to watch 15s bug clips inline, copy bugs as GitHub Issues, and edit QA missions on a full keyboard.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    overviewPlatformVerifier.copyToClipboard("Web Dev Hub URL", "https://buildgatehub.com/hub")
-                                    desktopHubCopyNotice = true
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    if (desktopHubCopyNotice) "✅ Copied!" else "🔗 Copy Link",
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                            val overviewAuthRepo: dev.buildgate.app.entities.auth.repository.AuthRepository = koinInject()
-                            val overviewScope = rememberCoroutineScope()
-                            Button(
-                                onClick = {
-                                    overviewScope.launch {
-                                        val handoffUrl = overviewAuthRepo.createWebHubHandoffUrl("https://buildgatehub.com/hub")
-                                        overviewPlatformVerifier.openExternalUrl(handoffUrl)
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text("↗ Open Hub", maxLines = 1, softWrap = false)
-                            }
-                        }
-                    }
-                }
-            }
-
-            var shareCopyNotice by remember(app.id) { mutableStateOf<String?>(null) }
-            val shareUrl = "https://buildgatehub.com/app/${app.packageName}"
-            val slotsOpen = (app.targetTesters - enrolledCount).coerceAtLeast(0)
-            val redditDiscordTemplate = buildString {
-                appendLine("Looking for Android closed testers for **${app.title}** (${app.targetDays}-day test — $slotsOpen/${app.targetTesters} slots open)!")
-                if (app.shortSummary.isNotBlank()) {
-                    appendLine()
-                    appendLine(app.shortSummary.trim())
-                }
-                appendLine()
-                appendLine("1. Google Group: ${app.googleGroupUrl}")
-                appendLine("2. Play Web Opt-In: ${app.playStoreOptInUrl}")
-                appendLine("3. Track & earn Karma on BuildGate Hub: $shareUrl")
-                appendLine()
-                append("Happy to test your app back for 14+ days — drop your links!")
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "📣 Share & Recruit Testers",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Share your rich OpenGraph link on Reddit, Discord, or X: $shareUrl",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                overviewPlatformVerifier.copyToClipboard("Campaign Share Link", shareUrl)
-                                shareCopyNotice = "✅ Copied share link: $shareUrl"
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("🔗 Copy Share Link")
-                        }
-                        Button(
-                            onClick = {
-                                overviewPlatformVerifier.copyToClipboard("Reddit / Discord Post", redditDiscordTemplate)
-                                shareCopyNotice = "✅ Copied ready-to-paste Reddit / Discord recruitment post!"
-                            },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Text("📝 Copy Post Template")
-                        }
-                    }
-                    shareCopyNotice?.let { notice ->
-                        Text(
-                            text = notice,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            }
-
-            // Karma Boosts Store (Spend Karma for High-Impact App Boosts)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "⚡ Karma Boosts Store",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Spend earned Karma to accelerate your 12-tester closed test (Balance: ${app.ownerKarmaBalance}⚡)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    AppBoostType.entries.forEach { boost ->
-                        val activeBadge = when (boost) {
-                            AppBoostType.FEATURED_SPOTLIGHT -> if (app.isFeaturedSpotlight) "ACTIVE" else null
-                            AppBoostType.PRIORITY_BOUNTY_POOL -> if (app.priorityBountyRemaining > 0) "${app.priorityBountyRemaining} left" else null
-                            AppBoostType.BUILD_RETEST_PING -> if (!app.retestPingUntilIso.isNullOrBlank()) "PINGED" else null
-                            AppBoostType.VETERAN_WAVE -> if (!app.veteranWaveUntilIso.isNullOrBlank()) "ACTIVE" else null
-                        }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(text = boost.icon, style = MaterialTheme.typography.titleMedium)
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = boost.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        if (activeBadge != null) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(MaterialTheme.colorScheme.tertiaryContainer)
-                                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                                            ) {
-                                                Text(
-                                                    text = activeBadge,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Text(
-                                        text = boost.description,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = { onPurchaseBoost(boost) },
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text("-${boost.costKarma}⚡", fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Recent Open Issues Preview
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Recent Open Reports (${openIssues.size})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (openIssues.isEmpty()) {
-                        Text(
-                            text = "No open bugs right now — your testers' bug reports will appear here for triage.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        openIssues.take(5).forEach { bug ->
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onInspectIssue(bug) },
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = bug.title,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        Text(
-                                            text = "${bug.category.name} · ${bug.buildVersion} · ${bug.deviceMetadata.model}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Text(
-                                        text = "Inspect ➔",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                work(Modifier.fillMaxWidth())
+                rest(Modifier.fillMaxWidth().padding(top = 24.dp))
             }
         }
     }
 }
 
 @Composable
-internal fun KpiStatCard(
-    label: String,
-    value: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
+private fun NextMoveHero(
+    app: AppListing,
+    next: FeedbackItem?,
+    enrolledCount: Int,
+    onStatusChange: (String, FeedbackStatus) -> Unit,
+    onInspectIssue: (FeedbackItem) -> Unit
 ) {
-    Card(
+    if (next == null) {
+        val missing = PLAY_MIN_TESTERS - enrolledCount
+        BgHero(LocalBgColors.current.done) {
+            Icon(BgIcons.Check, contentDescription = null, modifier = Modifier.size(26.dp))
+            HeroText(
+                title = if (missing > 0) stringResource(Res.string.hub_recruit_title, missing) else stringResource(Res.string.hub_clear_title),
+                body = if (missing > 0) stringResource(Res.string.hub_recruit_body) else stringResource(Res.string.hub_clear_body)
+            )
+            if (missing > 0) CopyButton(stringResource(Res.string.hub_btn_copy_link), app.shareUrl, BgButtonStyle.PRIMARY, Modifier.fillMaxWidth())
+        }
+        return
+    }
+    val isNew = next.status == FeedbackStatus.OPEN
+    val stage = next.status.stage ?: BgStage.FOUND
+    BgHero(stage.color) {
+        BgStageLabel(stage)
+        HeroText(
+            title = next.title,
+            body = if (isNew) stringResource(Res.string.hub_found_by, next.authorUsername, next.deviceMetadata.model, next.buildVersion)
+            else stringResource(Res.string.hub_confirmed_body)
+        )
+        BgButton(
+            text = stringResource(if (isNew) Res.string.hub_btn_confirm else Res.string.hub_btn_fixed),
+            onClick = { onStatusChange(next.id, if (isNew) FeedbackStatus.IN_PROGRESS else FeedbackStatus.FIXED) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        BgButton(
+            text = stringResource(Res.string.hub_btn_details),
+            onClick = { onInspectIssue(next) },
+            modifier = Modifier.fillMaxWidth(),
+            style = BgButtonStyle.SECONDARY
+        )
+    }
+}
+
+@Composable
+private fun HeroText(title: String, body: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, style = MaterialTheme.typography.displaySmall)
+        Text(body, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun UpNext(items: List<FeedbackItem>, onInspectIssue: (FeedbackItem) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BgSectionHeader(stringResource(Res.string.hub_up_next))
+        ListCard {
+            items.forEachIndexed { i, item ->
+                val stage = item.status.stage ?: BgStage.FOUND
+                BgRow(
+                    title = item.title,
+                    supporting = stringResource(stage.label) + ", " + item.buildVersion,
+                    leading = { BgIconTile(stage.color, stage.icon) },
+                    trailing = { Chevron() },
+                    showDivider = i < items.lastIndex,
+                    onClick = { onInspectIssue(item) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReadyToShip(app: AppListing, looseBugs: Int, enrolledCount: Int, bestStreak: Int) {
+    val colors = LocalBgColors.current
+    val days = bestStreak.coerceAtMost(app.targetDays)
+    BgCard(contentPadding = PaddingValues(18.dp)) {
+        Text(stringResource(Res.string.hub_gate_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        BuildGateArch(
+            stones = gateStones(days, app.targetDays, looseBugs),
+            description = stringResource(Res.string.checkin_streak_day, days, app.targetDays),
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp, bottom = 12.dp)
+        )
+        Text(
+            text = if (looseBugs > 0) stringResource(Res.string.hub_gate_loose) else stringResource(Res.string.hub_gate_solid),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp)
+        )
+        Check(stringResource(Res.string.hub_check_testers), "$enrolledCount / $PLAY_MIN_TESTERS", enrolledCount >= PLAY_MIN_TESTERS)
+        Check(stringResource(Res.string.hub_check_days), "$days / ${app.targetDays}", days >= app.targetDays)
+        BgRow(
+            title = stringResource(Res.string.hub_check_bugs),
+            leading = {
+                if (looseBugs == 0) BgIconTile(colors.done, BgIcons.Check) else BgIconTile(colors.problem, BgIcons.Alert)
+            },
+            trailing = { Amount(looseBugs.toString()) },
+            showDivider = false
+        )
+    }
+}
+
+@Composable
+private fun Check(title: String, value: String, isDone: Boolean) {
+    val colors = LocalBgColors.current
+    BgRow(
+        title = title,
+        leading = { if (isDone) BgIconTile(colors.done, BgIcons.Check) else BgIconTile(colors.today, BgIcons.Clock) },
+        trailing = { Amount(value) }
+    )
+}
+
+@Composable
+private fun Tools(missionCount: Int, onMissions: () -> Unit, onEdit: () -> Unit, onPacket: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BgSectionHeader(stringResource(Res.string.hub_tools))
+        ListCard {
+            ToolRow(BgIcons.Target, stringResource(Res.string.hub_tool_missions), onMissions, value = missionCount.toString())
+            ToolRow(BgIcons.Edit, stringResource(Res.string.hub_tool_edit), onEdit)
+            ToolRow(BgIcons.Document, stringResource(Res.string.hub_tool_packet), onPacket, isLast = true)
+        }
+    }
+}
+
+@Composable
+private fun ToolRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    value: String? = null,
+    isLast: Boolean = false
+) {
+    BgRow(
+        title = title,
+        leading = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp)) },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (value != null) Amount(value)
+                Chevron()
+            }
+        },
+        showDivider = !isLast,
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun InviteTesters(app: AppListing, enrolledCount: Int) {
+    val slotsOpen = (app.targetTesters - enrolledCount).coerceAtLeast(0)
+    val post = buildString {
+        appendLine("Looking for Android closed testers for **${app.title}** (${app.targetDays}-day test, $slotsOpen of ${app.targetTesters} spots open).")
+        if (app.shortSummary.isNotBlank()) {
+            appendLine()
+            appendLine(app.shortSummary.trim())
+        }
+        appendLine()
+        appendLine("1. Google Group: ${app.googleGroupUrl}")
+        appendLine("2. Play testing page: ${app.playStoreOptInUrl}")
+        appendLine("3. Check in and report bugs on BuildGate: ${app.shareUrl}")
+        appendLine()
+        append("Every report gets reviewed, and you will see which of your bugs were fixed.")
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BgSectionHeader(stringResource(Res.string.hub_invite_title), supporting = stringResource(Res.string.hub_invite_body))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CopyButton(stringResource(Res.string.hub_btn_copy_link), app.shareUrl, BgButtonStyle.SECONDARY, Modifier.weight(1f))
+            CopyButton(stringResource(Res.string.hub_btn_copy_post), post, BgButtonStyle.SECONDARY, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun CopyButton(label: String, text: String, style: BgButtonStyle, modifier: Modifier = Modifier) {
+    val platform: PlatformVerifier = koinInject()
+    var copied by remember(text) { mutableStateOf(false) }
+    BgButton(
+        text = if (copied) stringResource(Res.string.hub_copied) else label,
+        onClick = {
+            platform.copyToClipboard(label, text)
+            copied = true
+        },
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
+        style = style,
+        icon = if (copied) BgIcons.Check else BgIcons.Copy
+    )
+}
+
+@Composable
+private fun Boosts(app: AppListing, onPurchaseBoost: (AppBoostType) -> Unit) {
+    val active = stringResource(Res.string.hub_boost_active)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        BgSectionHeader(
+            stringResource(Res.string.hub_boosts_title),
+            supporting = stringResource(Res.string.hub_boosts_balance, app.ownerKarmaBalance)
+        )
+        ListCard {
+            AppBoostType.entries.forEachIndexed { i, boost ->
+                val badge = when (boost) {
+                    AppBoostType.FEATURED_SPOTLIGHT -> active.takeIf { app.isFeaturedSpotlight }
+                    AppBoostType.PRIORITY_BOUNTY_POOL -> stringResource(Res.string.hub_boost_left, app.priorityBountyRemaining)
+                        .takeIf { app.priorityBountyRemaining > 0 }
+                    AppBoostType.BUILD_RETEST_PING -> active.takeIf { !app.retestPingUntilIso.isNullOrBlank() }
+                    AppBoostType.VETERAN_WAVE -> active.takeIf { !app.veteranWaveUntilIso.isNullOrBlank() }
+                }
+                BgRow(
+                    title = boost.title,
+                    supporting = boost.description,
+                    leading = { Icon(boost.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp)) },
+                    trailing = {
+                        BgButton(
+                            stringResource(Res.string.shell_karma_points, boost.costKarma),
+                            { onPurchaseBoost(boost) },
+                            style = BgButtonStyle.SECONDARY
+                        )
+                    },
+                    showDivider = i < AppBoostType.entries.lastIndex,
+                    below = badge?.let { text ->
+                        { BgTag(text, Modifier.padding(top = 4.dp), containerColor = LocalBgColors.current.done, contentColor = LocalBgColors.current.onDone) }
+                    }
+                )
+            }
+        }
+    }
+}
+
+private val AppBoostType.icon
+    get() = when (this) {
+        AppBoostType.FEATURED_SPOTLIGHT -> BgIcons.Megaphone
+        AppBoostType.PRIORITY_BOUNTY_POOL -> BgIcons.Bug
+        AppBoostType.BUILD_RETEST_PING -> BgIcons.Refresh
+        AppBoostType.VETERAN_WAVE -> BgIcons.Star
+    }
+
+@Composable
+private fun DesktopTip() {
+    val platform: PlatformVerifier = koinInject()
+    val auth: AuthRepository = koinInject()
+    val scope = rememberCoroutineScope()
+    var isOpen by remember { mutableStateOf(true) }
+    if (!platform.supportsDeviceVerification || !isOpen) return
+    BgCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                stringResource(Res.string.hub_desktop_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
             )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary
+            BgIconButton(BgIcons.Close, stringResource(Res.string.common_close), { isOpen = false })
+        }
+        Text(
+            stringResource(Res.string.hub_desktop_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CopyButton(stringResource(Res.string.hub_btn_copy_link), HUB_URL, BgButtonStyle.SECONDARY, Modifier.weight(1f))
+            BgButton(
+                stringResource(Res.string.hub_btn_open),
+                { scope.launch { platform.openExternalUrl(auth.createWebHubHandoffUrl(HUB_URL)) } },
+                Modifier.weight(1f),
+                style = BgButtonStyle.SECONDARY,
+                icon = BgIcons.OpenInNew
             )
         }
     }
+}
+
+private const val HUB_URL = "https://buildgatehub.com/hub"
+private val AppListing.shareUrl: String get() = "https://buildgatehub.com/app/$packageName"
+
+@Composable
+private fun ListCard(content: @Composable () -> Unit) {
+    BgCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp)) { content() }
+}
+
+@Composable
+private fun Amount(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+}
+
+@Composable
+private fun Chevron() {
+    Icon(BgIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
 }
