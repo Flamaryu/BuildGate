@@ -8,12 +8,12 @@ enum class SocialNetwork(val label: String, val example: String) {
     X("X", "@name")
 }
 
-/** Links added after the first version of profiles. "" removes a link. */
-data class SocialLinks(val bluesky: String, val mastodon: String, val reddit: String)
+/** Links added after the first version of profiles. "" removes a link. A null [reddit] is not sent. */
+data class SocialLinks(val bluesky: String, val mastodon: String, val reddit: String?)
 
 private val BlueskyHandle = Regex("""([A-Za-z0-9-]+\.)+[A-Za-z]{2,}|did:[a-z]+:[A-Za-z0-9._:-]+""")
 private val MastodonAddress = Regex("""@?([A-Za-z0-9_.-]+)@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})""")
-private val MastodonPage = Regex("""((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})/(?:@|users/)([A-Za-z0-9_.-]+)(?:/.*)?""")
+private val MastodonPage = Regex("""((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})/(?:@|users/|web/@)([A-Za-z0-9_.-]+)(?:/.*)?""")
 private val MastodonRemotePage = Regex("""[^/]+/@([A-Za-z0-9_.-]+@[A-Za-z0-9.-]+)(?:/.*)?""")
 private val RedditName = Regex("""[A-Za-z0-9_-]{3,20}""")
 private val GitHubPath = Regex("""[A-Za-z0-9-]+(/[A-Za-z0-9._-]+)?""")
@@ -37,7 +37,7 @@ fun normalizeSocialLink(network: SocialNetwork, input: String): String? {
 
     return when (network) {
         SocialNetwork.BLUESKY -> {
-            val handle = pathOn("bsky.app/profile")?.substringBefore('/') ?: bare.removePrefix("@")
+            val handle = pathOn("bsky.app/profile", "www.bsky.app/profile")?.substringBefore('/') ?: bare.removePrefix("@")
             val full = if ('.' in handle || ':' in handle) handle else "$handle.bsky.social"
             full.takeIf(BlueskyHandle::matches)?.let { "https://bsky.app/profile/$it" }
         }

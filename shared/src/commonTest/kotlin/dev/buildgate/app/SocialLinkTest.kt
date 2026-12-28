@@ -29,7 +29,7 @@ class SocialLinkTest {
         check(
             MASTODON, "https://hachyderm.io/@ann",
             "@ann@hachyderm.io", "ann@hachyderm.io", "https://hachyderm.io/@ann", "hachyderm.io/@ann/",
-            "https://hachyderm.io/users/ann", "https://hachyderm.io/@ann/112233",
+            "https://hachyderm.io/users/ann", "https://hachyderm.io/web/@ann", "https://hachyderm.io/@ann/112233",
             // A profile seen from another server points back to its own
             "https://mastodon.social/@ann@hachyderm.io"
         )

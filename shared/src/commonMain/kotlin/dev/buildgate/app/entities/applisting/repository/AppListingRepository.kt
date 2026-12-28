@@ -120,7 +120,7 @@ interface AppListingRepository {
         xUrl: String?,
         playDeveloperUrl: String?,
         isProfilePublic: Boolean,
-        socialLinks: SocialLinks? = null
+        socialLinks: SocialLinks
     ): Result<DeveloperProfileLookupResult>
 
     /** Null when the profile is private or the server cannot answer yet. */
@@ -530,7 +530,7 @@ class DemoAppListingRepository : AppListingRepository {
         xUrl: String?,
         playDeveloperUrl: String?,
         isProfilePublic: Boolean,
-        socialLinks: SocialLinks?
+        socialLinks: SocialLinks
     ): Result<DeveloperProfileLookupResult> {
         ownDemoProfile = ownDemoProfile.copy(
             bio = bio.trim(),
@@ -540,9 +540,9 @@ class DemoAppListingRepository : AppListingRepository {
             xUrl = xUrl,
             playDeveloperUrl = playDeveloperUrl,
             isProfilePublic = isProfilePublic,
-            blueskyUrl = if (socialLinks == null) ownDemoProfile.blueskyUrl else socialLinks.bluesky.ifBlank { null },
-            mastodonUrl = if (socialLinks == null) ownDemoProfile.mastodonUrl else socialLinks.mastodon.ifBlank { null },
-            redditUrl = if (socialLinks == null) ownDemoProfile.redditUrl else socialLinks.reddit.ifBlank { null }
+            blueskyUrl = socialLinks.bluesky.ifBlank { null },
+            mastodonUrl = socialLinks.mastodon.ifBlank { null },
+            redditUrl = socialLinks.reddit?.ifBlank { null }
         )
         return getPublicDeveloperProfile("AlexDeveloper")
     }

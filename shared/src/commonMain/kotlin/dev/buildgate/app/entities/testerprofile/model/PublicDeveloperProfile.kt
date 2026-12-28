@@ -63,6 +63,6 @@ data class DeveloperProfileLookupResult(
     val isOwner: Boolean = false,
     val profile: PublicDeveloperProfile? = null,
     val showcaseItems: List<DeveloperShowcaseItem> = emptyList(),
-    /** False while the server does not know about Bluesky, Mastodon and Reddit links yet. */
-    val supportsSocialLinks: Boolean = true
+    /** False while the server has no place to store a Reddit link yet. */
+    val supportsReddit: Boolean = true
 )

@@ -941,7 +941,7 @@ class SupabaseAppListingRepository(
             isOwner = isOwner,
             profile = profile,
             showcaseItems = showcaseItems,
-            supportsSocialLinks = "bluesky_url" in profObj
+            supportsReddit = "reddit_url" in profObj
         )
     }
 
@@ -963,7 +963,7 @@ class SupabaseAppListingRepository(
         xUrl: String?,
         playDeveloperUrl: String?,
         isProfilePublic: Boolean,
-        socialLinks: SocialLinks?
+        socialLinks: SocialLinks
     ): Result<DeveloperProfileLookupResult> = runCatching {
         runCatching { client.auth.awaitInitialization() }
         val response = client.postgrest.rpc(
@@ -976,12 +976,11 @@ class SupabaseAppListingRepository(
                 xUrl?.takeIf { it.isNotBlank() }?.let { put("p_x_url", it.trim()) }
                 playDeveloperUrl?.takeIf { it.isNotBlank() }?.let { put("p_play_developer_url", it.trim()) }
                 put("p_is_profile_public", isProfilePublic)
-                // Always sent when known: the server reads a missing link as "keep it".
-                socialLinks?.let {
-                    put("p_bluesky_url", it.bluesky)
-                    put("p_mastodon_url", it.mastodon)
-                    put("p_reddit_url", it.reddit)
-                }
+                // Sent even when empty: the server reads a missing link as "keep it".
+                put("p_bluesky_url", socialLinks.bluesky)
+                put("p_mastodon_url", socialLinks.mastodon)
+                // Sending a name the server does not know would make the whole save fail.
+                socialLinks.reddit?.let { put("p_reddit_url", it) }
             }
         )
         refreshAll()

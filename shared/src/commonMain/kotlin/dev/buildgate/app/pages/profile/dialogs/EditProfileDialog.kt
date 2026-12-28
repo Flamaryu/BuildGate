@@ -50,7 +50,7 @@ private const val BioLimit = 280
 fun EditDeveloperProfileDialog(
     profile: PublicDeveloperProfile,
     allApps: List<PortfolioApp>,
-    supportsSocialLinks: Boolean,
+    supportsReddit: Boolean,
     appListingRepository: AppListingRepository,
     onDismiss: () -> Unit,
     onSaved: (DeveloperProfileLookupResult, String?) -> Unit
@@ -70,6 +70,7 @@ fun EditDeveloperProfileDialog(
             SocialNetwork.X to profile.xUrl.orEmpty()
         )
     }
+    val networks = SocialNetwork.entries.filter { it != SocialNetwork.REDDIT || supportsReddit }
     var invalid by remember { mutableStateOf(emptySet<SocialNetwork>()) }
     val fieldPositions = remember { SocialNetwork.entries.associateWith { BringIntoViewRequester() } }
     var isPublic by remember(profile) { mutableStateOf(profile.isProfilePublic) }
@@ -102,7 +103,6 @@ fun EditDeveloperProfileDialog(
     )
 
     fun save() {
-        val networks = if (supportsSocialLinks) SocialNetwork.entries else listOf(SocialNetwork.GITHUB, SocialNetwork.X)
         val links = networks.associateWith { normalizeSocialLink(it, social[it].orEmpty()) }
         invalid = links.filterValues { it == null }.keys
         invalid.firstOrNull()?.let { first ->
@@ -121,11 +121,11 @@ fun EditDeveloperProfileDialog(
                 xUrl = links[SocialNetwork.X]?.ifBlank { null },
                 playDeveloperUrl = playDevUrl.asHttps(),
                 isProfilePublic = isPublic,
-                socialLinks = if (supportsSocialLinks) SocialLinks(
+                socialLinks = SocialLinks(
                     bluesky = links[SocialNetwork.BLUESKY].orEmpty(),
                     mastodon = links[SocialNetwork.MASTODON].orEmpty(),
-                    reddit = links[SocialNetwork.REDDIT].orEmpty()
-                ) else null
+                    reddit = links[SocialNetwork.REDDIT]
+                )
             ).onSuccess { onSaved(it, featuredRef) }
                 .onFailure { error = it.message ?: saveFailed }
             isSaving = false
@@ -160,22 +160,19 @@ fun EditDeveloperProfileDialog(
         )
 
         BgSectionHeader(stringResource(Res.string.profile_links_title), supporting = stringResource(Res.string.profile_links_hint))
-        SocialNetwork.entries.forEach { network ->
-            val isKnown = supportsSocialLinks || network == SocialNetwork.GITHUB || network == SocialNetwork.X
-            if (isKnown) {
-                BgTextField(
-                    value = social[network].orEmpty(),
-                    onValueChange = {
-                        social[network] = it.take(250)
-                        invalid = invalid - network
-                    },
-                    label = network.label,
-                    placeholder = network.example,
-                    supporting = if (network in invalid) stringResource(Res.string.profile_link_error, network.example) else null,
-                    isError = network in invalid,
-                    modifier = Modifier.bringIntoViewRequester(fieldPositions.getValue(network))
-                )
-            }
+        networks.forEach { network ->
+            BgTextField(
+                value = social[network].orEmpty(),
+                onValueChange = {
+                    social[network] = it.take(250)
+                    invalid = invalid - network
+                },
+                label = network.label,
+                placeholder = network.example,
+                supporting = if (network in invalid) stringResource(Res.string.profile_link_error, network.example) else null,
+                isError = network in invalid,
+                modifier = Modifier.bringIntoViewRequester(fieldPositions.getValue(network))
+            )
         }
         BgTextField(
             value = playDevUrl,

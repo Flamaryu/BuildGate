@@ -1,17 +1,16 @@
 -- ============================================================================
--- Profile links (Bluesky, Mastodon, Reddit) and the public tester record
+-- Reddit profile link and the public tester record. Builds on 20261228150000.
 -- ============================================================================
 
--- 1. Link columns
+-- 1. Link column
 alter table public.profiles
-    add column if not exists bluesky_url text,
-    add column if not exists mastodon_url text,
     add column if not exists reddit_url text;
 
 -- 2. Save them. Replaces the old version of the function: two versions would make calls
 --    from the app ambiguous. For the three new links, null means "keep what is there" and
 --    '' means "remove", so an older app that does not send them cannot wipe them.
 drop function if exists public.update_developer_profile(text, text, text, text, text, text, boolean);
+drop function if exists public.update_developer_profile(text, text, text, text, text, text, text, text, boolean);
 
 create or replace function public.update_developer_profile(
     p_bio text default '',
@@ -61,10 +60,18 @@ begin
     if v_play is not null and v_play !~ '^https://play\.google\.com/store/apps/(dev|developer)' then
         raise exception 'Play Developer URL must start with https://play.google.com/store/apps/dev or /developer';
     end if;
-    if v_bsky is not null and v_bsky !~ '^https://bsky\.app/profile/[A-Za-z0-9.:_-]+$' then
+    -- App 1.1.5 sends handles as typed, so turn them into links here
+    if v_bsky is not null and v_bsky !~ '^https?://' then
+        v_bsky := 'https://bsky.app/profile/' || ltrim(v_bsky, '@');
+    end if;
+    if v_masto ~ '^@?[A-Za-z0-9_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$' then
+        v_masto := 'https://' || split_part(ltrim(v_masto, '@'), '@', 2) || '/@' || split_part(ltrim(v_masto, '@'), '@', 1);
+    end if;
+
+    if v_bsky is not null and v_bsky !~ '^https://(www\.)?bsky\.app/profile/[A-Za-z0-9.:_-]+/?$' then
         raise exception 'Bluesky link must look like https://bsky.app/profile/name.bsky.social';
     end if;
-    if v_masto is not null and v_masto !~ '^https://([A-Za-z0-9-]+\.)+[A-Za-z]{2,}/@[A-Za-z0-9_.-]+$' then
+    if v_masto is not null and v_masto !~ '^https://([A-Za-z0-9-]+\.)+[A-Za-z]{2,}/(@|users/|web/@)[A-Za-z0-9_.-]+/?$' then
         raise exception 'Mastodon link must look like https://mastodon.social/@name';
     end if;
     if v_reddit is not null and v_reddit !~ '^https://www\.reddit\.com/user/[A-Za-z0-9_-]+$' then
@@ -92,7 +99,7 @@ $$;
 revoke all on function public.update_developer_profile(text, text, text, text, text, text, boolean, text, text, text) from public, anon;
 grant execute on function public.update_developer_profile(text, text, text, text, text, text, boolean, text, text, text) to authenticated;
 
--- 3. Return them (unchanged from 20261228120000 except for the three links)
+-- 3. Return them (unchanged from 20261228150000 except for Reddit)
 create or replace function public.get_public_developer_profile(
     p_handle_or_id text
 )

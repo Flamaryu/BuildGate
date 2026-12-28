@@ -195,7 +195,7 @@ fun DeveloperProfilePage(
         EditDeveloperProfileDialog(
             profile = profile,
             allApps = allPortfolioApps,
-            supportsSocialLinks = lookup?.supportsSocialLinks == true,
+            supportsReddit = lookup?.supportsReddit == true,
             appListingRepository = appListingRepository,
             onDismiss = { showEditProfileDialog = false },
             onSaved = { updated, chosenFeaturedRef ->
