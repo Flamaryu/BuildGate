@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,13 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -514,6 +513,7 @@ private fun SubTabRow(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun EmptyOrSignedOutTriageState(
     isSignedIn: Boolean,
@@ -544,19 +544,13 @@ private fun EmptyOrSignedOutTriageState(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!isSignedIn) {
-                    Button(onClick = onNavigateToAccount, shape = RoundedCornerShape(12.dp)) {
-                        Text(stringResource(Res.string.triage_btn_signin_create))
-                    }
-                } else {
-                    Button(onClick = onPublishNewApp, shape = RoundedCornerShape(12.dp)) {
-                        Text(stringResource(Res.string.triage_btn_publish_your_app))
-                    }
-                }
-                OutlinedButton(onClick = onNavigateToDiscovery, shape = RoundedCornerShape(12.dp)) {
-                    Text(stringResource(Res.string.triage_btn_browse_discover))
-                }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                BgButton(
+                    text = if (isSignedIn) stringResource(Res.string.triage_btn_publish_your_app)
+                    else stringResource(Res.string.triage_btn_signin_create),
+                    onClick = if (isSignedIn) onPublishNewApp else onNavigateToAccount
+                )
+                BgButton(stringResource(Res.string.triage_btn_browse_discover), onNavigateToDiscovery, style = BgButtonStyle.SECONDARY)
             }
         }
     }
