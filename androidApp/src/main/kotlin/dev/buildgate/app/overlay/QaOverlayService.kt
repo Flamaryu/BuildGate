@@ -40,7 +40,8 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import dev.buildgate.app.MainActivity
+import dev.buildgate.app.BuildGateActivity
+import dev.buildgate.app.R
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackCategory
 import dev.buildgate.app.shared.platform.getPlatformVerifier
 import dev.buildgate.app.shared.session.ActiveQaSessionState
@@ -1243,7 +1244,7 @@ class QaOverlayService : Service() {
                 android.widget.Toast.LENGTH_LONG
             ).show()
             openBuildGateQueueScreen()
-            // Keep overlay/FGS alive briefly so Android 14-17 BAL allows MainActivity to come to foreground
+            // Keep overlay/FGS alive briefly so Android 14-17 BAL allows BuildGateActivity to come to foreground
             mainHandler.postDelayed({ dismissOverlayCompletely() }, 350L)
         }
     }
@@ -1314,7 +1315,7 @@ class QaOverlayService : Service() {
         val openQueuePending = PendingIntent.getActivity(
             this,
             100,
-            Intent(this, MainActivity::class.java).apply {
+            Intent(this, BuildGateActivity::class.java).apply {
                 data = Uri.parse("buildgate://queue")
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             },
@@ -1364,7 +1365,7 @@ class QaOverlayService : Service() {
         )
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("BuildGate QA • $appTitle")
             .setContentText(statusLine)
             .setOngoing(true)
@@ -1398,7 +1399,7 @@ class QaOverlayService : Service() {
     }
 
     private fun launchBuildGateActivity(deepLinkUri: Uri) {
-        val intent = Intent(this, MainActivity::class.java).apply {
+        val intent = Intent(this, BuildGateActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             data = deepLinkUri
             addFlags(

@@ -13,15 +13,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.ContextCompat
 import dev.buildgate.app.app.navigation.DeepLinkRouter
+import dev.buildgate.app.appicon.LauncherIconSwitcher
 import dev.buildgate.app.notifications.BuildGateFirebaseMessagingService
 import dev.buildgate.app.overlay.QaOverlayService
+import dev.buildgate.app.shared.appicon.AppIconPreferences
+import dev.buildgate.app.shared.appicon.canSwitchLauncherIcon
 import dev.buildgate.app.shared.platform.initAndroidPlatformVerifier
 import dev.buildgate.app.shared.session.FileOverlayReportStore
 import dev.buildgate.app.shared.session.GlobalQaSession
 import dev.buildgate.app.shared.session.QaMediaCaptureBus
 import java.io.File
 
-class MainActivity : ComponentActivity() {
+/**
+ * The app's one screen host. The launcher opens it through the aliases in the manifest, one per app icon;
+ * the alias named `MainActivity` is the original entry, so keep that name.
+ */
+class BuildGateActivity : ComponentActivity() {
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -57,6 +64,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         GlobalQaSession.notifyHostStopped()
+        if (!isChangingConfigurations && canSwitchLauncherIcon(GlobalQaSession.coordinator.state.value.phase)) {
+            LauncherIconSwitcher(this).apply(AppIconPreferences.icon.value)
+        }
     }
 
     private fun requestPostNotificationsIfNeeded() {

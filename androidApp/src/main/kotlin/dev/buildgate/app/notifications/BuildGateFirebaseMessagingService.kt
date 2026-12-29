@@ -11,7 +11,7 @@ import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import dev.buildgate.app.MainActivity
+import dev.buildgate.app.BuildGateActivity
 import dev.buildgate.app.R
 import dev.buildgate.app.entities.notification.repository.PushTokenBridge
 
@@ -84,7 +84,7 @@ class BuildGateFirebaseMessagingService : FirebaseMessagingService() {
                 nm.createNotificationChannel(channel)
             }
 
-            val tapIntent = Intent(context, MainActivity::class.java).apply {
+            val tapIntent = Intent(context, BuildGateActivity::class.java).apply {
                 data = Uri.parse(deepLinkUri)
                 addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
@@ -96,7 +96,7 @@ class BuildGateFirebaseMessagingService : FirebaseMessagingService() {
             )
 
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(body))
