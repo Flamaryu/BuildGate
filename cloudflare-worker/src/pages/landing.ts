@@ -1,14 +1,14 @@
 import { ANDROID_URL, GROUP_URL, escapeHtml, renderPage } from "./layout.ts";
+import { isLive, isTestOver, type TestEnd } from "./testEnd.ts";
 
 /** The columns of `app_discovery_feed` this page reads. */
-export interface FeedRow {
+export interface FeedRow extends TestEnd {
   title: string;
   package_name: string;
   category?: string | null;
   icon_url?: string | null;
   active_testers_count?: number | null;
   target_testers?: number | null;
-  graduated_at?: string | null;
 }
 
 export interface RecruitingApp {
@@ -32,7 +32,7 @@ const DEFAULT_TARGET_TESTERS = 16;
 /** Expects the rows in the order Discover shows them. */
 export function summarizeFeed(rows: FeedRow[]): LandingData {
   const testing = rows
-    .filter((row) => !row.graduated_at)
+    .filter((row) => !isTestOver(row))
     .map((row) => ({
       title: row.title,
       packageName: row.package_name,
@@ -43,7 +43,7 @@ export function summarizeFeed(rows: FeedRow[]): LandingData {
   return {
     inTesting: testing.length,
     openSpots: testing.reduce((sum, app) => sum + app.openSpots, 0),
-    onPlay: rows.length - testing.length,
+    onPlay: rows.filter(isLive).length,
     recruiting: testing.filter((app) => app.openSpots > 0).slice(0, RECRUITING_SHOWN),
   };
 }

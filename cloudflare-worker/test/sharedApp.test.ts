@@ -13,3 +13,20 @@ test("full test says so", () => {
 });
 test("malformed address does not throw", () => assert.equal(safeDecode("%E0%A4%A"), "%E0%A4%A"));
 test("fallback escapes the package name", () => assert.ok(!renderAppFallback("<img>", "https://buildgatehub.com").includes("<img>")));
+
+test("a live app sends people to Google Play instead of a finished test", () => {
+  for (const live of [{ graduated_at: "2026-12-13" }, { live_on_play_at: "2026-12-13" }]) {
+    const h = renderSharedApp({ ...app, ...live, cohort_started_at: "2026-11-01", cohort_ends_at: "2026-11-17" }, "a.b", "https://buildgatehub.com");
+    assert.ok(h.includes("Now on Google Play") && h.includes("https://play.google.com/store/apps/details?id=a.b"));
+    assert.doesNotMatch(h, /spots open|The test is running|https:\/\/g\.co\/x/);
+  }
+});
+test("a closed test can no longer be joined", () => {
+  const h = renderSharedApp({ ...app, testing_closed_at: "2026-12-13" }, "a.b", "https://buildgatehub.com");
+  assert.ok(h.includes("Testing has finished"));
+  assert.doesNotMatch(h, /spots open|https:\/\/g\.co\/x|Still gathering/);
+});
+test("a passed end date is not described as still running", () => {
+  const h = renderSharedApp({ ...app, cohort_started_at: "2020-01-01", cohort_ends_at: "2020-01-15" }, "a.b", "https://buildgatehub.com");
+  assert.doesNotMatch(h, /The test is running/);
+});

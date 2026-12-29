@@ -1,6 +1,7 @@
 import { ANDROID_URL, escapeHtml, renderPage } from "./layout.ts";
+import { isLive, isTestOver, type TestEnd } from "./testEnd.ts";
 
-export interface PublicAppListingRow {
+export interface PublicAppListingRow extends TestEnd {
   id: number;
   title: string;
   package_name: string;
@@ -16,6 +17,7 @@ export interface PublicAppListingRow {
   external_testers_count?: number | null;
   cohort_started_at?: string | null;
   cohort_ends_at?: string | null;
+  production_play_url?: string | null;
 }
 
 /** Google's minimum for a closed test. */
@@ -67,22 +69,41 @@ function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
+function storeUrl(app: PublicAppListingRow, packageName: string): string {
+  const own = app.production_play_url?.trim();
+  return own?.startsWith("https://") ? own : `https://play.google.com/store/apps/details?id=${encodeURIComponent(packageName)}`;
+}
+
+/** Where the 14 days stand, for a test that is still open. */
+function clockLine(app: PublicAppListingRow, joined: number): string {
+  if (!app.cohort_started_at || !app.cohort_ends_at) {
+    return `Still gathering testers: ${joined} of the ${TESTERS_NEEDED} Google asks for have joined.`;
+  }
+  const lastDay = formatDay(app.cohort_ends_at);
+  return Date.parse(app.cohort_ends_at) > Date.now()
+    ? `The test is running. Keep the app installed until ${lastDay}.`
+    : `The planned test days ended on ${lastDay}.`;
+}
+
 export function renderSharedApp(app: PublicAppListingRow, packageName: string, origin: string): string {
   const title = app.title || packageName;
   const active = Number(app.active_testers_count ?? 0);
   const target = Number(app.target_testers ?? 16);
   const days = Number(app.target_days ?? 16);
   const open = Math.max(0, target - active);
-  const spots = open === 0 ? "This test is full" : `${open} of ${target} spots open`;
+  const over = isTestOver(app);
+  const status = isLive(app)
+    ? "Now on Google Play"
+    : over
+      ? "Testing has finished"
+      : open === 0
+        ? "This test is full"
+        : `${open} of ${target} spots open`;
   const joined = active + Number(app.external_testers_count ?? 0);
-  const clock =
-    app.cohort_started_at && app.cohort_ends_at
-      ? `The test is running. Keep the app installed until ${formatDay(app.cohort_ends_at)}.`
-      : `Still gathering testers: ${joined} of the ${TESTERS_NEEDED} Google asks for have joined.`;
 
   const summary = app.short_summary?.trim();
-  const pageTitle = `Test ${title} on BuildGate`;
-  const description = `${summary ? `${summary} ` : ""}${days}-day Android test on BuildGate. ${spots}.`;
+  const pageTitle = over ? `${title} on BuildGate` : `Test ${title} on BuildGate`;
+  const description = `${summary ? `${summary} ` : ""}${over ? "Tested on BuildGate" : `${days}-day Android test on BuildGate`}. ${status}.`;
   const image = escapeHtml(app.icon_url?.trim() || `${origin}/favicon.svg`);
   const url = escapeHtml(`${origin}/app/${encodeURIComponent(packageName)}`);
 
@@ -117,12 +138,13 @@ export function renderSharedApp(app: PublicAppListingRow, packageName: string, o
     </div></div>
     <div class="wrap narrow panel">
       <div>
-        <p class="spots">${spots}</p>
+        <p class="spots">${status}</p>
         ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}
-        <div class="facts soft"><p>${days}-day test. Testers earn 10 Karma for each daily check-in.</p><p>${clock}</p></div>
+        ${over ? "" : `<div class="facts soft"><p>${days}-day test. Testers earn 10 Karma for each daily check-in.</p><p>${clockLine(app, joined)}</p></div>`}
         <div class="stack">
-          <a class="button main" href="${escapeHtml(`buildgate://app/${encodeURIComponent(packageName)}`)}">Open in the BuildGate app</a>
-          ${joinLinks ? `<div class="pair">${joinLinks}</div>` : ""}
+          ${isLive(app) ? `<a class="button main" href="${escapeHtml(storeUrl(app, packageName))}">Get it on Google Play</a>` : ""}
+          <a class="button${isLive(app) ? "" : " main"}" href="${escapeHtml(`buildgate://app/${encodeURIComponent(packageName)}`)}">Open in the BuildGate app</a>
+          ${joinLinks && !over ? `<div class="pair">${joinLinks}</div>` : ""}
           <a class="button" href="${hubLink(packageName, origin)}">Open in the web Dev Hub</a>
         </div>
       </div>

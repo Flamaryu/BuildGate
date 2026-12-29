@@ -25,3 +25,11 @@ test("keeps sign-in forwarding and previews", () => {
   const h = renderLanding(null, "https://buildgatehub.com");
   assert.ok(h.includes("access_token=") && h.includes("'#/'") && h.includes('property="og:title"'));
 });
+
+test("finished tests are never shown as recruiting", () => {
+  const d = summarizeFeed([
+    { title: "Closed", package_name: "a.closed", active_testers_count: 1, testing_closed_at: "2026-12-20" },
+    { title: "Seen on Play", package_name: "a.seen", active_testers_count: 1, live_on_play_at: "2026-12-20" },
+  ]);
+  assert.deepEqual(d, { inTesting: 0, openSpots: 0, onPlay: 1, recruiting: [] });
+});

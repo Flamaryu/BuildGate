@@ -19,6 +19,7 @@ const SECTIONS: { id: string; title: string; html: string }[] = [
         <li><strong>Bug Reports &amp; Optional Media:</strong> Bug titles, reproduction notes, hardware metadata (device model, Android OS version, screen resolution), and optional screenshots or 15-second screen clips that you explicitly capture and submit. Media files are stored on Cloudflare R2 and served over HTTPS.</li>
         <li><strong>Crash Reports:</strong> If the Android app crashes, Firebase Crashlytics (Google) receives the error details, device model, Android version, app version and an installation identifier so we can fix the problem.</li>
         <li><strong>Notification Token:</strong> If you use the Android app while signed in, Firebase Cloud Messaging (Google) gives us a device token. We store it with your account so we can send notifications.</li>
+        <li><strong>AI Features:</strong> When you ask BuildGate to translate text, suggest test missions or polish Play Console answers, the text or app details needed for that request are sent to Google Gemini. We keep translations so the same text is not sent again.</li>
       </ul>`,
   },
   {
@@ -41,9 +42,9 @@ const SECTIONS: { id: string; title: string; html: string }[] = [
     html: `      <p>You can permanently delete your BuildGate account and all associated data at any time from either the <strong>BuildGate Android app</strong> or the <strong>BuildGate website</strong> (<a href="https://buildgatehub.com">https://buildgatehub.com</a>):</p>
       <ol>
         <li>Sign in and open the <strong>Account</strong> tab.</li>
-        <li>Scroll to the <strong>Danger Zone</strong> section and tap <strong>Delete Account &amp; All Data</strong>.</li>
-        <li><strong>Step 1 Verification:</strong> Review the summary of data to be permanently erased and tap <em>Continue to Final Confirmation</em>.</li>
-        <li><strong>Step 2 Verification:</strong> Type <code>DELETE</code> to confirm and tap <em>Permanently Delete Account</em>.</li>
+        <li>Scroll to <strong>Delete account</strong> at the bottom and tap <strong>Delete account</strong>.</li>
+        <li><strong>Step 1 Verification:</strong> Review the summary of data to be permanently erased and tap <em>Continue</em>.</li>
+        <li><strong>Step 2 Verification:</strong> Type <code>DELETE</code> to confirm and tap <em>Delete account</em>.</li>
       </ol>
       <div class="note bad">
         <strong>What Is Permanently Deleted Immediately:</strong> Your authentication credentials, developer/tester profile, Karma balance &amp; ledger history, published app campaigns, QA missions, active/completed enrollments, daily verification logs, and submitted bug reports are immediately and irreversibly deleted via cascading database deletion. Any uploaded bug media files can also be purged upon request by emailing <a href="mailto:support@buildgatehub.com">support@buildgatehub.com</a>.

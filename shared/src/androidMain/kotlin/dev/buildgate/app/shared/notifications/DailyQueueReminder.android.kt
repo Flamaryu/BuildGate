@@ -167,7 +167,7 @@ internal fun postDailyQueueNotification(
     }
 
     val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)
-        .setSmallIcon(ctx.applicationInfo.icon)
+        .setSmallIcon(notificationIcon(ctx))
         .setContentTitle(title)
         .setContentText(body)
         .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -202,4 +202,11 @@ class DailyQueueReminderReceiver : BroadcastReceiver() {
         const val EXTRA_PENDING_COUNT = "extra_pending_count"
         const val EXTRA_PENDING_TITLES = "extra_pending_titles"
     }
+}
+
+/** The app module owns the drawing and names it in the manifest, where Firebase looks for it too. */
+private fun notificationIcon(ctx: Context): Int {
+    val metaData = ctx.packageManager.getApplicationInfo(ctx.packageName, PackageManager.GET_META_DATA).metaData
+    val icon = metaData?.getInt("com.google.firebase.messaging.default_notification_icon") ?: 0
+    return if (icon != 0) icon else ctx.applicationInfo.icon
 }

@@ -43,9 +43,11 @@ object AppIconPreferences {
     }
 }
 
-/** Changing the home screen icon can close the app on some phones, so it never happens while a test is under way. */
-fun canSwitchLauncherIcon(phase: QaSessionPhase): Boolean =
-    phase == QaSessionPhase.IDLE || phase == QaSessionPhase.VERIFIED
+/**
+ * Changing the home screen icon can close the app on some phones, so it waits until no test session is open.
+ * That includes just after a check-in, when the overlay still holds the rest of the queue.
+ */
+fun canSwitchLauncherIcon(phase: QaSessionPhase): Boolean = phase == QaSessionPhase.IDLE
 
 private fun Color.toHex(): String = "#" + (toArgb() and 0xFFFFFF).toString(16).padStart(6, '0')
 

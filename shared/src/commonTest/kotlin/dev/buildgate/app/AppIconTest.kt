@@ -17,9 +17,9 @@ class AppIconTest {
     }
 
     @Test
-    fun theHomeScreenIconNeverChangesDuringATest() {
+    fun theHomeScreenIconNeverChangesWhileTheOverlayMayBeOpen() {
         assertEquals(
-            listOf(QaSessionPhase.IDLE, QaSessionPhase.VERIFIED),
+            listOf(QaSessionPhase.IDLE),
             QaSessionPhase.entries.filter(::canSwitchLauncherIcon)
         )
     }

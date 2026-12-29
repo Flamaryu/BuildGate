@@ -188,7 +188,7 @@ async function fetchLandingData(env: Env): Promise<LandingData | null> {
   if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return null;
   try {
     const res = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?select=title,package_name,category,icon_url,active_testers_count,target_testers,graduated_at&order=discovery_score.desc`,
+      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?select=title,package_name,category,icon_url,active_testers_count,target_testers,graduated_at,live_on_play_at,testing_closed_at&order=discovery_score.desc`,
       {
         headers: {
           apikey: env.SUPABASE_PUBLISHABLE_KEY,
@@ -208,7 +208,7 @@ async function fetchPublicAppByPackage(env: Env, packageName: string): Promise<P
   try {
     const encodedPkg = encodeURIComponent(packageName);
     const res = await fetch(
-      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?package_name=eq.${encodedPkg}&select=id,title,package_name,category,short_summary,icon_url,google_group_url,play_store_opt_in_url,current_build_version,target_testers,target_days,active_testers_count,external_testers_count,cohort_started_at,cohort_ends_at&limit=1`,
+      `${env.SUPABASE_URL}/rest/v1/app_discovery_feed?package_name=eq.${encodedPkg}&select=id,title,package_name,category,short_summary,icon_url,google_group_url,play_store_opt_in_url,current_build_version,target_testers,target_days,active_testers_count,external_testers_count,cohort_started_at,cohort_ends_at,graduated_at,live_on_play_at,testing_closed_at,production_play_url&limit=1`,
       {
         headers: {
           apikey: env.SUPABASE_PUBLISHABLE_KEY,
