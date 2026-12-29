@@ -108,13 +108,21 @@ fun ShippedAppCard(
     val colors = LocalBgColors.current
     BgCard(modifier.fillMaxWidth()) {
         AppHeading(listing, onOpenDeveloper) {
-            BgTag(
+            if (!listing.isLiveUnmarked) BgTag(
                 text = stringResource(
                     if (listing.isPlayVerified) Res.string.discover_graduated_verified_badge else Res.string.discover_graduated_badge
                 ),
                 icon = BgIcons.Check,
                 containerColor = colors.done,
                 contentColor = colors.onDone
+            )
+        }
+        // Below the heading, because it is too long to sit beside the app's name.
+        if (listing.isLiveUnmarked) {
+            BgTag(
+                text = stringResource(Res.string.live_unmarked_badge),
+                icon = BgIcons.GooglePlay,
+                modifier = Modifier.padding(top = 12.dp)
             )
         }
         val blurb = listing.graduationNote?.takeIf { it.isNotBlank() } ?: listing.shortSummary

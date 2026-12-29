@@ -198,6 +198,7 @@ fun TriageBoardPage(
                         selectedApp = currentApp,
                         ownedApps = triageState.ownedApps,
                         enrolledApps = triageState.enrolledApps,
+                        pastTests = triageState.pastTests,
                         onSelectApp = { triageViewModel.selectApp(it) },
                         onPublishNewApp = onPublishNewApp
                     )
@@ -321,6 +322,7 @@ fun TriageBoardPage(
                         canTriage = triageState.canTriage,
                         ownedApps = triageState.ownedApps,
                         enrolledApps = triageState.enrolledApps,
+                        pastTests = triageState.pastTests,
                         onSelectApp = { triageViewModel.selectApp(it) }
                     )
 

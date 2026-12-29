@@ -1,5 +1,7 @@
 package dev.buildgate.app.app.navigation
 
+import io.ktor.http.decodeURLPart
+import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,7 +71,13 @@ object DeepLinkRouter {
         "https://buildgatehub.com/app/$packageName"
 
     fun buildShareableProfileUrl(handle: String): String =
-        "https://buildgatehub.com/dev/${handle.trim().removePrefix("@")}"
+        "https://buildgatehub.com/dev/${handleToPath(handle)}"
+
+    /** Display names can hold spaces, accents and symbols, so they are escaped in links. */
+    private fun handleToPath(handle: String): String = handle.trim().removePrefix("@").encodeURLPathPart()
+
+    private fun handleFromPath(segment: String): String =
+        runCatching { segment.decodeURLPart() }.getOrDefault(segment).removePrefix("@")
 
     fun buildAndroidDeepLinkUrl(packageName: String): String =
         "buildgate://app/$packageName"
@@ -82,7 +90,7 @@ object DeepLinkRouter {
         is BuildGateRoute.ProductionPacket -> "#/packet/${route.appId}"
         BuildGateRoute.PublishApp -> "#/publish"
         is BuildGateRoute.EditApp -> "#/edit/${route.appId}"
-        is BuildGateRoute.DeveloperProfile -> "#/dev/${route.handle.trim().removePrefix("@")}"
+        is BuildGateRoute.DeveloperProfile -> "#/dev/${handleToPath(route.handle)}"
         BuildGateRoute.Account -> "#/account"
     }
 
@@ -140,7 +148,7 @@ object DeepLinkRouter {
                 IncomingDeepLink.Navigate(BuildGateRoute.ProductionPacket(it))
             }
             "dev" -> segments.getOrNull(1)?.let {
-                IncomingDeepLink.Navigate(BuildGateRoute.DeveloperProfile(it.removePrefix("@")))
+                IncomingDeepLink.Navigate(BuildGateRoute.DeveloperProfile(handleFromPath(it)))
             }
             else -> null
         }

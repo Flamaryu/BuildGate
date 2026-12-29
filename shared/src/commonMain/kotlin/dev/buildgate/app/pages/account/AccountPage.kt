@@ -1,5 +1,8 @@
 package dev.buildgate.app.pages.account
 
+import dev.buildgate.app.entities.applisting.repository.AppListingRepository
+import dev.buildgate.app.entities.enrollment.domain.runningTests
+import dev.buildgate.app.entities.enrollment.domain.checkInsDue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +38,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.auth.repository.AuthRepository
-import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.testerprofile.model.TesterProfile
 import dev.buildgate.app.features.auth.AuthUiEvent
@@ -93,9 +95,11 @@ fun AccountPage(
     val activeUserId = session.user?.id ?: if (session.isDemoMode) "tester_1" else ""
     val enrollmentsFlow = remember(activeUserId) { enrollmentRepo.getEnrollmentsForTester(activeUserId) }
     val enrollments by enrollmentsFlow.collectAsState(initial = emptyList())
-    val activeTests = enrollments.filter { it.status == EnrollmentStatus.ACTIVE }
+    val appListingRepo: AppListingRepository = koinInject()
+    val listings by remember(appListingRepo) { appListingRepo.getListings() }.collectAsState(initial = emptyList())
+    val activeTests = runningTests(enrollments, listings)
     val todayUtc = BuildGateClock.todayUtcDate()
-    val dueTodayCount = activeTests.count { it.lastVerifiedUtcDate != todayUtc && it.currentStreak < 14 }
+    val dueTodayCount = checkInsDue(enrollments, listings, todayUtc).size
     var dialog by remember { mutableStateOf<AccountDialog?>(null) }
     var showKarmaSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }

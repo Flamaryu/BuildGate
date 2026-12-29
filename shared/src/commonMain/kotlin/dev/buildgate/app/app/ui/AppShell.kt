@@ -1,5 +1,7 @@
 package dev.buildgate.app.app.ui
 
+import dev.buildgate.app.entities.enrollment.domain.runningTests
+import dev.buildgate.app.entities.enrollment.domain.checkInsDue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -149,16 +151,8 @@ fun AppShell() {
             // Keep native Android Daily Queue streak reminder synchronized with remaining apps today
             LaunchedEffect(remindersEnabled, userEnrollments, allListings) {
                 val todayUtc = BuildGateClock.todayUtcDate()
-                val pendingEnrollments = userEnrollments.filter { enr ->
-                    val target = allListings.find { it.id == enr.appId }?.targetDays ?: 14
-                    enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE &&
-                        enr.lastVerifiedUtcDate != todayUtc &&
-                        enr.currentStreak < target
-                }
-                val titles = pendingEnrollments.mapNotNull { enr ->
-                    allListings.find { it.id == enr.appId }?.title
-                }
-                syncDailyQueueReminder(pendingEnrollments.size, titles)
+                val due = checkInsDue(userEnrollments, allListings, todayUtc)
+                syncDailyQueueReminder(due.size, due.map { it.title })
             }
 
             val incomingLink by DeepLinkRouter.incomingLinks.collectAsState()
@@ -249,9 +243,7 @@ fun AppShell() {
                 }?.id
                 if (activeOwnedId != null) return activeOwnedId
 
-                val activeTestingId = userEnrollments.asSequence()
-                    .mapNotNull { enr -> allListings.find { it.id == enr.appId && !it.isGraduated } }
-                    .firstOrNull()?.id
+                val activeTestingId = runningTests(userEnrollments, allListings).firstOrNull()?.id
                 if (activeTestingId != null) return activeTestingId
 
                 return allListings.firstOrNull {

@@ -44,7 +44,7 @@ data class PortfolioApp(
 }
 
 fun AppListing.toPortfolioApp(): PortfolioApp {
-    val live = isGraduated
+    val live = isLive
     return PortfolioApp(
         ref = "bg:$id",
         kind = if (live) PortfolioAppKind.LIVE else PortfolioAppKind.TESTING,

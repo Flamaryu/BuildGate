@@ -522,6 +522,9 @@
     <string name="triage_role_owner">Owner</string>
     <string name="triage_role_tester">Tester</string>
     <string name="triage_role_live">Live</string>
+    <string name="triage_group_past">Past tests (%1$d)</string>
+    <string name="triage_past_left">Left</string>
+    <string name="triage_past_finished">Finished</string>
     <string name="triage_btn_publish_new">Publish an app</string>
     <string name="triage_slots_count">%1$d/%2$d slots</string>
     <string name="triage_header_code">%1$s · code %2$d</string>
@@ -785,4 +788,15 @@
         <item quantity="one">%1$d bug confirmed</item>
         <item quantity="other">%1$d bugs confirmed</item>
     </plurals>
+    <string name="live_unmarked_badge">Live on Play, not marked here</string>
+    <string name="live_unmarked_body">We found this app on Google Play and ended its test. Mark it live to confirm, or reopen testing if you are testing an update.</string>
+    <string name="triage_past_closed">Closed</string>
+    <string name="test_closed_title">Testing is closed</string>
+    <string name="test_closed_body">Testers who were still in and had checked in got prorated Karma. You can reopen testing at any time.</string>
+    <string name="test_over_message">Testing for this app has ended</string>
+    <string name="test_mark_live_btn">Mark as live</string>
+    <string name="test_close_btn">Close testing</string>
+    <string name="test_close_dialog_title">Close testing for %1$s?</string>
+    <string name="test_close_dialog_body">This ends the test for everyone. Testers who checked in on at least one day get prorated Karma.</string>
+    <string name="test_close_failed">Could not close testing. Try again.</string>
 </resources>

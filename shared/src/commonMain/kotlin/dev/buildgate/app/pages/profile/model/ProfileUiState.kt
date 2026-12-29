@@ -22,7 +22,9 @@ data class ProfileUiState(
     val testerRecord: TesterRecord? = null,
     /** Sides that have something to show, and the one on screen. */
     val sides: List<ProfileSide> = listOf(ProfileSide.DEVELOPER),
-    val side: ProfileSide = ProfileSide.DEVELOPER
+    val side: ProfileSide = ProfileSide.DEVELOPER,
+    /** Apps another section on screen already shows in full, so lists can leave them out. */
+    val highlightedAppRefs: Set<String> = emptySet()
 ) {
     val allApps: List<PortfolioApp> get() = liveApps + testingApps + externalApps
     val isVerifiedPublisher: Boolean get() = profile.playVerifiedCount > 0 || profile.appsGraduatedCount > 0

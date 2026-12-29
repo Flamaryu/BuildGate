@@ -139,10 +139,12 @@ fun DailyCheckInCard(
                     isVerifiedToday -> CheckedInBanner(app, strip)
                     isInstalled || isReadyToClaim -> {
                         val rosterFull = !isEnrolled && app.isRosterFull
+                        val cannotStart = rosterFull || app.isTestOver
                         val isWaitingForApp = isSessionRunning && isTargetBackgrounded && !isSessionPaused && !isReadyToClaim
                         BgButton(
                             text = when {
                                 isReadyToClaim -> stringResource(Res.string.checkin_btn_claim)
+                                app.isTestOver -> stringResource(Res.string.test_over_message)
                                 rosterFull -> stringResource(Res.string.checkin_btn_roster_full, app.activeTestersCount, app.targetTesters)
                                 isSessionPaused -> stringResource(Res.string.checkin_btn_paused)
                                 isWaitingForApp -> stringResource(Res.string.checkin_btn_return, app.title)
@@ -150,8 +152,8 @@ fun DailyCheckInCard(
                                 !isEnrolled -> stringResource(Res.string.checkin_btn_enroll_start)
                                 else -> stringResource(Res.string.checkin_btn_launch_start)
                             },
-                            icon = if ((isSessionRunning && !isWaitingForApp) || rosterFull) null else BgIcons.Play,
-                            enabled = isReadyToClaim || isWaitingForApp || (!isSessionRunning && !rosterFull),
+                            icon = if ((isSessionRunning && !isWaitingForApp) || cannotStart) null else BgIcons.Play,
+                            enabled = isReadyToClaim || isWaitingForApp || (!isSessionRunning && !cannotStart),
                             onClick = when {
                                 isReadyToClaim -> onClaimSessionClick
                                 isWaitingForApp -> onReturnToAppClick

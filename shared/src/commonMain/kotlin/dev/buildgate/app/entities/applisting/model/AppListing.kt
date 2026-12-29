@@ -64,7 +64,10 @@ data class AppListing(
     @SerialName("graduation_note") val graduationNote: String? = null,
     @SerialName("play_verified_at") val playVerifiedAtIso: String? = null,
     @SerialName("owner_username") val ownerUsername: String = "",
-    @SerialName("owner_avatar_url") val ownerAvatarUrl: String? = null
+    @SerialName("owner_avatar_url") val ownerAvatarUrl: String? = null,
+    /** Set by the daily check when it finds the app on Google Play. */
+    @SerialName("live_on_play_at") val liveOnPlayAtIso: String? = null,
+    @SerialName("testing_closed_at") val testingClosedAtIso: String? = null
 ) {
     val hasDeepLinkHandshake: Boolean
         get() = !deepLinkScheme.isNullOrBlank()
@@ -77,6 +80,17 @@ data class AppListing(
 
     val isGraduated: Boolean
         get() = !graduatedAtIso.isNullOrBlank()
+
+    /** On Google Play, but its developer has not marked it live here. */
+    val isLiveUnmarked: Boolean
+        get() = !isGraduated && !liveOnPlayAtIso.isNullOrBlank()
+
+    val isLive: Boolean
+        get() = isGraduated || isLiveUnmarked
+
+    /** No more check-ins or new testers: the app is live, or its developer closed testing. */
+    val isTestOver: Boolean
+        get() = isLive || !testingClosedAtIso.isNullOrBlank()
 
     val isPlayVerified: Boolean
         get() = !playVerifiedAtIso.isNullOrBlank()

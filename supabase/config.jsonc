@@ -496,6 +496,11 @@
     }
   },
   "functions": {
+    "check-play-launches": {
+      "enabled": true,
+      "verify_jwt": false,
+      "entrypoint": "./functions/check-play-launches/index.ts",
+    },
     "verify-deeplink-heartbeat": {
       "enabled": true,
       "verify_jwt": false,

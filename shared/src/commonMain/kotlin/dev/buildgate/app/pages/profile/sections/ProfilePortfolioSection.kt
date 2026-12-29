@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.pages.profile.model.PortfolioApp
-import dev.buildgate.app.pages.profile.model.PortfolioAppKind
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileSide
 import dev.buildgate.app.pages.profile.model.ProfileUiState
@@ -31,6 +30,10 @@ import org.jetbrains.compose.resources.stringResource
 object ProfilePortfolioSection : ProfileSection {
     override val key: String = "portfolio"
     override val side = ProfileSide.DEVELOPER
+
+    /** Nothing to add when another section already shows every app, except for the owner's Add button. */
+    override fun isVisible(state: ProfileUiState): Boolean =
+        state.isOwner || state.allApps.isEmpty() || state.allApps.any { it.ref !in state.highlightedAppRefs }
 
     @Composable
     override fun Content(state: ProfileUiState, actions: ProfileActions) {
@@ -59,8 +62,7 @@ object ProfilePortfolioSection : ProfileSection {
 
 @Composable
 private fun AppGroup(title: String, apps: List<PortfolioApp>, state: ProfileUiState, actions: ProfileActions) {
-    // The featured app already has its own section above.
-    val rows = apps.filter { it.ref != state.featuredApp?.ref }
+    val rows = apps.filter { it.ref !in state.highlightedAppRefs }
     if (rows.isEmpty()) return
     Column {
         BgSectionHeader(title)
@@ -84,12 +86,3 @@ private fun AppGroup(title: String, apps: List<PortfolioApp>, state: ProfileUiSt
         }
     }
 }
-
-/** Category, plus how full the test is while it is running. */
-@Composable
-internal fun PortfolioApp.statusLine(): String =
-    if (kind == PortfolioAppKind.TESTING && targetTesters > 0) {
-        stringResource(Res.string.profile_testing_status, category, activeTesters, targetTesters)
-    } else {
-        category
-    }

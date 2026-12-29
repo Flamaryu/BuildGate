@@ -450,6 +450,9 @@
     <string name="triage_role_owner">Propriétaire</string>
     <string name="triage_role_tester">Testeur</string>
     <string name="triage_role_live">En ligne</string>
+    <string name="triage_group_past">TESTS PASSÉS (%1$d)</string>
+    <string name="triage_past_left">Quitté</string>
+    <string name="triage_past_finished">Terminé</string>
     <string name="triage_btn_publish_new">+ Publier une nouvelle appli</string>
     <string name="triage_slots_count">%1$d/%2$d emplacements</string>
     <string name="triage_header_code">%1$s · code %2$d</string>
@@ -693,4 +696,15 @@
         <item quantity="one">%1$d appli testée</item>
         <item quantity="other">%1$d applis testées</item>
     </plurals>
+    <string name="live_unmarked_badge">Sur Play, non signalée ici</string>
+    <string name="live_unmarked_body">Nous avons trouvé cette app sur Google Play et mis fin à son test. Signalez-la en ligne, ou rouvrez le test si vous testez une mise à jour.</string>
+    <string name="triage_past_closed">Fermé</string>
+    <string name="test_closed_title">Le test est fermé</string>
+    <string name="test_closed_body">Les testeurs actifs avec au moins une validation ont reçu un Karma au prorata. Vous pouvez rouvrir le test à tout moment.</string>
+    <string name="test_over_message">Le test de cette app est terminé</string>
+    <string name="test_mark_live_btn">Signaler en ligne</string>
+    <string name="test_close_btn">Fermer le test</string>
+    <string name="test_close_dialog_title">Fermer le test de %1$s ?</string>
+    <string name="test_close_dialog_body">Le test se termine pour tout le monde. Les testeurs avec au moins un jour validé reçoivent un Karma au prorata.</string>
+    <string name="test_close_failed">Impossible de fermer le test. Réessayez.</string>
 </resources>

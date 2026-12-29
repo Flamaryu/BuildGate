@@ -47,8 +47,6 @@ import dev.buildgate.app.pages.profile.dialogs.UpsertShowcaseItemDialog
 import dev.buildgate.app.pages.profile.model.PortfolioApp
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
-import dev.buildgate.app.pages.profile.model.defaultProfileSide
-import dev.buildgate.app.pages.profile.model.profileSides
 import dev.buildgate.app.pages.profile.model.toPortfolioApp
 import dev.buildgate.app.pages.profile.model.ProfileSide
 import dev.buildgate.app.entities.testerprofile.model.TesterRecord
@@ -58,6 +56,7 @@ import dev.buildgate.app.pages.profile.playstats.PlayStoreStatsProvider
 import dev.buildgate.app.pages.profile.sections.DefaultProfileSections
 import dev.buildgate.app.pages.profile.sections.ProfileContentWidth
 import dev.buildgate.app.pages.profile.sections.ProfileSection
+import dev.buildgate.app.pages.profile.sections.layoutProfile
 import dev.buildgate.app.resources.Res
 import dev.buildgate.app.resources.common_back
 import dev.buildgate.app.resources.profile_featured_saved
@@ -143,10 +142,10 @@ fun DeveloperProfilePage(
         if (pid.isBlank()) emptyList() else allListings.filter { it.ownerId == pid }
     }
     val liveApps = remember(ownedListings) {
-        ownedListings.filter { it.isGraduated }.map { it.toPortfolioApp() }
+        ownedListings.filter { it.isLive }.map { it.toPortfolioApp() }
     }
     val testingApps = remember(ownedListings) {
-        ownedListings.filter { !it.isGraduated }.map { it.toPortfolioApp() }
+        ownedListings.filter { !it.isTestOver }.map { it.toPortfolioApp() }
     }
     val externalApps = remember(lookup?.showcaseItems) {
         lookup?.showcaseItems.orEmpty().map { it.toPortfolioApp() }
@@ -332,7 +331,8 @@ fun DeveloperProfilePage(
 
             else -> {
                 val shareUrl = DeepLinkRouter.buildShareableProfileUrl(profile.username)
-                val uiState = remember(
+                val layout = remember(
+                    sections,
                     profile,
                     isOwner,
                     isSignedIn,
@@ -345,10 +345,7 @@ fun DeveloperProfilePage(
                     testerRecord,
                     chosenSide
                 ) {
-                    val sides = profileSides(allPortfolioApps.size, testerRecord, isOwner)
-                    val preferred = chosenSide
-                        ?: defaultProfileSide(allPortfolioApps.size, profile.bugsTriagedCount, testerRecord)
-                    ProfileUiState(
+                    val base = ProfileUiState(
                         profile = profile,
                         isOwner = isOwner,
                         isSignedIn = isSignedIn,
@@ -358,10 +355,9 @@ fun DeveloperProfilePage(
                         externalApps = externalApps,
                         featuredApp = featuredApp,
                         playStats = playStatsMap,
-                        testerRecord = testerRecord,
-                        sides = sides,
-                        side = preferred.takeIf { it in sides } ?: sides.first()
+                        testerRecord = testerRecord
                     )
+                    layoutProfile(sections, base, chosenSide)
                 }
 
                 val actions = remember(shareUrl, profile.username) {
@@ -390,10 +386,6 @@ fun DeveloperProfilePage(
                     )
                 }
 
-                val visibleSections = remember(sections, uiState) {
-                    sections.filter { (it.side == null || it.side == uiState.side) && it.isVisible(uiState) }
-                }
-
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -405,7 +397,7 @@ fun DeveloperProfilePage(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         contentPadding = PaddingValues(bottom = 40.dp)
                     ) {
-                        items(visibleSections, key = { it.key }) { section ->
+                        items(layout.sections, key = { it.key }) { section ->
                             val sectionModifier = if (section.fullBleed) {
                                 Modifier.fillMaxWidth()
                             } else {
@@ -416,7 +408,7 @@ fun DeveloperProfilePage(
                                     .padding(top = 20.dp)
                             }
                             Box(modifier = sectionModifier) {
-                                section.Content(state = uiState, actions = actions)
+                                section.Content(state = layout.state, actions = actions)
                             }
                         }
                     }

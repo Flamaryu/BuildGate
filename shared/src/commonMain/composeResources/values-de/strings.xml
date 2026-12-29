@@ -450,6 +450,9 @@
     <string name="triage_role_owner">Besitzer</string>
     <string name="triage_role_tester">Tester</string>
     <string name="triage_role_live">Live</string>
+    <string name="triage_group_past">FRÜHERE TESTS (%1$d)</string>
+    <string name="triage_past_left">Verlassen</string>
+    <string name="triage_past_finished">Beendet</string>
     <string name="triage_btn_publish_new">+ Neue App veröffentlichen</string>
     <string name="triage_slots_count">%1$d/%2$d Plätze</string>
     <string name="triage_header_code">%1$s · Code %2$d</string>
@@ -693,4 +696,15 @@
         <item quantity="one">%1$d App getestet</item>
         <item quantity="other">%1$d Apps getestet</item>
     </plurals>
+    <string name="live_unmarked_badge">Live bei Play, hier nicht markiert</string>
+    <string name="live_unmarked_body">Wir haben diese App bei Google Play gefunden und den Test beendet. Markiere sie als live oder öffne den Test wieder, wenn du ein Update testest.</string>
+    <string name="triage_past_closed">Geschlossen</string>
+    <string name="test_closed_title">Der Test ist geschlossen</string>
+    <string name="test_closed_body">Aktive Tester mit mindestens einem Check-in haben anteiliges Karma erhalten. Du kannst den Test jederzeit wieder öffnen.</string>
+    <string name="test_over_message">Der Test dieser App ist beendet</string>
+    <string name="test_mark_live_btn">Als live markieren</string>
+    <string name="test_close_btn">Test schließen</string>
+    <string name="test_close_dialog_title">Test für %1$s schließen?</string>
+    <string name="test_close_dialog_body">Der Test endet für alle. Tester mit mindestens einem Check-in-Tag erhalten anteiliges Karma.</string>
+    <string name="test_close_failed">Der Test konnte nicht geschlossen werden. Versuche es erneut.</string>
 </resources>

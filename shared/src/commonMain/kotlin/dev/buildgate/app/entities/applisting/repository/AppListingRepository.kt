@@ -89,6 +89,8 @@ interface AppListingRepository {
         appId: String,
         graduationNote: String? = null
     ): Result<Unit>
+    /** Ends the test and pays its testers prorated Karma. */
+    suspend fun closeAppTesting(appId: String): Result<Unit>
     suspend fun reopenAppForBetaTesting(
         appId: String,
         newBuildVersion: String? = null,
@@ -421,6 +423,12 @@ class DemoAppListingRepository : AppListingRepository {
         }
     }
 
+    override suspend fun closeAppTesting(appId: String): Result<Unit> = runCatching {
+        listingsState.update { list ->
+            list.map { if (it.id == appId) it.copy(testingClosedAtIso = BuildGateClock.nowIso()) else it }
+        }
+    }
+
     override suspend fun reopenAppForBetaTesting(
         appId: String,
         newBuildVersion: String?,
@@ -431,6 +439,8 @@ class DemoAppListingRepository : AppListingRepository {
                 if (item.id == appId) {
                     item.copy(
                         graduatedAtIso = null,
+                        liveOnPlayAtIso = null,
+                        testingClosedAtIso = null,
                         graduationNote = null,
                         cohortStartedAtIso = null,
                         cohortEndsAtIso = null,

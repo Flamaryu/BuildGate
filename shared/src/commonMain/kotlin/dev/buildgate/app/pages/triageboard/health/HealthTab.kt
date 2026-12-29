@@ -38,10 +38,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.feedbackitem.model.FeedbackItem
+import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.resources.*
 import dev.buildgate.app.widgets.daystrip.DayStripPanel
 import dev.buildgate.app.widgets.daystrip.dayStripProgress
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -928,7 +930,7 @@ internal fun HealthTabContent(
         }
 
         DayStripPanel(title = "$enrolledCount Enrolled Testers · ${app.title}", state = dayStripProgress(bestStreak, app.targetDays))
-        if (app.isGraduated) {
+        if (app.isTestOver) {
             var showReopenDialog by remember(app.id) { mutableStateOf(false) }
             var reopenBuildVersion by remember(app.id, app.currentBuildVersion) { mutableStateOf(app.currentBuildVersion) }
             var reopenDays by remember(app.id, app.targetDays) { mutableStateOf(app.targetDays) }
@@ -1015,7 +1017,11 @@ internal fun HealthTabContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = if (app.isPlayVerified) {
+                        text = if (app.isLiveUnmarked) {
+                            stringResource(Res.string.live_unmarked_badge)
+                        } else if (!app.isGraduated) {
+                            stringResource(Res.string.test_closed_title)
+                        } else if (app.isPlayVerified) {
                             "✅ Play-Verified & Live on Google Play (${app.graduatedDateLabel ?: "Graduated"})"
                         } else {
                             "🏆 Approved & Live on Google Play (${app.graduatedDateLabel ?: "Graduated"})"
@@ -1025,11 +1031,24 @@ internal fun HealthTabContent(
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                     Text(
-                        text = "Removed from active testing queues and spotlighted in Discover → Live on Play.",
+                        text = when {
+                            app.isLiveUnmarked -> stringResource(Res.string.live_unmarked_body)
+                            !app.isGraduated -> stringResource(Res.string.test_closed_body)
+                            else -> "Removed from active testing queues and spotlighted in Discover → Live on Play."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.9f)
                     )
-                    OutlinedButton(
+                    if (!app.isGraduated) {
+                        Button(
+                            onClick = { showGraduateDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(stringResource(Res.string.test_mark_live_btn))
+                        }
+                    }
+                    if (app.isGraduated) OutlinedButton(
                         onClick = {
                             graduateNote = app.graduationNote ?: ""
                             showEditLaunchNoteDialog = true
@@ -1057,6 +1076,7 @@ internal fun HealthTabContent(
             ) {
                 Text("🏆 Mark Approved for Production (Remove from Queue)")
             }
+            CloseTestingButton(app, onShowMessage)
         }
         Button(
             onClick = onOpenProductionPacket,
@@ -1073,6 +1093,51 @@ internal fun HealthTabContent(
             Text("✏️ Edit Campaign, Build Version & Deep-Link Settings")
         }
     }
+}
+
+/** Ends the test without the app being live, after asking first. */
+@Composable
+private fun CloseTestingButton(app: AppListing, onShowMessage: (String) -> Unit) {
+    val repository: AppListingRepository = koinInject()
+    val scope = rememberCoroutineScope()
+    var isAsking by remember(app.id) { mutableStateOf(false) }
+    var isClosing by remember(app.id) { mutableStateOf(false) }
+
+    OutlinedButton(
+        onClick = { isAsking = true },
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Text(stringResource(Res.string.test_close_btn))
+    }
+    if (!isAsking) return
+    AlertDialog(
+        onDismissRequest = { if (!isClosing) isAsking = false },
+        title = { Text(stringResource(Res.string.test_close_dialog_title, app.title), fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(Res.string.test_close_dialog_body)) },
+        confirmButton = {
+            Button(
+                enabled = !isClosing,
+                onClick = {
+                    isClosing = true
+                    scope.launch {
+                        val result = repository.closeAppTesting(app.id)
+                        isClosing = false
+                        isAsking = false
+                        onShowMessage(
+                            result.fold(
+                                onSuccess = { getString(Res.string.test_closed_title) },
+                                onFailure = { it.message?.lineSequence()?.firstOrNull() ?: getString(Res.string.test_close_failed) }
+                            )
+                        )
+                    }
+                }
+            ) { Text(stringResource(Res.string.test_close_btn)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { isAsking = false }, enabled = !isClosing) { Text(stringResource(Res.string.common_cancel)) }
+        }
+    )
 }
 
 @Composable

@@ -12,7 +12,10 @@ import dev.buildgate.app.pages.profile.model.ProfileUiState
  * To add a new module (e.g. Follow, Changelog, Testimonials):
  *  1. Create an `object MyThingSection : ProfileSection` in this package.
  *  2. Add it to [DefaultProfileSections] where it should appear.
- * No other file needs to change. Reordering the list reorders the page.
+ * No other section needs to change. Reordering the list reorders the page.
+ *
+ * Sections never refer to each other. New data goes in [ProfileUiState]; a new kind of tap
+ * goes in [ProfileActions] and is handled by the page.
  */
 interface ProfileSection {
     /** Stable LazyColumn key. */
@@ -27,6 +30,9 @@ interface ProfileSection {
     /** Hide the module entirely for this state (e.g. no links, no featured app for visitors). */
     fun isVisible(state: ProfileUiState): Boolean = true
 
+    /** Apps this section shows in full, so app lists do not repeat them. */
+    fun highlightedAppRefs(state: ProfileUiState): Set<String> = emptySet()
+
     @Composable
     fun Content(state: ProfileUiState, actions: ProfileActions)
 }
@@ -36,6 +42,7 @@ internal val ProfileContentWidth = 760.dp
 
 /** Page order, top to bottom. */
 val DefaultProfileSections: List<ProfileSection> = listOf(
+    ProfileTopBarSection,
     ProfileHeroSection,
     ProfileLinksSection,
     ProfileSideTabsSection,

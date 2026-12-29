@@ -450,6 +450,9 @@
     <string name="triage_role_owner">मालिक</string>
     <string name="triage_role_tester">टेस्टर</string>
     <string name="triage_role_live">लाइव</string>
+    <string name="triage_group_past">पिछले परीक्षण (%1$d)</string>
+    <string name="triage_past_left">छोड़ दिया</string>
+    <string name="triage_past_finished">पूरा हुआ</string>
     <string name="triage_btn_publish_new">+ नया ऐप प्रकाशित करें</string>
     <string name="triage_slots_count">%1$d/%2$d स्लॉट</string>
     <string name="triage_header_code">%1$s · कोड %2$d</string>
@@ -693,4 +696,15 @@
         <item quantity="one">%1$d ऐप टेस्ट किया</item>
         <item quantity="other">%1$d ऐप टेस्ट किए</item>
     </plurals>
+    <string name="live_unmarked_badge">Play पर लाइव, यहाँ चिह्नित नहीं</string>
+    <string name="live_unmarked_body">हमें यह ऐप Google Play पर मिला और इसका परीक्षण समाप्त कर दिया। इसे लाइव चिह्नित करें, या अपडेट का परीक्षण कर रहे हैं तो परीक्षण फिर से खोलें।</string>
+    <string name="triage_past_closed">बंद</string>
+    <string name="test_closed_title">परीक्षण बंद है</string>
+    <string name="test_closed_body">कम से कम एक चेक-इन वाले सक्रिय टेस्टर्स को आनुपातिक Karma मिला। आप कभी भी परीक्षण फिर से खोल सकते हैं।</string>
+    <string name="test_over_message">इस ऐप का परीक्षण समाप्त हो गया है</string>
+    <string name="test_mark_live_btn">लाइव चिह्नित करें</string>
+    <string name="test_close_btn">परीक्षण बंद करें</string>
+    <string name="test_close_dialog_title">%1$s का परीक्षण बंद करें?</string>
+    <string name="test_close_dialog_body">परीक्षण सभी के लिए समाप्त होगा। कम से कम एक दिन चेक-इन करने वाले टेस्टर्स को आनुपातिक Karma मिलेगा।</string>
+    <string name="test_close_failed">परीक्षण बंद नहीं हो सका। फिर से कोशिश करें।</string>
 </resources>

@@ -36,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.applisting.model.AppListing
+import dev.buildgate.app.entities.enrollment.domain.TestStanding
+import dev.buildgate.app.entities.enrollment.domain.TestedListing
 import dev.buildgate.app.resources.*
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -50,6 +52,7 @@ internal fun DesktopAppSwitcherPanel(
     selectedApp: AppListing,
     ownedApps: List<AppListing>,
     enrolledApps: List<AppListing>,
+    pastTests: List<TestedListing>,
     onSelectApp: (String) -> Unit,
     onPublishNewApp: () -> Unit
 ) {
@@ -58,16 +61,19 @@ internal fun DesktopAppSwitcherPanel(
     var publishedExpanded by remember { mutableStateOf(true) }
     var testingExpanded by remember { mutableStateOf(true) }
     var graduatedExpanded by remember { mutableStateOf(false) }
+    var pastExpanded by remember { mutableStateOf(false) }
 
     val activeOwned = remember(ownedApps) { ownedApps.filter { !it.isGraduated } }
     val graduatedOwned = remember(ownedApps) { ownedApps.filter { it.isGraduated } }
     val activeEnrolled = remember(enrolledApps) { enrolledApps.filter { !it.isGraduated } }
-    val totalCount = ownedApps.size + activeEnrolled.size
+    val totalCount = ownedApps.size + activeEnrolled.size + pastTests.size
 
     val q = searchQuery.trim().lowercase()
     val filteredActiveOwned = activeOwned.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
     val filteredGraduatedOwned = graduatedOwned.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
     val filteredTesting = activeEnrolled.filter { q.isBlank() || it.title.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
+
+    val filteredPast = pastTests.filter { (app, _) -> q.isBlank() || app.title.lowercase().contains(q) || app.packageName.lowercase().contains(q) }
 
     if (isCollapsed) {
         Surface(
@@ -200,6 +206,28 @@ internal fun DesktopAppSwitcherPanel(
                         }
                     }
                 }
+
+                // Closed by default, so it never competes with work that is still open.
+                if (filteredPast.isNotEmpty()) {
+                    val isOpen = pastExpanded || q.isNotBlank() || pastTests.any { it.app.id == selectedApp.id }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    WorkspaceGroupHeader(
+                        label = stringResource(Res.string.triage_group_past, filteredPast.size),
+                        expanded = isOpen,
+                        accent = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onToggle = { pastExpanded = !pastExpanded }
+                    )
+                    if (isOpen) {
+                        filteredPast.forEach { (app, standing) ->
+                            AppSwitcherTile(
+                                app = app,
+                                isSelected = app.id == selectedApp.id,
+                                roleBadge = standing.label(),
+                                onClick = { onSelectApp(app.id) }
+                            )
+                        }
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -214,6 +242,17 @@ internal fun DesktopAppSwitcherPanel(
         }
     }
 }
+
+@Composable
+private fun TestStanding.label(): String = stringResource(
+    when (this) {
+        TestStanding.RUNNING -> Res.string.triage_role_tester
+        TestStanding.FINISHED -> Res.string.triage_past_finished
+        TestStanding.LEFT -> Res.string.triage_past_left
+        TestStanding.WENT_LIVE -> Res.string.triage_role_live
+        TestStanding.CLOSED -> Res.string.triage_past_closed
+    }
+)
 
 @Composable
 internal fun WorkspaceGroupHeader(
@@ -313,7 +352,12 @@ internal fun AppSwitcherTile(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (app.isGraduated) stringResource(Res.string.discover_graduated_badge) else stringResource(Res.string.triage_slots_count, app.activeTestersCount, app.targetTesters),
+                        text = when {
+                            app.isGraduated -> stringResource(Res.string.discover_graduated_badge)
+                            app.isLiveUnmarked -> stringResource(Res.string.live_unmarked_badge)
+                            app.isTestOver -> stringResource(Res.string.test_closed_title)
+                            else -> stringResource(Res.string.triage_slots_count, app.activeTestersCount, app.targetTesters)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -343,6 +387,7 @@ internal fun GroupedAppPickerBar(
     canTriage: Boolean,
     ownedApps: List<AppListing>,
     enrolledApps: List<AppListing>,
+    pastTests: List<TestedListing>,
     onSelectApp: (String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -350,7 +395,7 @@ internal fun GroupedAppPickerBar(
     val activeOwned = remember(ownedApps) { ownedApps.filter { !it.isGraduated } }
     val graduatedOwned = remember(ownedApps) { ownedApps.filter { it.isGraduated } }
     val activeEnrolled = remember(enrolledApps) { enrolledApps.filter { !it.isGraduated } }
-    val totalScoped = activeOwned.size + activeEnrolled.size + graduatedOwned.size
+    val totalScoped = activeOwned.size + activeEnrolled.size + graduatedOwned.size + pastTests.size
     val bgColors = dev.buildgate.app.shared.designsystem.LocalBgColors.current
 
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -515,6 +560,41 @@ internal fun GroupedAppPickerBar(
                                 text = "🏆 ${app.title} (${app.currentBuildVersion})" + if (isSelected) "  ✓" else "",
                                 fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
                                 color = if (isSelected) bgColors.doneText else MaterialTheme.colorScheme.onSurface
+                            )
+                        },
+                        onClick = {
+                            onSelectApp(app.id)
+                            expanded = false
+                            searchQuery = ""
+                        }
+                    )
+                }
+            }
+
+            // 4. Tests that are over: finished, left, or live now
+            val filteredPast = pastTests.filter { (app, _) -> q.isBlank() || app.title.lowercase().contains(q) || app.packageName.lowercase().contains(q) }
+            if (filteredPast.isNotEmpty()) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(Res.string.triage_group_past, filteredPast.size),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    onClick = {},
+                    enabled = false
+                )
+                filteredPast.forEach { (app, standing) ->
+                    val isSelected = app.id == selectedApp.id
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = "${app.title} (${standing.label()})" + if (isSelected) "  ✓" else "",
+                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         onClick = {

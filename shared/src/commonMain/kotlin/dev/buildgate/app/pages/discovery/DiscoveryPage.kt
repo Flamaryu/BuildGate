@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.discovery
 
+import dev.buildgate.app.entities.enrollment.domain.checkInsDue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,15 +72,12 @@ fun DiscoveryPage(
     val enrollments by enrollmentRepository.getEnrollmentsForTester(testerId).collectAsState(initial = emptyList())
     val todayUtc = BuildGateClock.todayUtcDate()
     val platformVerifier: PlatformVerifier = koinInject()
-    val dueTodayCount = enrollments.count { enr ->
-        val listing = listings.find { it.id == enr.appId }
-        listing != null && !listing.isGraduated && enr.lastVerifiedUtcDate != todayUtc && enr.currentStreak < listing.targetDays
-    }
+    val dueTodayCount = checkInsDue(enrollments, listings, todayUtc).size
     val testingApps = remember(listings) {
-        listings.filter { !it.isGraduated }.sortedBy { if (it.isRosterFull) 1 else 0 }
+        listings.filter { !it.isTestOver }.sortedBy { if (it.isRosterFull) 1 else 0 }
     }
     val shippedApps = remember(listings) {
-        listings.filter { it.isGraduated }.sortedByDescending { it.graduatedAtIso ?: "" }
+        listings.filter { it.isLive }.sortedByDescending { it.graduatedAtIso ?: it.liveOnPlayAtIso ?: "" }
     }
     var showShipped by remember { mutableStateOf(false) }
     var showKarmaSheet by remember { mutableStateOf(false) }

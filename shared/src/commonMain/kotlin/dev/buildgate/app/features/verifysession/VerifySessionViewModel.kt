@@ -1,6 +1,10 @@
 package dev.buildgate.app.features.verifysession
 
+import dev.buildgate.app.entities.enrollment.domain.checkInsDue
 import androidx.lifecycle.ViewModel
+import dev.buildgate.app.resources.Res
+import dev.buildgate.app.resources.test_over_message
+import org.jetbrains.compose.resources.getString
 import androidx.lifecycle.viewModelScope
 import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
@@ -253,6 +257,12 @@ class VerifySessionViewModel(
         }
         val sessionToken = _uiState.value.sessionToken.ifBlank { "bg_sess_${(100000..999999).random()}" }
         val enrollment = _uiState.value.enrollment
+        if (currentApp.isTestOver) {
+            viewModelScope.launch {
+                _eventChannel.send(SessionUiEvent.ShowMessage(getString(Res.string.test_over_message)))
+            }
+            return
+        }
         if (enrollment == null && currentApp.isRosterFull) {
             viewModelScope.launch {
                 _eventChannel.send(
@@ -319,14 +329,8 @@ class VerifySessionViewModel(
                     .filter { it.lastVerifiedUtcDate == todayUtc }
                     .map { it.appId }
                     .toSet()
-                val remainingEnrolled = testerEnrollments
-                    .filter {
-                        (it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE ||
-                            it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.PENDING_INSTALL) &&
-                            it.lastVerifiedUtcDate != todayUtc &&
-                            it.appId != currentApp.id
-                    }
-                    .mapNotNull { enr -> allListings.find { it.id == enr.appId && !it.isGraduated } }
+                val remainingEnrolled = checkInsDue(testerEnrollments, allListings, todayUtc)
+                    .filter { it.id != currentApp.id }
                 val orderedQueue = listOf(currentApp) + remainingEnrolled
                 val missionsMap = orderedQueue.associate { queuedApp ->
                     queuedApp.id to runCatching {

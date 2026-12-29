@@ -450,6 +450,9 @@
     <string name="triage_role_owner">オーナー</string>
     <string name="triage_role_tester">テスター</string>
     <string name="triage_role_live">公開中</string>
+    <string name="triage_group_past">過去のテスト (%1$d)</string>
+    <string name="triage_past_left">離脱</string>
+    <string name="triage_past_finished">完了</string>
     <string name="triage_btn_publish_new">+ 新しいアプリを公開</string>
     <string name="triage_slots_count">%1$d/%2$d スロット</string>
     <string name="triage_header_code">%1$s · コード %2$d</string>
@@ -687,4 +690,15 @@
     <plurals name="profile_proof_tested">
         <item quantity="other">アプリテスト%1$d件</item>
     </plurals>
+    <string name="live_unmarked_badge">Playで公開中（ここでは未設定）</string>
+    <string name="live_unmarked_body">Google Playでこのアプリを確認したため、テストを終了しました。公開済みに設定するか、アップデートのテスト中なら再開してください。</string>
+    <string name="triage_past_closed">終了</string>
+    <string name="test_closed_title">テストは終了しました</string>
+    <string name="test_closed_body">1回以上チェックインした参加中のテスターに日割りのKarmaを付与しました。テストはいつでも再開できます。</string>
+    <string name="test_over_message">このアプリのテストは終了しました</string>
+    <string name="test_mark_live_btn">公開済みにする</string>
+    <string name="test_close_btn">テストを終了</string>
+    <string name="test_close_dialog_title">%1$sのテストを終了しますか？</string>
+    <string name="test_close_dialog_body">全員のテストが終了します。1日以上チェックインしたテスターには日割りのKarmaが付与されます。</string>
+    <string name="test_close_failed">テストを終了できませんでした。もう一度お試しください。</string>
 </resources>

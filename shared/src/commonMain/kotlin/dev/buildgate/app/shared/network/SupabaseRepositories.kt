@@ -716,6 +716,13 @@ class SupabaseAppListingRepository(
         refreshAll()
     }
 
+    override suspend fun closeAppTesting(appId: String): Result<Unit> = runCatching {
+        runCatching { client.auth.awaitInitialization() }
+        val numericAppId = appId.toLongOrNull() ?: error("Invalid app ID")
+        client.postgrest.rpc("close_app_testing", buildJsonObject { put("p_app_id", numericAppId) })
+        refreshAll()
+    }
+
     override suspend fun reopenAppForBetaTesting(
         appId: String,
         newBuildVersion: String?,

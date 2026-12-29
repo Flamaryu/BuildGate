@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.dailyqueue
 
+import dev.buildgate.app.entities.enrollment.domain.runningTests
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,10 +100,7 @@ fun DailyQueuePage(
     val todayUtc = BuildGateClock.todayUtcDate()
 
     val enrolledApps = remember(allListings, enrollments) {
-        enrollments
-            .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.PENDING_INSTALL }
-            .sortedWith(compareBy({ it.enrolledAtIso }, { it.id }))
-            .mapNotNull { enr -> allListings.find { it.id == enr.appId && !it.isGraduated } }
+        runningTests(enrollments, allListings)
     }
 
     val coordinatorState by coordinator.state.collectAsState()

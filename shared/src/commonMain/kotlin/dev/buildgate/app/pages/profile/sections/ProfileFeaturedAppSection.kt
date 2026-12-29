@@ -43,6 +43,8 @@ object ProfileFeaturedAppSection : ProfileSection {
 
     override fun isVisible(state: ProfileUiState): Boolean = state.featuredApp != null
 
+    override fun highlightedAppRefs(state: ProfileUiState): Set<String> = setOfNotNull(state.featuredApp?.ref)
+
     @Composable
     override fun Content(state: ProfileUiState, actions: ProfileActions) {
         val app = state.featuredApp ?: return

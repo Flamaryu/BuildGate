@@ -1,5 +1,8 @@
 package dev.buildgate.app.features.triagefeedback
 
+import dev.buildgate.app.entities.enrollment.domain.appsByStanding
+import dev.buildgate.app.entities.enrollment.domain.TestedListing
+import dev.buildgate.app.entities.enrollment.domain.TestStanding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.buildgate.app.entities.applisting.model.AppBoostType
@@ -29,7 +32,10 @@ data class TriageUiState(
     val selectedAppId: String = "",
     val selectedApp: AppListing? = null,
     val ownedApps: List<AppListing> = emptyList(),
+    /** Tests still running. */
     val enrolledApps: List<AppListing> = emptyList(),
+    /** Tests they finished or left, and apps that have since gone live. */
+    val pastTests: List<TestedListing> = emptyList(),
     val availableApps: List<AppListing> = emptyList(),
     val enrollmentsForApp: List<Enrollment> = emptyList(),
     val items: List<FeedbackItem> = emptyList(),
@@ -74,6 +80,7 @@ class TriageFeedbackViewModel(
         val currentApp: AppListing?,
         val ownedApps: List<AppListing>,
         val enrolledApps: List<AppListing>,
+        val pastTests: List<TestedListing>,
         val scopedApps: List<AppListing>,
         val userId: String,
         val isSignedIn: Boolean
@@ -91,17 +98,13 @@ class TriageFeedbackViewModel(
             emptyList()
         }
         val ownedIds = owned.map { it.id }.toSet()
-        val enrolled = if (signedIn && uid.isNotBlank()) {
-            testerEnrollments
-                .mapNotNull { enr -> allApps.find { it.id == enr.appId } }
-                .filter { it.id !in ownedIds && !it.isGraduated }
-                .distinctBy { it.id }
-        } else {
-            emptyList()
-        }
+        // Empty when signed out, because there are no enrollments then.
+        val (running, past) = appsByStanding(testerEnrollments, allApps, except = ownedIds)
+            .partition { it.standing == TestStanding.RUNNING }
+        val enrolled = running.map { it.app }
         val activeOwned = owned.filter { !it.isGraduated }
         val graduatedOwned = owned.filter { it.isGraduated }
-        val scoped = activeOwned + enrolled + graduatedOwned
+        val scoped = activeOwned + enrolled + graduatedOwned + past.map { it.app }
 
         // If a specific appId/package was requested (e.g., from Discover -> View Known Issues),
         // allow viewing it read-only even if not owned/enrolled. Otherwise default to owned -> enrolled.
@@ -115,6 +118,7 @@ class TriageFeedbackViewModel(
             currentApp = currentApp,
             ownedApps = owned,
             enrolledApps = enrolled,
+            pastTests = past,
             scopedApps = scoped,
             userId = uid,
             isSignedIn = signedIn
@@ -156,6 +160,7 @@ class TriageFeedbackViewModel(
             selectedApp = currentApp,
             ownedApps = scope.ownedApps,
             enrolledApps = scope.enrolledApps,
+            pastTests = scope.pastTests,
             availableApps = scope.scopedApps,
             enrollmentsForApp = enrollments,
             items = filtered,

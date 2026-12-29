@@ -450,6 +450,9 @@
     <string name="triage_role_owner">소유자</string>
     <string name="triage_role_tester">테스터</string>
     <string name="triage_role_live">라이브</string>
+    <string name="triage_group_past">지난 테스트 (%1$d)</string>
+    <string name="triage_past_left">나감</string>
+    <string name="triage_past_finished">완료</string>
     <string name="triage_btn_publish_new">+ 새 앱 게시</string>
     <string name="triage_slots_count">슬롯 %1$d/%2$d</string>
     <string name="triage_header_code">%1$s · 코드 %2$d</string>
@@ -687,4 +690,15 @@
     <plurals name="profile_proof_tested">
         <item quantity="other">앱 %1$d개 테스트</item>
     </plurals>
+    <string name="live_unmarked_badge">Play 출시됨, 여기서는 미표시</string>
+    <string name="live_unmarked_body">Google Play에서 이 앱을 확인하여 테스트를 종료했습니다. 출시됨으로 표시하거나, 업데이트를 테스트 중이면 다시 여세요.</string>
+    <string name="triage_past_closed">종료됨</string>
+    <string name="test_closed_title">테스트가 종료되었습니다</string>
+    <string name="test_closed_body">한 번 이상 체크인한 활성 테스터에게 비례 Karma가 지급되었습니다. 언제든지 테스트를 다시 열 수 있습니다.</string>
+    <string name="test_over_message">이 앱의 테스트가 종료되었습니다</string>
+    <string name="test_mark_live_btn">출시됨으로 표시</string>
+    <string name="test_close_btn">테스트 종료</string>
+    <string name="test_close_dialog_title">%1$s 테스트를 종료할까요?</string>
+    <string name="test_close_dialog_body">모든 사람의 테스트가 종료됩니다. 하루 이상 체크인한 테스터는 비례 Karma를 받습니다.</string>
+    <string name="test_close_failed">테스트를 종료하지 못했습니다. 다시 시도하세요.</string>
 </resources>
