@@ -170,20 +170,22 @@ class AndroidPlatformVerifier(
 
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
         val now = System.currentTimeMillis()
-        // Query last 10 minutes so staying in a single game Activity for >60s still reports it as foreground
-        val events = usm.queryEvents(now - 600_000L, now) ?: return null
+        // An hour, because someone playing a single-screen game produces no new events.
+        val events = usm.queryEvents(now - 3_600_000L, now) ?: return null
         val event = UsageEvents.Event()
-        var lastForegroundPkg: String? = null
+        val tracker = ForegroundTracker()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
+            val pkg = event.packageName ?: continue
+            // The older names for ACTIVITY_RESUMED and ACTIVITY_PAUSED, with the same values.
             @Suppress("DEPRECATION")
-            val isResumed = event.eventType == UsageEvents.Event.ACTIVITY_RESUMED ||
-                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
-            if (isResumed && !event.packageName.isNullOrBlank()) {
-                lastForegroundPkg = event.packageName
+            when (event.eventType) {
+                UsageEvents.Event.MOVE_TO_FOREGROUND -> tracker.onResumed(pkg, event.className.orEmpty())
+                UsageEvents.Event.MOVE_TO_BACKGROUND -> tracker.onPaused(pkg, event.className.orEmpty())
             }
         }
-        return lastForegroundPkg == packageName
+        // Null means unknown (in between two apps, say), which leaves the timer as it was.
+        return tracker.foregroundPackage?.let { it == packageName }
     }
 
     override fun monotonicElapsedMs(): Long = SystemClock.elapsedRealtime()

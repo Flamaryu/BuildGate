@@ -6,11 +6,15 @@ import dev.buildgate.app.entities.dailyverification.model.VerificationMethod
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.feedbackitem.repository.FeedbackRepository
 import dev.buildgate.app.entities.testerprofile.model.KarmaReason
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 /**
@@ -37,49 +41,12 @@ class OverlayActionProcessor(
         activeScope = scope
 
         scope.launch {
-            QaMediaCaptureBus.overlaySubmissions.collect { sub ->
-                scope.launch {
-                    runCatching {
-                        val session = authRepo.getAuthSession().first()
-                        val authorId = session.user?.id?.takeIf { it.isNotBlank() }
-                            ?: sub.testerId.takeIf { it.isNotBlank() && it != "tester_1" }
-                            ?: GlobalQaSession.coordinator.state.value.testerId?.takeIf { it.isNotBlank() && it != "tester_1" }
-                            ?: if (session.isDemoMode) "tester_1" else error("Please sign in before submitting feedback")
-                        val authorUsername = session.profile?.username
-                            ?: session.user?.email?.substringBefore("@")
-                            ?: "Tester"
-
-                        val created = feedbackRepo.submitFeedback(
-                            appId = sub.appId,
-                            authorId = authorId,
-                            authorUsername = authorUsername,
-                            sessionId = sub.sessionToken,
-                            buildVersion = sub.buildVersion,
-                            category = sub.category,
-                            title = sub.title,
-                            description = sub.description,
-                            deviceMetadata = sub.deviceMetadata,
-                            screenshotBytes = sub.screenshotBytes,
-                            screenshotFileName = sub.screenshotFileName,
-                            videoClipBytes = sub.videoClipBytes,
-                            videoFileName = sub.videoFileName,
-                            mediaDurationMs = sub.mediaDurationMs,
-                            localPreviewUri = sub.localPreviewUri
-                        )
-                        val mediaNote = when {
-                            sub.videoClipBytes != null && !created.videoClipUrl.isNullOrBlank() -> " + 15s clip uploaded"
-                            sub.videoClipBytes != null -> " (clip upload failed, text saved)"
-                            sub.screenshotBytes != null && !created.screenshotUrl.isNullOrBlank() -> " + screenshot uploaded"
-                            sub.screenshotBytes != null -> " (screenshot upload failed, text saved)"
-                            else -> ""
-                        }
-                        QaMediaCaptureBus.publishStatusMessage("✅ Feedback saved$mediaNote")
-                    }.onFailure { err ->
-                        println("BuildGate overlay feedback submit failed: ${err.message}")
-                        QaMediaCaptureBus.publishStatusMessage("⚠️ Feedback failed: ${err.message ?: "unknown error"}")
-                    }
-                }
-            }
+            // A new report, a sign-in, or the app being opened: each is a chance to send what is waiting.
+            merge(
+                QaMediaCaptureBus.reportSaved,
+                authRepo.getAuthSession().map { it.user?.id }.distinctUntilChanged().map { },
+                GlobalQaSession.resumeTick.map { }
+            ).collect { sendSavedReports() }
         }
 
         scope.launch {
@@ -133,6 +100,53 @@ class OverlayActionProcessor(
                         QaMediaCaptureBus.publishStatusMessage("⚠️ Session log failed: ${err.message ?: "unknown error"}")
                     }
                 }
+            }
+        }
+    }
+
+    private suspend fun sendSavedReports() {
+        val store = QaMediaCaptureBus.reportStore
+        val ids = store.ids()
+        if (ids.isEmpty()) return
+        val session = authRepo.getAuthSession().first()
+        // Signing in calls this again.
+        val authorId = session.user?.id?.takeIf { it.isNotBlank() } ?: if (session.isDemoMode) "tester_1" else return
+        val authorUsername = session.profile?.username ?: "Tester"
+
+        for (id in ids) {
+            val report = store.load(id)?.takeIf { it.belongsTo(authorId) } ?: continue
+            try {
+                feedbackRepo.submitFeedback(
+                    appId = report.appId,
+                    authorId = authorId,
+                    authorUsername = authorUsername,
+                    sessionId = report.sessionToken,
+                    buildVersion = report.buildVersion,
+                    category = report.category,
+                    title = report.title,
+                    description = report.description,
+                    deviceMetadata = report.deviceMetadata,
+                    screenshotBytes = report.screenshotBytes,
+                    screenshotFileName = report.screenshotFileName,
+                    videoClipBytes = report.videoClipBytes,
+                    videoFileName = report.videoFileName,
+                    mediaDurationMs = report.mediaDurationMs,
+                    localPreviewUri = report.localPreviewUri
+                )
+                store.remove(id)
+                val mediaNote = when {
+                    report.videoClipBytes != null -> " + clip uploaded"
+                    report.screenshotBytes != null -> " + screenshot uploaded"
+                    else -> ""
+                }
+                QaMediaCaptureBus.publishStatusMessage("✅ Feedback saved$mediaNote")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("BuildGate overlay feedback submit failed: ${e.message}")
+                QaMediaCaptureBus.publishStatusMessage(
+                    "⚠️ Report not sent yet. It is saved on this phone and will be sent when you next open BuildGate."
+                )
             }
         }
     }

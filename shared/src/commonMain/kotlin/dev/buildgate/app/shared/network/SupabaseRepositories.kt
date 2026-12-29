@@ -1142,6 +1142,9 @@ class SupabaseAppListingRepository(
 }
 
 @Serializable
+private data class UsernameRow(val id: String, val username: String)
+
+@Serializable
 private data class RosterProfileRow(
     val id: String,
     val username: String = "",
@@ -1508,10 +1511,25 @@ class SupabaseFeedbackRepository(
                 }.getOrDefault(emptySet())
             } else emptySet()
 
+            val namesById = usernamesFor(items.map { it.authorId })
+            val knownNames = feedbackState.value.associate { it.authorId to it.authorUsername }
             feedbackState.value = items.map { item ->
-                item.copy(hasUserUpvoted = item.id in upvotedIds)
+                item.copy(
+                    hasUserUpvoted = item.id in upvotedIds,
+                    // The table only holds the author's id. If the lookup failed, keep the name already shown.
+                    authorUsername = namesById[item.authorId] ?: knownNames[item.authorId] ?: item.authorUsername
+                )
             }
         }
+    }
+
+    private suspend fun usernamesFor(userIds: List<String>): Map<String, String> {
+        val ids = userIds.distinct().ifEmpty { return emptyMap() }
+        return runCatching {
+            client.from("profiles").select(columns = Columns.list("id", "username")) {
+                filter { isIn("id", ids) }
+            }.decodeList<UsernameRow>().associate { it.id to it.username }
+        }.getOrDefault(emptyMap())
     }
 
     override fun getFeedbackForApp(appId: String): Flow<List<FeedbackItem>> {
@@ -1566,7 +1584,7 @@ class SupabaseFeedbackRepository(
             if (!r2Url.isNullOrBlank()) return r2Url
         }
 
-        // Seamless fallback to Supabase Storage (non-fatal so the bug report itself still saves!)
+        // Fall back to Supabase Storage
         return runCatching {
             val bucket = client.storage.from("feedback-media")
             val path = "$authorId/$appId/${BuildGateClock.nowEpochMs()}_$fileName"
@@ -1594,6 +1612,7 @@ class SupabaseFeedbackRepository(
         mediaDurationMs: Int?,
         localPreviewUri: String?
     ): FeedbackItem {
+        val numericAppId = appId.toLongOrNull() ?: error("This report has no valid app.")
         runCatching { client.auth.awaitInitialization() }
         if (client.auth.currentAccessTokenOrNull().isNullOrBlank()) {
             runCatching { client.auth.refreshCurrentSession() }
@@ -1604,18 +1623,21 @@ class SupabaseFeedbackRepository(
         val uploadedScreenshotUrl = if (screenshotBytes != null) {
             val name = screenshotFileName ?: "screenshot.webp"
             val mime = if (name.endsWith(".png", ignoreCase = true)) "image/png" else "image/webp"
+            // Sending the text alone would lose the picture for good. Failing lets the tester or the overlay retry.
             uploadMediaToR2OrSupabase(appId, effectiveAuthorId, screenshotBytes, name, mime)
+                ?: error("The screenshot could not be uploaded. Please try again.")
         } else null
 
         val uploadedVideoUrl = if (videoClipBytes != null) {
             val name = videoFileName ?: "clip.mp4"
             val mime = if (name.endsWith(".webm", ignoreCase = true)) "video/webm" else "video/mp4"
             uploadMediaToR2OrSupabase(appId, effectiveAuthorId, videoClipBytes, name, mime)
+                ?: error("The clip could not be uploaded. Please try again.")
         } else null
 
         val created = client.from("feedback_items").insert(
             InsertFeedbackPayload(
-                appId = appId.toLongOrNull() ?: 1L,
+                appId = numericAppId,
                 authorId = effectiveAuthorId,
                 buildVersion = buildVersion,
                 category = category.name,
@@ -1630,8 +1652,8 @@ class SupabaseFeedbackRepository(
             select()
         }.decodeSingle<FeedbackItem>()
 
-        refresh()
-        return created
+        scope.launch { refresh() }
+        return created.copy(authorUsername = authorUsername)
     }
 
     override suspend fun updateFeedbackStatus(feedbackId: String, newStatus: FeedbackStatus): StatusUpdateResult {
@@ -1685,14 +1707,7 @@ class SupabaseFeedbackRepository(
                 order("created_at", Order.ASCENDING)
             }.decodeList<FeedbackComment>()
 
-            val userIds = (rawComments.map { it.authorId } + rawComments.mapNotNull { it.replyToUserId }).distinct()
-            val namesById = if (userIds.isNotEmpty()) {
-                runCatching {
-                    client.from("profiles").select(columns = Columns.list("id", "username")) {
-                        filter { isIn("id", userIds) }
-                    }.decodeList<TesterProfile>().associate { it.id to it.username }
-                }.getOrDefault(emptyMap())
-            } else emptyMap()
+            val namesById = usernamesFor(rawComments.map { it.authorId } + rawComments.mapNotNull { it.replyToUserId })
 
             val enriched = rawComments
                 .filterNot { it.isFlagged }

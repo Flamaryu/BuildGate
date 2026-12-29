@@ -16,7 +16,10 @@ import dev.buildgate.app.app.navigation.DeepLinkRouter
 import dev.buildgate.app.notifications.BuildGateFirebaseMessagingService
 import dev.buildgate.app.overlay.QaOverlayService
 import dev.buildgate.app.shared.platform.initAndroidPlatformVerifier
+import dev.buildgate.app.shared.session.FileOverlayReportStore
 import dev.buildgate.app.shared.session.GlobalQaSession
+import dev.buildgate.app.shared.session.QaMediaCaptureBus
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -28,6 +31,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         initAndroidPlatformVerifier(this)
+        QaMediaCaptureBus.reportStore = FileOverlayReportStore(File(filesDir, "overlay_reports"))
         GlobalQaSession.coordinator.attachOverlayController(QaOverlayService.createBridge(this))
         requestPostNotificationsIfNeeded()
         BuildGateFirebaseMessagingService.syncFirebasePushTokenIfConfigured()

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import dev.buildgate.app.entities.auth.repository.AuthRepository
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
 import dev.buildgate.app.entities.testerprofile.model.TesterProfile
+import dev.buildgate.app.entities.testerprofile.model.TesterRecord
 import dev.buildgate.app.features.auth.AuthUiEvent
 import dev.buildgate.app.features.auth.AuthViewModel
 import dev.buildgate.app.resources.*
@@ -100,6 +101,12 @@ fun AccountPage(
     val activeTests = runningTests(enrollments, listings)
     val todayUtc = BuildGateClock.todayUtcDate()
     val dueTodayCount = checkInsDue(enrollments, listings, todayUtc).size
+    // The same record the public profile shows, so the two pages always agree.
+    val recordHandle = session.profile?.let { it.username.ifBlank { it.id } }.orEmpty()
+    var testerRecord by remember(activeUserId) { mutableStateOf<TesterRecord?>(null) }
+    LaunchedEffect(activeUserId, recordHandle, enrollments, listings) {
+        if (recordHandle.isNotBlank()) appListingRepo.getTesterRecord(recordHandle)?.let { testerRecord = it }
+    }
     var dialog by remember { mutableStateOf<AccountDialog?>(null) }
     var showKarmaSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -192,7 +199,7 @@ fun AccountPage(
                     KarmaHero(
                         profile = profile,
                         activeTestsCount = activeTests.size,
-                        verifiedDays = enrollments.sumOf { it.verifiedDaysCount },
+                        record = testerRecord,
                         onExplain = { showKarmaSheet = true },
                         modifier = section
                     )
@@ -394,7 +401,7 @@ private fun Identity(profile: TesterProfile, email: String, onOpenProfile: () ->
 private fun KarmaHero(
     profile: TesterProfile,
     activeTestsCount: Int,
-    verifiedDays: Int,
+    record: TesterRecord?,
     onExplain: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -403,8 +410,8 @@ private fun KarmaHero(
         Row(Modifier.widthIn(max = 520.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Fact(profile.trustedScore.toString(), stringResource(Res.string.account_stat_trust), Modifier.weight(1f))
             Fact(activeTestsCount.toString(), stringResource(Res.string.account_stat_active_tests), Modifier.weight(1f))
-            Fact(verifiedDays.toString(), stringResource(Res.string.account_stat_verified_days), Modifier.weight(1f))
-            Fact(profile.completedCampaignsCount.toString(), stringResource(Res.string.account_stat_finishes), Modifier.weight(1f))
+            Fact(record?.testDays?.toString() ?: "–", stringResource(Res.string.account_stat_verified_days), Modifier.weight(1f))
+            Fact(record?.testsFinished?.toString() ?: "–", stringResource(Res.string.account_stat_finishes), Modifier.weight(1f))
         }
         BgButton(stringResource(Res.string.common_how_it_works), onExplain, Modifier.padding(top = 4.dp))
     }

@@ -3,7 +3,9 @@ package dev.buildgate.app.overlay
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +44,12 @@ class QaCapturePermissionActivity : ComponentActivity() {
             finish()
             return
         }
-        projectionLauncher.launch(manager.createScreenCaptureIntent())
+        // The whole screen, because the permission lasts across every app in the queue.
+        val consentIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else {
+            manager.createScreenCaptureIntent()
+        }
+        projectionLauncher.launch(consentIntent)
     }
 }

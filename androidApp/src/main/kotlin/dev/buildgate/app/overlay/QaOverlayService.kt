@@ -16,6 +16,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.Image
 import android.media.ImageReader
 import android.media.MediaRecorder
 import android.media.projection.MediaProjection
@@ -29,6 +30,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -121,12 +123,14 @@ class QaOverlayService : Service() {
     private var lastRenderedPhase: QaSessionPhase? = null
 
     private var mediaProjection: MediaProjection? = null
-    private var activeVirtualDisplay: VirtualDisplay? = null
+    private var captureDisplay: VirtualDisplay? = null
     private var activeRecorder: MediaRecorder? = null
     private var recordingOutputFile: File? = null
     private var recordingStartedAtMs: Long = 0L
     private var isRecordingClip: Boolean = false
 
+    /** The app the draft below belongs to. */
+    private var draftAppId: String? = null
     private var pendingScreenshotBytes: ByteArray? = null
     private var pendingVideoBytes: ByteArray? = null
     private var pendingMediaDurationMs: Int? = null
@@ -156,6 +160,7 @@ class QaOverlayService : Service() {
                 }
             }
             val snap = GlobalQaSession.coordinator.evaluateProgress()
+            dropDraftOfPreviousApp(snap)
             if ((snap.phase == QaSessionPhase.READY_TO_VERIFY || snap.phase == QaSessionPhase.VERIFIED) &&
                 snap.activeApp != null &&
                 snap.pendingRequiredMissionsCount == 0
@@ -204,6 +209,15 @@ class QaOverlayService : Service() {
         val hasProjection = mediaProjection != null
         startForegroundSafely(buildNotification(currentSnap), withMediaProjection = hasProjection)
 
+        // Left over from a session that is gone (an old notification, a restart after a crash). A pill
+        // here would have no app to file reports against.
+        if (currentSnap.activeApp == null) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        dropDraftOfPreviousApp(currentSnap)
         ensureOverlayAttachedIfPermitted()
         mainHandler.removeCallbacks(tickerRunnable)
         mainHandler.post(tickerRunnable)
@@ -222,12 +236,13 @@ class QaOverlayService : Service() {
                     // Upgrade FGS type to MEDIA_PROJECTION BEFORE obtaining MediaProjection (Android 14+ rule)
                     startForegroundSafely(buildNotification(currentSnap), withMediaProjection = true)
                     val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
-                    mediaProjection?.stop()
-                    mediaProjection = mgr?.getMediaProjection(resCode, resData)?.also { proj ->
+                    endProjection()
+                    mediaProjection = runCatching { mgr?.getMediaProjection(resCode, resData) }.getOrNull()?.also { proj ->
                         proj.registerCallback(object : MediaProjection.Callback() {
                             override fun onStop() {
-                                releaseVirtualDisplayOnly()
-                                mediaProjection = null
+                                // Arrives late, when a newer capture may already have replaced this one.
+                                if (mediaProjection !== proj) return
+                                endProjection()
                             }
                         }, mainHandler)
                     }
@@ -239,7 +254,7 @@ class QaOverlayService : Service() {
                 }
             }
             ACTION_PAUSE_AND_OPEN_FORM -> {
-                clearPendingAttachments()
+                resetDraft()
                 GlobalQaSession.coordinator.pauseForFeedback("Paused from QA Overlay")
                 if (Settings.canDrawOverlays(this)) {
                     switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
@@ -248,6 +263,7 @@ class QaOverlayService : Service() {
                 }
             }
             ACTION_RESUME_SESSION -> {
+                resetDraft()
                 GlobalQaSession.coordinator.resumeFromFeedback()
                 switchOverlayMode(OverlayMode.COLLAPSED_PILL)
             }
@@ -276,7 +292,8 @@ class QaOverlayService : Service() {
         }
 
         updatePillAndNotificationText(GlobalQaSession.coordinator.state.value)
-        return START_STICKY
+        // The session lives in memory, so a restarted service would have nothing to show.
+        return START_NOT_STICKY
     }
 
     private fun startForegroundSafely(notification: Notification, withMediaProjection: Boolean) {
@@ -304,7 +321,7 @@ class QaOverlayService : Service() {
     }
 
     private fun captureOneTapScreenshot() {
-        val projection = mediaProjection ?: return
+        if (mediaProjection == null) return
         clearPendingAttachments()
         GlobalQaSession.coordinator.pauseForFeedback("Capturing QA screenshot")
 
@@ -318,70 +335,67 @@ class QaOverlayService : Service() {
             val density = metrics.densityDpi
 
             val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
-            val vd = projection.createVirtualDisplay(
-                "BuildGateShot",
-                width,
-                height,
-                density,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                reader.surface,
-                null,
-                mainHandler
-            )
-
-            mainHandler.postDelayed({
-                runCatching {
-                    val image = reader.acquireLatestImage()
-                    if (image != null) {
-                        val plane = image.planes[0]
-                        val buffer = plane.buffer
-                        val pixelStride = plane.pixelStride
-                        val rowStride = plane.rowStride
-                        val rowPadding = rowStride - pixelStride * width
-
-                        val bmp = Bitmap.createBitmap(
-                            width + rowPadding / pixelStride,
-                            height,
-                            Bitmap.Config.ARGB_8888
-                        )
-                        bmp.copyPixelsFromBuffer(buffer)
-                        val cropped = Bitmap.createBitmap(bmp, 0, 0, width, height)
-                        image.close()
-
-                        val bos = ByteArrayOutputStream()
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            cropped.compress(Bitmap.CompressFormat.WEBP_LOSSY, 82, bos)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            cropped.compress(Bitmap.CompressFormat.WEBP, 82, bos)
-                        }
-                        val bytes = bos.toByteArray()
-                        val file = File(cacheDir, "bg_shot_${System.currentTimeMillis()}.webp")
-                        file.writeBytes(bytes)
-
-                        pendingScreenshotBytes = bytes
-                        pendingVideoBytes = null
-                        pendingMediaDurationMs = null
-                        pendingPreviewPath = file.absolutePath
-                    }
-                }
-                vd?.release()
+            if (!showScreenOn(reader.surface, width, height, density)) {
                 reader.close()
                 rootOverlayContainer?.visibility = View.VISIBLE
-
-                if (Settings.canDrawOverlays(this)) {
-                    switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
-                } else {
-                    publishDraftToBus()
-                    openBuildGateTriageScreen(GlobalQaSession.coordinator.state.value.activeApp?.id ?: "app_1")
-                }
-            }, 180L)
+                recoverFromFailedCapture(ACTION_CAPTURE_SCREENSHOT)
+                return@postDelayed
+            }
+            awaitScreenshot(reader, width, height, attemptsLeft = 6)
         }, 100L)
     }
 
+    /** The first frame can take a moment, longer on a slow phone. */
+    private fun awaitScreenshot(reader: ImageReader, width: Int, height: Int, attemptsLeft: Int) {
+        mainHandler.postDelayed({
+            val image = runCatching { reader.acquireLatestImage() }.getOrNull()
+            if (image == null && attemptsLeft > 1) {
+                awaitScreenshot(reader, width, height, attemptsLeft - 1)
+                return@postDelayed
+            }
+            if (image != null) runCatching { image.use { keepScreenshot(it, width, height) } }
+            disconnectScreen()
+            reader.close()
+            rootOverlayContainer?.visibility = View.VISIBLE
+            if (pendingScreenshotBytes == null) {
+                showToast("Screenshot failed. You can still send the report without it.")
+            }
+
+            if (Settings.canDrawOverlays(this)) {
+                switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
+            } else {
+                publishDraftToBus()
+                openBuildGateTriageScreen(GlobalQaSession.coordinator.state.value.activeApp?.id ?: "app_1")
+            }
+        }, 180L)
+    }
+
+    private fun keepScreenshot(image: Image, width: Int, height: Int) {
+        val plane = image.planes[0]
+        val rowPadding = plane.rowStride - plane.pixelStride * width
+        val bmp = Bitmap.createBitmap(width + rowPadding / plane.pixelStride, height, Bitmap.Config.ARGB_8888)
+        bmp.copyPixelsFromBuffer(plane.buffer)
+        val cropped = Bitmap.createBitmap(bmp, 0, 0, width, height)
+
+        val bos = ByteArrayOutputStream()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            cropped.compress(Bitmap.CompressFormat.WEBP_LOSSY, 82, bos)
+        } else {
+            @Suppress("DEPRECATION")
+            cropped.compress(Bitmap.CompressFormat.WEBP, 82, bos)
+        }
+        val bytes = bos.toByteArray()
+        val file = File(cacheDir, "bg_shot_${System.currentTimeMillis()}.webp")
+        file.writeBytes(bytes)
+
+        pendingScreenshotBytes = bytes
+        pendingVideoBytes = null
+        pendingMediaDurationMs = null
+        pendingPreviewPath = file.absolutePath
+    }
+
     private fun startScreenClip15s() {
-        val projection = mediaProjection ?: return
-        if (isRecordingClip) return
+        if (mediaProjection == null || isRecordingClip) return
         clearPendingAttachments()
 
         val outFile = File(cacheDir, "bg_clip_${System.currentTimeMillis()}.mp4")
@@ -406,16 +420,7 @@ class QaOverlayService : Service() {
             recorder.setOutputFile(outFile.absolutePath)
             recorder.prepare()
 
-            activeVirtualDisplay = projection.createVirtualDisplay(
-                "BuildGateClip",
-                width,
-                height,
-                density,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                recorder.surface,
-                null,
-                mainHandler
-            )
+            check(showScreenOn(recorder.surface, width, height, density))
             recorder.start()
             true
         }.getOrDefault(false)
@@ -430,7 +435,9 @@ class QaOverlayService : Service() {
             mainHandler.postDelayed(autoStopClipRunnable, MAX_CLIP_DURATION_MS)
             updatePillAndNotificationText(GlobalQaSession.coordinator.state.value)
         } else {
+            disconnectScreen()
             runCatching { recorder.release() }
+            recoverFromFailedCapture(ACTION_RECORD_CLIP_15S)
         }
     }
 
@@ -440,11 +447,7 @@ class QaOverlayService : Service() {
         isRecordingClip = false
 
         val elapsed = (SystemClock.elapsedRealtime() - recordingStartedAtMs).toInt().coerceIn(1000, 15_000)
-        runCatching { activeRecorder?.stop() }
-        runCatching { activeRecorder?.reset() }
-        runCatching { activeRecorder?.release() }
-        activeRecorder = null
-        releaseVirtualDisplayOnly()
+        finishRecorder()
 
         val clipFile = recordingOutputFile
         recordingOutputFile = null
@@ -669,7 +672,7 @@ class QaOverlayService : Service() {
                     else startScreenClip15s()
                 })
                 card.addView(menuButton("📝 Log Feedback / Bug (Pause)") {
-                    clearPendingAttachments()
+                    resetDraft()
                     GlobalQaSession.coordinator.pauseForFeedback("Quick QA Feedback")
                     switchOverlayMode(OverlayMode.INLINE_BUG_SHEET)
                 })
@@ -987,11 +990,7 @@ class QaOverlayService : Service() {
                     text = "Cancel & Resume"
                     isAllCaps = false
                     setOnClickListener {
-                        prefilledBugTitle = ""
-                        prefilledBugDesc = ""
-                        pendingFailedMissionId = null
-                        selectedFeedbackCategory = FeedbackCategory.BUG
-                        clearPendingAttachments()
+                        resetDraft()
                         GlobalQaSession.coordinator.resumeFromFeedback()
                         switchOverlayMode(OverlayMode.COLLAPSED_PILL)
                     }
@@ -1009,10 +1008,13 @@ class QaOverlayService : Service() {
                         }
                         val issueTitle = titleInput.text?.toString()?.trim().orEmpty()
                             .ifBlank { "$defaultTitlePrefix on $appTitle" }
+                            // The server refuses titles and descriptions under three characters.
+                            .let { if (it.length < 3) "$defaultTitlePrefix: $it" else it }
                         val issueDesc = descInput.text?.toString()?.trim().orEmpty()
                             .ifBlank { "Captured directly via BuildGate Floating QA Overlay." }
+                            .let { if (it.length < 3) "$issueTitle: $it" else it }
 
-                        if (activeApp != null) {
+                        val isStored = activeApp != null &&
                             QaMediaCaptureBus.submitFromOverlay(
                                 OverlayBugSubmission(
                                     appId = activeApp.id,
@@ -1031,6 +1033,10 @@ class QaOverlayService : Service() {
                                     localPreviewUri = pendingPreviewPath
                                 )
                             )
+                        if (!isStored) {
+                            // Leave the form open so nothing typed is lost.
+                            showToast("The report could not be saved. Please try again.")
+                            return@setOnClickListener
                         }
                         val failedMissionId = pendingFailedMissionId
                         pendingFailedMissionId = null
@@ -1054,10 +1060,7 @@ class QaOverlayService : Service() {
                                 android.widget.Toast.LENGTH_SHORT
                             ).show()
                         }
-                        prefilledBugTitle = ""
-                        prefilledBugDesc = ""
-                        selectedFeedbackCategory = FeedbackCategory.BUG
-                        clearPendingAttachments()
+                        resetDraft()
                         GlobalQaSession.coordinator.resumeFromFeedback()
                         switchOverlayMode(OverlayMode.COLLAPSED_PILL)
                     }
@@ -1069,6 +1072,40 @@ class QaOverlayService : Service() {
                 container.addView(sheet)
             }
         }
+    }
+
+    private fun resetDraft() {
+        prefilledBugTitle = ""
+        prefilledBugDesc = ""
+        pendingFailedMissionId = null
+        selectedFeedbackCategory = FeedbackCategory.BUG
+        clearPendingAttachments()
+    }
+
+    /** When the queue moves on, an unfinished draft must not end up filed against the next app. */
+    private fun dropDraftOfPreviousApp(snap: ActiveQaSessionState) {
+        val appId = snap.activeApp?.id ?: return
+        val previous = draftAppId
+        draftAppId = appId
+        if (previous == null || previous == appId) return
+
+        if (isRecordingClip) {
+            mainHandler.removeCallbacks(autoStopClipRunnable)
+            isRecordingClip = false
+            finishRecorder()
+            recordingOutputFile?.delete()
+            recordingOutputFile = null
+        }
+        resetDraft()
+        if (overlayMode != OverlayMode.COLLAPSED_PILL) switchOverlayMode(OverlayMode.COLLAPSED_PILL)
+    }
+
+    private fun finishRecorder() {
+        runCatching { activeRecorder?.stop() }
+        disconnectScreen()
+        runCatching { activeRecorder?.reset() }
+        runCatching { activeRecorder?.release() }
+        activeRecorder = null
     }
 
     private fun clearPendingAttachments() {
@@ -1421,18 +1458,60 @@ class QaOverlayService : Service() {
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
-    private fun releaseVirtualDisplayOnly() {
-        runCatching { activeVirtualDisplay?.release() }
-        activeVirtualDisplay = null
+    /**
+     * Android 14 and later allow one virtual display per permission. So one display lasts the whole
+     * session, and is only connected to a [surface] while the tester is taking a screenshot or clip.
+     */
+    private fun showScreenOn(surface: Surface, width: Int, height: Int, density: Int): Boolean = runCatching {
+        val existing = captureDisplay
+        if (existing != null) {
+            existing.resize(width, height, density)
+            existing.surface = surface
+        } else {
+            captureDisplay = checkNotNull(
+                mediaProjection?.createVirtualDisplay(
+                    "BuildGateCapture", width, height, density,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, surface, null, mainHandler
+                )
+            )
+        }
+    }.isSuccess
+
+    /** Nothing on screen is captured from here until the next tap. */
+    private fun disconnectScreen() {
+        runCatching { captureDisplay?.surface = null }
+    }
+
+    /** Ends the permission. The next capture asks again. */
+    private fun endProjection() {
+        runCatching { captureDisplay?.release() }
+        captureDisplay = null
+        val projection = mediaProjection ?: return
+        mediaProjection = null
+        runCatching { projection.stop() }
+    }
+
+    private fun recoverFromFailedCapture(action: String) {
+        // A permission that worked before has run out, so ask again. A new one that fails would only loop.
+        val hadWorked = captureDisplay != null
+        endProjection()
+        if (hadWorked) {
+            requestMediaProjectionConsent(action)
+        } else {
+            GlobalQaSession.coordinator.resumeFromFeedback()
+            showToast("The screen could not be captured. Please try again.")
+        }
+    }
+
+    private fun showToast(message: String) {
+        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun tearDownOverlayAndProjection() {
         mainHandler.removeCallbacksAndMessages(null)
         runCatching { activeRecorder?.release() }
         activeRecorder = null
-        releaseVirtualDisplayOnly()
-        runCatching { mediaProjection?.stop() }
-        mediaProjection = null
+        endProjection()
 
         val wm = windowManager
         val view = rootOverlayContainer
