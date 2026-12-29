@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.discovery
 
+import dev.buildgate.app.features.refresh.PullToRefresh
 import dev.buildgate.app.entities.enrollment.domain.checkInsDue
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -120,90 +121,92 @@ fun DiscoveryPage(
             },
             containerColor = MaterialTheme.colorScheme.background
         ) { innerPadding ->
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentPadding = PaddingValues(start = SideMargin, end = SideMargin, top = 4.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                item(key = "hero") {
-                    TodayHero(
-                        dueTodayCount = dueTodayCount,
-                        hasJoinedATest = enrollments.isNotEmpty(),
-                        isPhone = isPhone,
-                        onOpenDailyQueue = onOpenDailyQueue,
-                        onPublish = onOpenPublishWizard,
-                        onExplainRanking = { showKarmaSheet = true },
-                        modifier = Modifier.widthIn(max = DiscoverMaxWidth)
-                    )
-                }
-
-                item(key = "tabs") {
-                    Column(
-                        modifier = Modifier.widthIn(max = DiscoverMaxWidth).fillMaxWidth().padding(top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(20.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            BgTab(stringResource(Res.string.discover_tab_closed_tests, testingApps.size), !showShipped, { showShipped = false })
-                            BgTab(stringResource(Res.string.discover_tab_live_on_play, shippedApps.size), showShipped, { showShipped = true })
-                        }
-                        if (showShipped) {
-                            BgSectionHeader(
-                                stringResource(Res.string.discover_section_graduated),
-                                supporting = stringResource(Res.string.discover_graduated_policy_note)
-                            )
-                        } else {
-                            BgSectionHeader(
-                                stringResource(Res.string.discover_section_closed),
-                                supporting = stringResource(
-                                    Res.string.discover_count_open_total,
-                                    testingApps.count { !it.isRosterFull },
-                                    testingApps.size
-                                )
-                            )
-                        }
-                    }
-                }
-
-                if (showShipped && shippedApps.isEmpty()) {
-                    item(key = "none-shipped") {
-                        BgEmptyState(
-                            title = stringResource(Res.string.discover_empty_graduated_title),
-                            body = stringResource(Res.string.discover_empty_graduated_body),
+            PullToRefresh(Modifier.fillMaxSize().padding(innerPadding)) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = SideMargin, end = SideMargin, top = 4.dp, bottom = 32.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    item(key = "hero") {
+                        TodayHero(
+                            dueTodayCount = dueTodayCount,
+                            hasJoinedATest = enrollments.isNotEmpty(),
+                            isPhone = isPhone,
+                            onOpenDailyQueue = onOpenDailyQueue,
+                            onPublish = onOpenPublishWizard,
+                            onExplainRanking = { showKarmaSheet = true },
                             modifier = Modifier.widthIn(max = DiscoverMaxWidth)
                         )
                     }
-                }
 
-                val shown = if (showShipped) shippedApps else testingApps
-                items(shown.chunked(columns), key = { row -> row.first().id }) { row ->
-                    Row(
-                        modifier = Modifier.widthIn(max = DiscoverMaxWidth).fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        row.forEach { app ->
-                            val cell = Modifier.weight(1f).fillMaxHeight()
+                    item(key = "tabs") {
+                        Column(
+                            modifier = Modifier.widthIn(max = DiscoverMaxWidth).fillMaxWidth().padding(top = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                BgTab(stringResource(Res.string.discover_tab_closed_tests, testingApps.size), !showShipped, { showShipped = false })
+                                BgTab(stringResource(Res.string.discover_tab_live_on_play, shippedApps.size), showShipped, { showShipped = true })
+                            }
                             if (showShipped) {
-                                ShippedAppCard(
-                                    listing = app,
-                                    onOpenPlayStore = { platformVerifier.openExternalUrl(app.resolvedPlayStoreUrl) },
-                                    onOpenDeveloper = onOpenDeveloperProfile,
-                                    modifier = cell
+                                BgSectionHeader(
+                                    stringResource(Res.string.discover_section_graduated),
+                                    supporting = stringResource(Res.string.discover_graduated_policy_note)
                                 )
                             } else {
-                                TestingAppCard(
-                                    listing = app,
-                                    strip = enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app.targetDays),
-                                    onOpen = { openApp(app) },
-                                    onOpenDeveloper = onOpenDeveloperProfile,
-                                    modifier = cell
+                                BgSectionHeader(
+                                    stringResource(Res.string.discover_section_closed),
+                                    supporting = stringResource(
+                                        Res.string.discover_count_open_total,
+                                        testingApps.count { !it.isRosterFull },
+                                        testingApps.size
+                                    )
                                 )
                             }
                         }
-                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+
+                    if (showShipped && shippedApps.isEmpty()) {
+                        item(key = "none-shipped") {
+                            BgEmptyState(
+                                title = stringResource(Res.string.discover_empty_graduated_title),
+                                body = stringResource(Res.string.discover_empty_graduated_body),
+                                modifier = Modifier.widthIn(max = DiscoverMaxWidth)
+                            )
+                        }
+                    }
+
+                    val shown = if (showShipped) shippedApps else testingApps
+                    items(shown.chunked(columns), key = { row -> row.first().id }) { row ->
+                        Row(
+                            modifier = Modifier.widthIn(max = DiscoverMaxWidth).fillMaxWidth().height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            row.forEach { app ->
+                                val cell = Modifier.weight(1f).fillMaxHeight()
+                                if (showShipped) {
+                                    ShippedAppCard(
+                                        listing = app,
+                                        onOpenPlayStore = { platformVerifier.openExternalUrl(app.resolvedPlayStoreUrl) },
+                                        onOpenDeveloper = onOpenDeveloperProfile,
+                                        modifier = cell
+                                    )
+                                } else {
+                                    TestingAppCard(
+                                        listing = app,
+                                        strip = enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app.targetDays),
+                                        onOpen = { openApp(app) },
+                                        onOpenDeveloper = onOpenDeveloperProfile,
+                                        modifier = cell
+                                    )
+                                }
+                            }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.dailyqueue
 
+import dev.buildgate.app.features.refresh.PullToRefresh
 import dev.buildgate.app.entities.enrollment.domain.runningTests
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -166,114 +167,116 @@ fun DailyQueuePage(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = modifier
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            if (enrolledApps.isEmpty()) {
-                item {
-                    BgEmptyState(
-                        title = stringResource(Res.string.queue_empty_title),
-                        body = stringResource(Res.string.queue_empty_body),
-                        actionText = stringResource(Res.string.queue_btn_browse_discovery),
-                        onAction = onBrowseDiscovery,
+        PullToRefresh(Modifier.fillMaxSize().padding(innerPadding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (enrolledApps.isEmpty()) {
+                    item {
+                        BgEmptyState(
+                            title = stringResource(Res.string.queue_empty_title),
+                            body = stringResource(Res.string.queue_empty_body),
+                            actionText = stringResource(Res.string.queue_btn_browse_discovery),
+                            onAction = onBrowseDiscovery,
+                            modifier = Modifier.widthIn(max = QueueMaxWidth)
+                        )
+                    }
+                    return@LazyColumn
+                }
+
+                item(key = "progress") {
+                    TodayProgress(
+                        done = doneTodayCount,
+                        total = enrolledApps.size,
                         modifier = Modifier.widthIn(max = QueueMaxWidth)
                     )
                 }
-                return@LazyColumn
-            }
 
-            item(key = "progress") {
-                TodayProgress(
-                    done = doneTodayCount,
-                    total = enrolledApps.size,
-                    modifier = Modifier.widthIn(max = QueueMaxWidth)
-                )
-            }
-
-            if (currentQueueApp != null) {
-                item(key = "current") {
-                    Box(Modifier.widthIn(max = QueueMaxWidth)) {
-                        if (!sessionState.supportsDeviceVerification) {
-                            val shareUrl = DeepLinkRouter.buildShareableCampaignUrl(currentQueueApp.packageName)
-                            QrHandoffCard(
-                                appTitle = currentQueueApp.title,
-                                shareableUrl = shareUrl,
-                                androidDeepLink = DeepLinkRouter.buildAndroidDeepLinkUrl(currentQueueApp.packageName),
-                                onCopyUrl = {
-                                    platformVerifier.copyToClipboard("BuildGate Queue Link", "buildgate://queue")
-                                    scope.launch { snackbarHostState.showSnackbar(getString(Res.string.queue_web_copied_link)) }
-                                },
-                                onOpenGoogleGroup = { verifySessionViewModel.openGoogleGroupAndMarkJoined() },
-                                onOpenPlayOptIn = { verifySessionViewModel.openPlayOptInAndMarkAccepted() },
-                                copyLabel = stringResource(Res.string.queue_btn_copy_phone_link),
-                                onOpenDevHub = { onOpenTriageForApp(currentQueueApp.id) }
-                            )
-                        } else if (sessionState.selectedApp?.id == currentQueueApp.id) {
-                            DailyCheckInCard(
-                                app = currentQueueApp,
-                                strip = stripFor(currentQueueApp),
-                                isEnrolled = sessionState.enrollment != null,
-                                isInstalled = sessionState.isInstalled,
-                                installedVersionLabel = sessionState.packageInfo.versionName,
-                                hasJoinedGoogleGroup = sessionState.hasJoinedGoogleGroup,
-                                hasAcceptedPlayOptIn = sessionState.hasAcceptedPlayOptIn,
-                                isSessionRunning = sessionState.isSessionRunning,
-                                isSessionPaused = sessionState.isSessionPaused,
-                                isTargetBackgrounded = sessionState.isTargetBackgrounded,
-                                secondsRemaining = sessionState.secondsRemaining,
-                                isReadyToClaim = sessionState.isReadyToClaim,
-                                isVerifiedToday = sessionState.isVerifiedToday,
-                                canDrawOverlays = sessionState.canDrawOverlays,
-                                hasUsageStatsPermission = sessionState.hasUsageStatsPermission,
-                                missions = sessionState.missions,
-                                onToggleMission = { verifySessionViewModel.toggleMission(it) },
-                                onStartSessionClick = { verifySessionViewModel.startDailyTestSession() },
-                                onClaimSessionClick = { verifySessionViewModel.claimCompletedSession() },
-                                onReturnToAppClick = { verifySessionViewModel.returnToTargetApp() },
-                                onOpenGoogleGroupClick = { verifySessionViewModel.openGoogleGroupAndMarkJoined() },
-                                onOptInClick = { verifySessionViewModel.openPlayOptInAndMarkAccepted() },
-                                onRefreshInstallClick = { verifySessionViewModel.refreshInstallStatus() },
-                                onEnableOverlayClick = { verifySessionViewModel.requestOverlayPermission() },
-                                onEnableUsageAccessClick = { verifySessionViewModel.requestUsageStatsPermission() },
-                                onDeveloperClick = onOpenDeveloperProfile,
-                                onReportBug = {
-                                    verifySessionViewModel.pauseSessionForFeedback("Paused from Queue to log bug")
-                                    onOpenTriageForApp(currentQueueApp.id)
-                                },
-                                onSkip = if (enrolledApps.size > 1) {
-                                    {
-                                        val skipped = coordinator.skipCurrentQueuedApp()
-                                        currentIndex = enrolledApps.indexOfFirst { it.id == skipped?.id }
-                                            .takeIf { it >= 0 } ?: ((safeIndex + 1) % enrolledApps.size)
-                                    }
-                                } else null,
-                                nextAppTitle = nextDueApp?.title,
-                                onNextApp = { currentIndex = enrolledApps.indexOf(nextDueApp).coerceAtLeast(0) },
-                                onLeaveTest = { pendingUnenrollApp = currentQueueApp }
-                            )
+                if (currentQueueApp != null) {
+                    item(key = "current") {
+                        Box(Modifier.widthIn(max = QueueMaxWidth)) {
+                            if (!sessionState.supportsDeviceVerification) {
+                                val shareUrl = DeepLinkRouter.buildShareableCampaignUrl(currentQueueApp.packageName)
+                                QrHandoffCard(
+                                    appTitle = currentQueueApp.title,
+                                    shareableUrl = shareUrl,
+                                    androidDeepLink = DeepLinkRouter.buildAndroidDeepLinkUrl(currentQueueApp.packageName),
+                                    onCopyUrl = {
+                                        platformVerifier.copyToClipboard("BuildGate Queue Link", "buildgate://queue")
+                                        scope.launch { snackbarHostState.showSnackbar(getString(Res.string.queue_web_copied_link)) }
+                                    },
+                                    onOpenGoogleGroup = { verifySessionViewModel.openGoogleGroupAndMarkJoined() },
+                                    onOpenPlayOptIn = { verifySessionViewModel.openPlayOptInAndMarkAccepted() },
+                                    copyLabel = stringResource(Res.string.queue_btn_copy_phone_link),
+                                    onOpenDevHub = { onOpenTriageForApp(currentQueueApp.id) }
+                                )
+                            } else if (sessionState.selectedApp?.id == currentQueueApp.id) {
+                                DailyCheckInCard(
+                                    app = currentQueueApp,
+                                    strip = stripFor(currentQueueApp),
+                                    isEnrolled = sessionState.enrollment != null,
+                                    isInstalled = sessionState.isInstalled,
+                                    installedVersionLabel = sessionState.packageInfo.versionName,
+                                    hasJoinedGoogleGroup = sessionState.hasJoinedGoogleGroup,
+                                    hasAcceptedPlayOptIn = sessionState.hasAcceptedPlayOptIn,
+                                    isSessionRunning = sessionState.isSessionRunning,
+                                    isSessionPaused = sessionState.isSessionPaused,
+                                    isTargetBackgrounded = sessionState.isTargetBackgrounded,
+                                    secondsRemaining = sessionState.secondsRemaining,
+                                    isReadyToClaim = sessionState.isReadyToClaim,
+                                    isVerifiedToday = sessionState.isVerifiedToday,
+                                    canDrawOverlays = sessionState.canDrawOverlays,
+                                    hasUsageStatsPermission = sessionState.hasUsageStatsPermission,
+                                    missions = sessionState.missions,
+                                    onToggleMission = { verifySessionViewModel.toggleMission(it) },
+                                    onStartSessionClick = { verifySessionViewModel.startDailyTestSession() },
+                                    onClaimSessionClick = { verifySessionViewModel.claimCompletedSession() },
+                                    onReturnToAppClick = { verifySessionViewModel.returnToTargetApp() },
+                                    onOpenGoogleGroupClick = { verifySessionViewModel.openGoogleGroupAndMarkJoined() },
+                                    onOptInClick = { verifySessionViewModel.openPlayOptInAndMarkAccepted() },
+                                    onRefreshInstallClick = { verifySessionViewModel.refreshInstallStatus() },
+                                    onEnableOverlayClick = { verifySessionViewModel.requestOverlayPermission() },
+                                    onEnableUsageAccessClick = { verifySessionViewModel.requestUsageStatsPermission() },
+                                    onDeveloperClick = onOpenDeveloperProfile,
+                                    onReportBug = {
+                                        verifySessionViewModel.pauseSessionForFeedback("Paused from Queue to log bug")
+                                        onOpenTriageForApp(currentQueueApp.id)
+                                    },
+                                    onSkip = if (enrolledApps.size > 1) {
+                                        {
+                                            val skipped = coordinator.skipCurrentQueuedApp()
+                                            currentIndex = enrolledApps.indexOfFirst { it.id == skipped?.id }
+                                                .takeIf { it >= 0 } ?: ((safeIndex + 1) % enrolledApps.size)
+                                        }
+                                    } else null,
+                                    nextAppTitle = nextDueApp?.title,
+                                    onNextApp = { currentIndex = enrolledApps.indexOf(nextDueApp).coerceAtLeast(0) },
+                                    onLeaveTest = { pendingUnenrollApp = currentQueueApp }
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            item(key = "tests") {
-                Column(Modifier.widthIn(max = QueueMaxWidth)) {
-                    BgSectionHeader(stringResource(Res.string.queue_playlist_overview), Modifier.padding(bottom = 4.dp))
-                    enrolledApps.forEachIndexed { idx, app ->
-                        QueueRow(
-                            app = app,
-                            strip = stripFor(app),
-                            isCurrent = idx == safeIndex,
-                            showDivider = idx < enrolledApps.lastIndex,
-                            onClick = {
-                                coordinator.selectQueueIndex(idx)
-                                currentIndex = idx
-                            },
-                            onLeave = { pendingUnenrollApp = app }
-                        )
+                item(key = "tests") {
+                    Column(Modifier.widthIn(max = QueueMaxWidth)) {
+                        BgSectionHeader(stringResource(Res.string.queue_playlist_overview), Modifier.padding(bottom = 4.dp))
+                        enrolledApps.forEachIndexed { idx, app ->
+                            QueueRow(
+                                app = app,
+                                strip = stripFor(app),
+                                isCurrent = idx == safeIndex,
+                                showDivider = idx < enrolledApps.lastIndex,
+                                onClick = {
+                                    coordinator.selectQueueIndex(idx)
+                                    currentIndex = idx
+                                },
+                                onLeave = { pendingUnenrollApp = app }
+                            )
+                        }
                     }
                 }
             }

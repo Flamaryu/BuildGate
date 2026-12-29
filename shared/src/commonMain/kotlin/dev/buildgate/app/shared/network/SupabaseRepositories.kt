@@ -506,7 +506,9 @@ class SupabaseAppListingRepository(
         }
     }
 
-    suspend fun refreshAll() {
+    override suspend fun refresh() = refreshAll()
+
+    private suspend fun refreshAll() {
         runCatching {
             listingsState.value = client.from("app_discovery_feed")
                 .select()
@@ -1174,7 +1176,7 @@ class SupabaseEnrollmentRepository(
         }
     }
 
-    private suspend fun refresh() {
+    override suspend fun refresh() {
         runCatching {
             val rawEnrollments = client.from("enrollments").select {
                 order("id", Order.ASCENDING)
@@ -1495,7 +1497,7 @@ class SupabaseFeedbackRepository(
         }
     }
 
-    private suspend fun refresh() {
+    override suspend fun refresh() {
         runCatching {
             val items = client.from("feedback_items")
                 .select { order("created_at", Order.DESCENDING) }

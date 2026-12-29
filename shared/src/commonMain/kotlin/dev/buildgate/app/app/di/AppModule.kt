@@ -1,5 +1,6 @@
 package dev.buildgate.app.app.di
 
+import dev.buildgate.app.features.refresh.AppDataRefresher
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.applisting.repository.DemoAppListingRepository
 import dev.buildgate.app.entities.auth.repository.AuthRepository
@@ -64,6 +65,23 @@ val appModule = module {
     single<NotificationRepository> {
         val sb = get<BuildGateSupabaseClientHolder>().client
         if (sb != null) SupabaseNotificationRepository(sb) else DemoNotificationRepository()
+    }
+
+    single {
+        val listings = get<AppListingRepository>()
+        val enrollments = get<EnrollmentRepository>()
+        val feedback = get<FeedbackRepository>()
+        val notifications = get<NotificationRepository>()
+        val auth = get<AuthRepository>()
+        AppDataRefresher(
+            listOf(
+                listings::refresh,
+                enrollments::refresh,
+                feedback::refresh,
+                notifications::refresh,
+                auth::refreshProfile
+            )
+        )
     }
 
     // Process-wide background processor for Floating QA Overlay uploads & session verifications

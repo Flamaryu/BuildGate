@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.triageboard
 
+import dev.buildgate.app.features.refresh.PullToRefresh
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -172,18 +174,15 @@ fun TriageBoardPage(
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { innerPadding ->
             if (currentApp == null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(20.dp)
-                ) {
-                    EmptyOrSignedOutTriageState(
-                        isSignedIn = isSignedIn,
-                        onNavigateToAccount = onNavigateToAccount,
-                        onNavigateToDiscovery = onNavigateToDiscovery,
-                        onPublishNewApp = onPublishNewApp
-                    )
+                PullToRefresh(Modifier.fillMaxSize().padding(innerPadding)) {
+                    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                        EmptyOrSignedOutTriageState(
+                            isSignedIn = isSignedIn,
+                            onNavigateToAccount = onNavigateToAccount,
+                            onNavigateToDiscovery = onNavigateToDiscovery,
+                            onPublishNewApp = onPublishNewApp
+                        )
+                    }
                 }
             } else if (isCommandCenter) {
                 // =====================================================================
@@ -231,7 +230,7 @@ fun TriageBoardPage(
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
 
-                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        PullToRefresh(Modifier.weight(1f).fillMaxWidth(), enabled = activeSubTab != TriageSubTab.REPORT) {
                             when (activeSubTab) {
                                 TriageSubTab.OVERVIEW -> {
                                     DeveloperOverviewTab(
@@ -334,7 +333,7 @@ fun TriageBoardPage(
                         onSelectTab = { selectedSubTabName = it.name }
                     )
 
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    PullToRefresh(Modifier.weight(1f).fillMaxWidth(), enabled = activeSubTab != TriageSubTab.REPORT) {
                         when (activeSubTab) {
                             TriageSubTab.OVERVIEW -> {
                                 DeveloperOverviewTab(

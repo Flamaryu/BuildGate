@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.account
 
+import dev.buildgate.app.features.refresh.PullToRefresh
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.enrollment.domain.runningTests
 import dev.buildgate.app.entities.enrollment.domain.checkInsDue
@@ -181,192 +182,194 @@ fun AccountPage(
         modifier = modifier
     ) { innerPadding ->
         val section = Modifier.widthIn(max = AccountMaxWidth)
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            val profile = session.profile.takeIf { session.isLoggedIn }
-            if (profile != null) {
-                item(key = "identity") {
-                    Identity(
-                        profile = profile,
-                        // The demo has no server behind it, so say that nothing leaves the device.
-                        email = if (session.isDemoMode) stringResource(Res.string.account_sub_demo) else session.user?.email.orEmpty(),
-                        onOpenProfile = { onOpenDeveloperProfile(profile.username) },
-                        modifier = section
-                    )
+        PullToRefresh(Modifier.fillMaxSize().padding(innerPadding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val profile = session.profile.takeIf { session.isLoggedIn }
+                if (profile != null) {
+                    item(key = "identity") {
+                        Identity(
+                            profile = profile,
+                            // The demo has no server behind it, so say that nothing leaves the device.
+                            email = if (session.isDemoMode) stringResource(Res.string.account_sub_demo) else session.user?.email.orEmpty(),
+                            onOpenProfile = { onOpenDeveloperProfile(profile.username) },
+                            modifier = section
+                        )
+                    }
+                    item(key = "karma") {
+                        KarmaHero(
+                            profile = profile,
+                            activeTestsCount = activeTests.size,
+                            record = testerRecord,
+                            onExplain = { showKarmaSheet = true },
+                            modifier = section
+                        )
+                    }
+                    item(key = "history") { KarmaHistory(karmaLedger, section) }
+                    item(key = "signin-settings") {
+                        BgSection(stringResource(Res.string.account_security_title), section) {
+                            EditRow(
+                                BgIcons.Person,
+                                stringResource(Res.string.account_label_public_handle),
+                                "@${profile.username}",
+                                stringResource(Res.string.common_change)
+                            ) { dialog = AccountDialog.HANDLE }
+                            EditRow(
+                                BgIcons.Mail,
+                                stringResource(Res.string.account_label_login_email),
+                                session.user?.email.orEmpty().ifBlank { profile.googleEmail },
+                                stringResource(Res.string.common_change)
+                            ) { dialog = AccountDialog.EMAIL }
+                            val hasPassword = session.user?.hasEmailProvider == true
+                            EditRow(
+                                BgIcons.Lock,
+                                stringResource(Res.string.account_label_password),
+                                stringResource(if (hasPassword) Res.string.account_password_enabled else Res.string.account_password_add),
+                                stringResource(if (hasPassword) Res.string.common_change else Res.string.common_set)
+                            ) { dialog = AccountDialog.PASSWORD }
+                            val isGoogleLinked = session.user?.isGoogleLinked == true
+                            EditRow(
+                                BgIcons.Key,
+                                stringResource(Res.string.account_label_google_signin),
+                                stringResource(if (isGoogleLinked) Res.string.account_google_connected else Res.string.account_google_not_linked),
+                                stringResource(Res.string.account_btn_link_google).takeIf { !isGoogleLinked },
+                                isEnabled = !isBusy,
+                                isLast = true
+                            ) { viewModel.linkGoogleAccount() }
+                        }
+                    }
+                } else {
+                    item(key = "signin") { SignInPanel(viewModel, { dialog = AccountDialog.FORGOT_PASSWORD }, section) }
                 }
-                item(key = "karma") {
-                    KarmaHero(
-                        profile = profile,
-                        activeTestsCount = activeTests.size,
-                        record = testerRecord,
-                        onExplain = { showKarmaSheet = true },
-                        modifier = section
-                    )
-                }
-                item(key = "history") { KarmaHistory(karmaLedger, section) }
-                item(key = "signin-settings") {
-                    BgSection(stringResource(Res.string.account_security_title), section) {
-                        EditRow(
-                            BgIcons.Person,
-                            stringResource(Res.string.account_label_public_handle),
-                            "@${profile.username}",
-                            stringResource(Res.string.common_change)
-                        ) { dialog = AccountDialog.HANDLE }
-                        EditRow(
-                            BgIcons.Mail,
-                            stringResource(Res.string.account_label_login_email),
-                            session.user?.email.orEmpty().ifBlank { profile.googleEmail },
-                            stringResource(Res.string.common_change)
-                        ) { dialog = AccountDialog.EMAIL }
-                        val hasPassword = session.user?.hasEmailProvider == true
-                        EditRow(
-                            BgIcons.Lock,
-                            stringResource(Res.string.account_label_password),
-                            stringResource(if (hasPassword) Res.string.account_password_enabled else Res.string.account_password_add),
-                            stringResource(if (hasPassword) Res.string.common_change else Res.string.common_set)
-                        ) { dialog = AccountDialog.PASSWORD }
-                        val isGoogleLinked = session.user?.isGoogleLinked == true
-                        EditRow(
-                            BgIcons.Key,
-                            stringResource(Res.string.account_label_google_signin),
-                            stringResource(if (isGoogleLinked) Res.string.account_google_connected else Res.string.account_google_not_linked),
-                            stringResource(Res.string.account_btn_link_google).takeIf { !isGoogleLinked },
-                            isEnabled = !isBusy,
-                            isLast = true
-                        ) { viewModel.linkGoogleAccount() }
+
+                if (supportsLocalReminders || profile != null) {
+                    item(key = "notifications") {
+                        BgSection(stringResource(Res.string.notifications_title), section) {
+                            if (supportsLocalReminders) {
+                                BgSwitchRow(
+                                    title = stringResource(Res.string.account_reminders_title),
+                                    supporting = stringResource(Res.string.account_reminders_body, dueTodayCount),
+                                    isOn = remindersEnabled,
+                                    onChange = { DailyQueueReminderPreferences.setEnabled(it) },
+                                    showDivider = false
+                                )
+                                BgButton(
+                                    text = stringResource(Res.string.account_reminders_btn_test),
+                                    onClick = {
+                                        val wasSent = sendTestDailyQueueReminder(dueTodayCount, emptyList())
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                getString(
+                                                    if (wasSent) Res.string.account_reminders_test_sent
+                                                    else Res.string.account_reminders_enable_hint
+                                                )
+                                            )
+                                        }
+                                    },
+                                    style = BgButtonStyle.SECONDARY,
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                            }
+                            if (profile != null) {
+                                BgSwitchRow(
+                                    title = stringResource(Res.string.account_new_apps_digest_title),
+                                    supporting = stringResource(Res.string.account_new_apps_digest_sub),
+                                    isOn = profile.notifyNewAppsDigest,
+                                    onChange = { viewModel.updateNewAppsDigestAlerts(it) }
+                                )
+                                BgSwitchRow(
+                                    title = stringResource(Res.string.account_community_launches_title),
+                                    supporting = stringResource(Res.string.account_community_launches_sub),
+                                    isOn = profile.notifyCommunityLaunches,
+                                    onChange = { viewModel.updateCommunityLaunchAlerts(it) },
+                                    showDivider = false
+                                )
+                            }
+                        }
                     }
                 }
-            } else {
-                item(key = "signin") { SignInPanel(viewModel, { dialog = AccountDialog.FORGOT_PASSWORD }, section) }
-            }
 
-            if (supportsLocalReminders || profile != null) {
-                item(key = "notifications") {
-                    BgSection(stringResource(Res.string.notifications_title), section) {
-                        if (supportsLocalReminders) {
-                            BgSwitchRow(
-                                title = stringResource(Res.string.account_reminders_title),
-                                supporting = stringResource(Res.string.account_reminders_body, dueTodayCount),
-                                isOn = remindersEnabled,
-                                onChange = { DailyQueueReminderPreferences.setEnabled(it) },
-                                showDivider = false
-                            )
-                            BgButton(
-                                text = stringResource(Res.string.account_reminders_btn_test),
-                                onClick = {
-                                    val wasSent = sendTestDailyQueueReminder(dueTodayCount, emptyList())
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            getString(
-                                                if (wasSent) Res.string.account_reminders_test_sent
-                                                else Res.string.account_reminders_enable_hint
-                                            )
-                                        )
-                                    }
-                                },
-                                style = BgButtonStyle.SECONDARY,
-                                modifier = Modifier.padding(bottom = 8.dp)
-                            )
+                item(key = "appearance") { AppearanceSection(section) }
+
+                if (platformVerifier.supportsDeviceVerification) {
+                    item(key = "permissions") {
+                        val hasUsageAccess = platformVerifier.hasUsageStatsPermission()
+                        val hasOverlay = platformVerifier.canDrawOverlays()
+                        val manage = stringResource(Res.string.account_perm_manage)
+                        val enable = stringResource(Res.string.checkin_btn_enable)
+                        BgSection(
+                            stringResource(Res.string.account_perms_title),
+                            section,
+                            supporting = stringResource(Res.string.account_perms_body)
+                        ) {
+                            EditRow(
+                                BgIcons.Clock,
+                                stringResource(if (hasUsageAccess) Res.string.account_perm_usage_on else Res.string.account_perm_usage_off),
+                                null,
+                                if (hasUsageAccess) manage else enable
+                            ) {
+                                if (hasUsageAccess) platformVerifier.requestUsageStatsPermission() else dialog = AccountDialog.USAGE_ACCESS
+                            }
+                            EditRow(
+                                BgIcons.Layers,
+                                stringResource(if (hasOverlay) Res.string.account_perm_overlay_on else Res.string.account_perm_overlay_off),
+                                null,
+                                if (hasOverlay) manage else enable,
+                                isLast = true
+                            ) { platformVerifier.requestOverlayPermission() }
+                        }
+                    }
+                    item(key = "web-hub") {
+                        BgSection(
+                            stringResource(Res.string.account_web_hub_title),
+                            section,
+                            supporting = stringResource(Res.string.account_web_hub_body)
+                        ) {
+                            LinkRow(BgIcons.OpenInNew, stringResource(Res.string.common_open_hub)) {
+                                scope.launch { platformVerifier.openExternalUrl(authRepo.createWebHubHandoffUrl(WEB_HUB_URL)) }
+                            }
+                            LinkRow(BgIcons.Copy, stringResource(Res.string.common_copy_link), isLast = true) {
+                                platformVerifier.copyToClipboard("Web Dev Hub URL", WEB_HUB_URL)
+                                scope.launch { snackbarHostState.showSnackbar(getString(Res.string.packet_copied_hub_url)) }
+                            }
+                        }
+                    }
+                }
+
+                profile?.registeredDevices?.firstOrNull()?.let { device ->
+                    item(key = "device") { DeviceMetadataTable(metadata = device, modifier = section) }
+                }
+
+                item(key = "privacy") {
+                    BgSection(stringResource(Res.string.account_privacy_title), section) {
+                        LinkRow(BgIcons.Shield, stringResource(Res.string.account_privacy_btn), isLast = profile == null) {
+                            platformVerifier.openExternalUrl(PRIVACY_URL)
                         }
                         if (profile != null) {
-                            BgSwitchRow(
-                                title = stringResource(Res.string.account_new_apps_digest_title),
-                                supporting = stringResource(Res.string.account_new_apps_digest_sub),
-                                isOn = profile.notifyNewAppsDigest,
-                                onChange = { viewModel.updateNewAppsDigestAlerts(it) }
-                            )
-                            BgSwitchRow(
-                                title = stringResource(Res.string.account_community_launches_title),
-                                supporting = stringResource(Res.string.account_community_launches_sub),
-                                isOn = profile.notifyCommunityLaunches,
-                                onChange = { viewModel.updateCommunityLaunchAlerts(it) },
-                                showDivider = false
-                            )
+                            LinkRow(BgIcons.Leave, stringResource(Res.string.account_btn_sign_out), isLast = true) { viewModel.signOut() }
                         }
                     }
                 }
-            }
 
-            item(key = "appearance") { AppearanceSection(section) }
-
-            if (platformVerifier.supportsDeviceVerification) {
-                item(key = "permissions") {
-                    val hasUsageAccess = platformVerifier.hasUsageStatsPermission()
-                    val hasOverlay = platformVerifier.canDrawOverlays()
-                    val manage = stringResource(Res.string.account_perm_manage)
-                    val enable = stringResource(Res.string.checkin_btn_enable)
-                    BgSection(
-                        stringResource(Res.string.account_perms_title),
-                        section,
-                        supporting = stringResource(Res.string.account_perms_body)
-                    ) {
-                        EditRow(
-                            BgIcons.Clock,
-                            stringResource(if (hasUsageAccess) Res.string.account_perm_usage_on else Res.string.account_perm_usage_off),
-                            null,
-                            if (hasUsageAccess) manage else enable
+                if (profile != null) {
+                    item(key = "delete") {
+                        BgSection(
+                            stringResource(Res.string.account_danger_title),
+                            section,
+                            supporting = stringResource(Res.string.account_danger_body)
                         ) {
-                            if (hasUsageAccess) platformVerifier.requestUsageStatsPermission() else dialog = AccountDialog.USAGE_ACCESS
+                            BgButton(
+                                text = stringResource(Res.string.account_danger_btn),
+                                icon = BgIcons.Delete,
+                                onClick = { dialog = AccountDialog.DELETE },
+                                style = BgButtonStyle.DESTRUCTIVE,
+                                enabled = !isBusy
+                            )
                         }
-                        EditRow(
-                            BgIcons.Layers,
-                            stringResource(if (hasOverlay) Res.string.account_perm_overlay_on else Res.string.account_perm_overlay_off),
-                            null,
-                            if (hasOverlay) manage else enable,
-                            isLast = true
-                        ) { platformVerifier.requestOverlayPermission() }
-                    }
-                }
-                item(key = "web-hub") {
-                    BgSection(
-                        stringResource(Res.string.account_web_hub_title),
-                        section,
-                        supporting = stringResource(Res.string.account_web_hub_body)
-                    ) {
-                        LinkRow(BgIcons.OpenInNew, stringResource(Res.string.common_open_hub)) {
-                            scope.launch { platformVerifier.openExternalUrl(authRepo.createWebHubHandoffUrl(WEB_HUB_URL)) }
-                        }
-                        LinkRow(BgIcons.Copy, stringResource(Res.string.common_copy_link), isLast = true) {
-                            platformVerifier.copyToClipboard("Web Dev Hub URL", WEB_HUB_URL)
-                            scope.launch { snackbarHostState.showSnackbar(getString(Res.string.packet_copied_hub_url)) }
-                        }
-                    }
-                }
-            }
-
-            profile?.registeredDevices?.firstOrNull()?.let { device ->
-                item(key = "device") { DeviceMetadataTable(metadata = device, modifier = section) }
-            }
-
-            item(key = "privacy") {
-                BgSection(stringResource(Res.string.account_privacy_title), section) {
-                    LinkRow(BgIcons.Shield, stringResource(Res.string.account_privacy_btn), isLast = profile == null) {
-                        platformVerifier.openExternalUrl(PRIVACY_URL)
-                    }
-                    if (profile != null) {
-                        LinkRow(BgIcons.Leave, stringResource(Res.string.account_btn_sign_out), isLast = true) { viewModel.signOut() }
-                    }
-                }
-            }
-
-            if (profile != null) {
-                item(key = "delete") {
-                    BgSection(
-                        stringResource(Res.string.account_danger_title),
-                        section,
-                        supporting = stringResource(Res.string.account_danger_body)
-                    ) {
-                        BgButton(
-                            text = stringResource(Res.string.account_danger_btn),
-                            icon = BgIcons.Delete,
-                            onClick = { dialog = AccountDialog.DELETE },
-                            style = BgButtonStyle.DESTRUCTIVE,
-                            enabled = !isBusy
-                        )
                     }
                 }
             }

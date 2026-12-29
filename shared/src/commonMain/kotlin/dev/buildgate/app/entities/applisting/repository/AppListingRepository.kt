@@ -62,6 +62,8 @@ data class AiGeneratedMissions(
 
 interface AppListingRepository {
     fun getListings(): Flow<List<AppListing>>
+    /** Loads the latest from the server; on failure the current data stays. */
+    suspend fun refresh() {}
     fun observeListingByIdOrPackage(idOrPackage: String): Flow<AppListing?>
     suspend fun getListingById(id: String): AppListing?
     suspend fun getListingByPackage(packageName: String): AppListing?

@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.profile
 
+import dev.buildgate.app.features.refresh.PullToRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,15 +122,18 @@ fun DeveloperProfilePage(
     var inspectedApp by remember { mutableStateOf<PortfolioApp?>(null) }
     var showReportDialog by remember { mutableStateOf(false) }
 
+    // Both load before anything shows, so the page does not switch sides under the reader.
+    suspend fun loadProfile(keepOnFailure: Boolean) = coroutineScope {
+        val record = async { appListingRepository.getTesterRecord(handleOrId) }
+        val result = appListingRepository.getPublicDeveloperProfile(handleOrId)
+        val newRecord = record.await()
+        lookup = result.getOrNull() ?: lookup.takeIf { keepOnFailure } ?: DeveloperProfileLookupResult(found = false)
+        testerRecord = newRecord ?: testerRecord.takeIf { keepOnFailure }
+    }
+
     LaunchedEffect(handleOrId, refreshTrigger) {
         isLoading = true
-        // Both load before anything shows, so the page does not switch sides under the reader.
-        coroutineScope {
-            val record = async { appListingRepository.getTesterRecord(handleOrId) }
-            lookup = appListingRepository.getPublicDeveloperProfile(handleOrId)
-                .getOrDefault(DeveloperProfileLookupResult(found = false))
-            testerRecord = record.await()
-        }
+        loadProfile(keepOnFailure = false)
         isLoading = false
     }
 
@@ -386,11 +390,9 @@ fun DeveloperProfilePage(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentAlignment = Alignment.TopCenter
+                PullToRefresh(
+                    modifier = Modifier.fillMaxSize().padding(innerPadding),
+                    onRefresh = { loadProfile(keepOnFailure = true) }
                 ) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),

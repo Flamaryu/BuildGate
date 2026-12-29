@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.sessionverification
 
+import dev.buildgate.app.features.refresh.PullToRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -108,67 +109,68 @@ fun SessionVerificationPage(
     ) { innerPadding ->
         val selectedApp = state.selectedApp
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            if (selectedApp != null) {
-                if (!state.supportsDeviceVerification) {
-                    val shareUrl = DeepLinkRouter.buildShareableCampaignUrl(selectedApp.packageName)
-                    QrHandoffCard(
-                        appTitle = selectedApp.title,
-                        shareableUrl = shareUrl,
-                        androidDeepLink = DeepLinkRouter.buildAndroidDeepLinkUrl(selectedApp.packageName),
-                        onCopyUrl = {
-                            platformVerifier.copyToClipboard("Campaign Link", shareUrl)
-                            scope.launch { snackbarHostState.showSnackbar(getString(Res.string.session_copied_url, shareUrl)) }
-                        },
-                        onOpenGoogleGroup = { viewModel.openGoogleGroupAndMarkJoined() },
-                        onOpenPlayOptIn = { viewModel.openPlayOptInAndMarkAccepted() }
-                    )
-                } else {
-                    DailyCheckInCard(
-                        app = selectedApp,
-                        strip = state.enrollment?.dayStripState(BuildGateClock.todayUtcDate(), selectedApp.targetDays)
-                            ?: dayStripProgress(0, selectedApp.targetDays),
-                        isEnrolled = state.enrollment != null,
-                        isInstalled = state.isInstalled,
-                        installedVersionLabel = state.packageInfo.versionName,
-                        hasJoinedGoogleGroup = state.hasJoinedGoogleGroup,
-                        hasAcceptedPlayOptIn = state.hasAcceptedPlayOptIn,
-                        isSessionRunning = state.isSessionRunning,
-                        isSessionPaused = state.isSessionPaused,
-                        isTargetBackgrounded = state.isTargetBackgrounded,
-                        secondsRemaining = state.secondsRemaining,
-                        isReadyToClaim = state.isReadyToClaim,
-                        isVerifiedToday = state.isVerifiedToday,
-                        canDrawOverlays = state.canDrawOverlays,
-                        hasUsageStatsPermission = state.hasUsageStatsPermission,
-                        missions = state.missions,
-                        onToggleMission = { viewModel.toggleMission(it) },
-                        onStartSessionClick = { viewModel.startDailyTestSession() },
-                        onClaimSessionClick = { viewModel.claimCompletedSession() },
-                        onReturnToAppClick = { viewModel.returnToTargetApp() },
-                        onOpenGoogleGroupClick = { viewModel.openGoogleGroupAndMarkJoined() },
-                        onOptInClick = { viewModel.openPlayOptInAndMarkAccepted() },
-                        onRefreshInstallClick = { viewModel.refreshInstallStatus() },
-                        onEnableOverlayClick = { viewModel.requestOverlayPermission() },
-                        onEnableUsageAccessClick = { viewModel.requestUsageStatsPermission() },
-                        onDeveloperClick = onOpenDeveloperProfile
-                    )
-                }
+        PullToRefresh(Modifier.fillMaxSize().padding(innerPadding)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (selectedApp != null) {
+                    if (!state.supportsDeviceVerification) {
+                        val shareUrl = DeepLinkRouter.buildShareableCampaignUrl(selectedApp.packageName)
+                        QrHandoffCard(
+                            appTitle = selectedApp.title,
+                            shareableUrl = shareUrl,
+                            androidDeepLink = DeepLinkRouter.buildAndroidDeepLinkUrl(selectedApp.packageName),
+                            onCopyUrl = {
+                                platformVerifier.copyToClipboard("Campaign Link", shareUrl)
+                                scope.launch { snackbarHostState.showSnackbar(getString(Res.string.session_copied_url, shareUrl)) }
+                            },
+                            onOpenGoogleGroup = { viewModel.openGoogleGroupAndMarkJoined() },
+                            onOpenPlayOptIn = { viewModel.openPlayOptInAndMarkAccepted() }
+                        )
+                    } else {
+                        DailyCheckInCard(
+                            app = selectedApp,
+                            strip = state.enrollment?.dayStripState(BuildGateClock.todayUtcDate(), selectedApp.targetDays)
+                                ?: dayStripProgress(0, selectedApp.targetDays),
+                            isEnrolled = state.enrollment != null,
+                            isInstalled = state.isInstalled,
+                            installedVersionLabel = state.packageInfo.versionName,
+                            hasJoinedGoogleGroup = state.hasJoinedGoogleGroup,
+                            hasAcceptedPlayOptIn = state.hasAcceptedPlayOptIn,
+                            isSessionRunning = state.isSessionRunning,
+                            isSessionPaused = state.isSessionPaused,
+                            isTargetBackgrounded = state.isTargetBackgrounded,
+                            secondsRemaining = state.secondsRemaining,
+                            isReadyToClaim = state.isReadyToClaim,
+                            isVerifiedToday = state.isVerifiedToday,
+                            canDrawOverlays = state.canDrawOverlays,
+                            hasUsageStatsPermission = state.hasUsageStatsPermission,
+                            missions = state.missions,
+                            onToggleMission = { viewModel.toggleMission(it) },
+                            onStartSessionClick = { viewModel.startDailyTestSession() },
+                            onClaimSessionClick = { viewModel.claimCompletedSession() },
+                            onReturnToAppClick = { viewModel.returnToTargetApp() },
+                            onOpenGoogleGroupClick = { viewModel.openGoogleGroupAndMarkJoined() },
+                            onOptInClick = { viewModel.openPlayOptInAndMarkAccepted() },
+                            onRefreshInstallClick = { viewModel.refreshInstallStatus() },
+                            onEnableOverlayClick = { viewModel.requestOverlayPermission() },
+                            onEnableUsageAccessClick = { viewModel.requestUsageStatsPermission() },
+                            onDeveloperClick = onOpenDeveloperProfile
+                        )
+                    }
 
-            } else {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = stringResource(Res.string.session_loading_details),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                } else {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = stringResource(Res.string.session_loading_details),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

@@ -17,6 +17,8 @@ data class StatusUpdateResult(
 )
 
 interface FeedbackRepository {
+    /** Loads the latest from the server; on failure the current data stays. */
+    suspend fun refresh() {}
     fun getFeedbackForApp(appId: String): Flow<List<FeedbackItem>>
     suspend fun submitFeedback(
         appId: String,

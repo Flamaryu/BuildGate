@@ -42,6 +42,8 @@ data class UnenrollOutcome(
 )
 
 interface EnrollmentRepository {
+    /** Loads the latest from the server; on failure the current data stays. */
+    suspend fun refresh() {}
     fun getEnrollmentsForTester(testerId: String): Flow<List<Enrollment>>
     fun getEnrollmentsForApp(appId: String): Flow<List<Enrollment>>
     fun observeEnrollment(appId: String, testerId: String): Flow<Enrollment?>
