@@ -1,4 +1,4 @@
-import type { Env } from "./index";
+import type { Env } from "./index.ts";
 
 /**
  * `/dev/<handle>`: the shared link to a profile.

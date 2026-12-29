@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "check": "tsc",
     "build:web": "cd .. && ./gradlew :webApp:wasmJsBrowserDistribution",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy",
