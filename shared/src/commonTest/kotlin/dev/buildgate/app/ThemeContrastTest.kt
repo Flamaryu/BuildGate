@@ -5,13 +5,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import dev.buildgate.app.shared.designsystem.BgExtendedColors
 import dev.buildgate.app.shared.designsystem.BgStage
-import dev.buildgate.app.shared.designsystem.DarkBgExtendedColors
-import dev.buildgate.app.shared.designsystem.LightBgExtendedColors
-import dev.buildgate.app.shared.designsystem.OledBgExtendedColors
-import dev.buildgate.app.shared.theme.DarkColorScheme
-import dev.buildgate.app.shared.theme.LightColorScheme
-import dev.buildgate.app.shared.theme.OledColorScheme
+import dev.buildgate.app.shared.theme.BuildGateColorTheme
 import dev.buildgate.app.shared.theme.Palette
+import dev.buildgate.app.shared.theme.ThemeBrightness
+import dev.buildgate.app.shared.theme.contentColorOn
+import dev.buildgate.app.shared.theme.themeColors
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -45,7 +43,8 @@ class ThemeContrastTest {
             "today container" to (x.onTodayContainer to x.todayContainer),
             "problem container" to (x.onProblemContainer to x.problemContainer),
             "brand band" to (x.onBrandBand to x.brandBand),
-            "brand band soft" to (x.onBrandBandSoft to x.brandBand)
+            "brand band soft" to (x.onBrandBandSoft to x.brandBand),
+            "banner on band" to (contentColorOn(x.brandBand) to x.brandBand)
         )
         val stages = BgStage.entries.associate { "stage ${it.name}" to (Palette.Ink to it.color) }
         val failures = (pairs + stages).mapNotNull { (name, p) ->
@@ -54,7 +53,11 @@ class ThemeContrastTest {
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 
-    @Test fun light() = check("light", LightColorScheme, LightBgExtendedColors)
-    @Test fun dark() = check("dark", DarkColorScheme, DarkBgExtendedColors)
-    @Test fun oled() = check("oled", OledColorScheme, OledBgExtendedColors)
+    @Test
+    fun everyThemeAtEveryBrightness() {
+        for (theme in BuildGateColorTheme.entries) for (brightness in ThemeBrightness.entries) {
+            val colors = themeColors(theme, brightness)
+            check("$theme $brightness", colors.scheme, colors.extended)
+        }
+    }
 }

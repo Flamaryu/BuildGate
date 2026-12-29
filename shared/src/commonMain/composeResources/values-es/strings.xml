@@ -326,6 +326,10 @@
     <string name="account_web_hub_title">Complemento Web Dev Hub</string>
     <string name="account_web_hub_body">Gestiona campañas más rápido en tu ordenador en buildgatehub.com/hub: visualiza clips de errores de 15 s, copia errores como GitHub Issues y descarga paquetes Play en .md/.csv.</string>
     <string name="account_appearance_title">Apariencia</string>
+    <string name="account_color_theme_title">Tema de color</string>
+    <string name="account_brightness_title">Brillo</string>
+    <string name="account_app_icon_title">Icono de la app</string>
+    <string name="account_app_icon_note">El icono de la pantalla de inicio cambia cuando sales de la app.</string>
     <string name="account_reminders_title">Recordatorios de racha diaria</string>
     <string name="account_reminders_body">Notificarme a las 9:00 PM hora local si quedan apps en mi cola diaria (%1$d restantes hoy)</string>
     <string name="account_reminders_test_sent">¡Recordatorio de prueba enviado! Revisa tu panel de notificaciones.</string>

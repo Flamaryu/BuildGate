@@ -13,3 +13,11 @@ internal actual fun savePersistedThemeModeName(modeName: String) {
         window.localStorage.setItem(KEY_THEME_MODE, modeName)
     }
 }
+
+internal actual fun loadUiPreference(key: String): String? = runCatching {
+    window.localStorage.getItem("buildgate_$key")
+}.getOrNull()
+
+internal actual fun saveUiPreference(key: String, value: String) {
+    runCatching { window.localStorage.setItem("buildgate_$key", value) }
+}

@@ -390,6 +390,10 @@
     <string name="account_web_hub_title">BuildGate on your computer</string>
     <string name="account_web_hub_body">Watch bug clips, copy bugs to GitHub and download your Play packet at buildgatehub.com/hub.</string>
     <string name="account_appearance_title">Appearance</string>
+    <string name="account_color_theme_title">Color theme</string>
+    <string name="account_brightness_title">Brightness</string>
+    <string name="account_app_icon_title">App icon</string>
+    <string name="account_app_icon_note">Your home screen icon changes after you leave the app.</string>
     <string name="account_reminders_title">Daily reminder</string>
     <string name="account_reminders_body">At 9 PM, if you still have check-ins to do. Left today: %1$d</string>
     <string name="account_reminders_test_sent">Test reminder sent. Check your notifications.</string>

@@ -326,6 +326,10 @@
     <string name="account_web_hub_title">Compagnon du Hub Web Dev</string>
     <string name="account_web_hub_body">Gérez vos campagnes plus rapidement sur votre ordinateur à l'adresse buildgatehub.com/hub — visionnez des clips de bugs de 15 s, copiez les bugs en tant qu'issues GitHub et téléchargez des paquets Play .md/.csv.</string>
     <string name="account_appearance_title">Apparence</string>
+    <string name="account_color_theme_title">Thème de couleur</string>
+    <string name="account_brightness_title">Luminosité</string>
+    <string name="account_app_icon_title">Icône de l'appli</string>
+    <string name="account_app_icon_note">L'icône de l'écran d'accueil change lorsque vous quittez l'appli.</string>
     <string name="account_reminders_title">Rappels de série quotidienne</string>
     <string name="account_reminders_body">Me notifier à 21h00 heure locale si des applications restent dans ma file d'attente quotidienne (%1$d restantes aujourd'hui)</string>
     <string name="account_reminders_test_sent">Rappel de test envoyé ! Vérifiez votre panneau de notifications.</string>

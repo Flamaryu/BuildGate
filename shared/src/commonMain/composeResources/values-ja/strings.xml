@@ -326,6 +326,10 @@
     <string name="account_web_hub_title">ウェブ開発者ハブコンパニオン</string>
     <string name="account_web_hub_body">パソコン（buildgatehub.com/hub）でキャンペーンをより効率的に管理：15秒のバグ動画のインライン視聴、GitHub Issueとしてのバグのコピー、.md/.csv Playパケットのダウンロードが可能です。</string>
     <string name="account_appearance_title">外観</string>
+    <string name="account_color_theme_title">カラーテーマ</string>
+    <string name="account_brightness_title">明るさ</string>
+    <string name="account_app_icon_title">アプリアイコン</string>
+    <string name="account_app_icon_note">ホーム画面のアイコンは、アプリを閉じた後に変わります。</string>
     <string name="account_reminders_title">毎日の連続記録リマインダー</string>
     <string name="account_reminders_body">Notify me at 9:00 PM local time if apps remain in my Daily Queue (%1$d left today)</string>
     <string name="account_reminders_test_sent">テストリマインダーを送信しました！通知シェードをご確認ください。</string>

@@ -231,6 +231,7 @@ fun initAndroidPlatformVerifier(context: Context) {
     val appCtx = context.applicationContext
     appContextProvider = { appCtx }
     dev.buildgate.app.shared.theme.BuildGateThemePreferences.reloadFromStorage()
+    dev.buildgate.app.shared.appicon.AppIconPreferences.reloadFromStorage()
     dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.reloadFromStorage()
     dev.buildgate.app.shared.notifications.DailyQueueReminderPreferences.reloadFromStorage()
 }

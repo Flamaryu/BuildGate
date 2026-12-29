@@ -1,6 +1,5 @@
 package dev.buildgate.app.shared.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -8,11 +7,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import dev.buildgate.app.shared.designsystem.BgRadius
-import dev.buildgate.app.shared.designsystem.DarkBgExtendedColors
-import dev.buildgate.app.shared.designsystem.LightBgExtendedColors
 import dev.buildgate.app.shared.designsystem.LocalBgColors
-import dev.buildgate.app.shared.designsystem.OledBgExtendedColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,6 +28,8 @@ enum class BuildGateThemeMode(val label: String) {
     }
 }
 
+private const val COLOR_THEME_KEY = "color_theme"
+
 object BuildGateThemePreferences {
     private val _themeMode = MutableStateFlow(parseMode(loadPersistedThemeModeName()))
     val themeMode: StateFlow<BuildGateThemeMode> = _themeMode.asStateFlow()
@@ -38,8 +37,17 @@ object BuildGateThemePreferences {
     private fun parseMode(raw: String?): BuildGateThemeMode =
         BuildGateThemeMode.entries.find { it.name == raw } ?: BuildGateThemeMode.SYSTEM
 
+    private val _colorTheme = MutableStateFlow(BuildGateColorTheme.fromName(loadUiPreference(COLOR_THEME_KEY)))
+    val colorTheme: StateFlow<BuildGateColorTheme> = _colorTheme.asStateFlow()
+
     fun reloadFromStorage() {
         _themeMode.value = parseMode(loadPersistedThemeModeName())
+        _colorTheme.value = BuildGateColorTheme.fromName(loadUiPreference(COLOR_THEME_KEY))
+    }
+
+    fun setColorTheme(theme: BuildGateColorTheme) {
+        _colorTheme.value = theme
+        saveUiPreference(COLOR_THEME_KEY, theme.name)
     }
 
     fun setThemeMode(mode: BuildGateThemeMode) {
@@ -156,22 +164,15 @@ private val BuildGateShapes = Shapes(
 @Composable
 fun BuildGateTheme(
     themeMode: BuildGateThemeMode = BuildGateThemeMode.SYSTEM,
+    colorTheme: BuildGateColorTheme = BuildGateColorTheme.INK,
     content: @Composable () -> Unit
 ) {
-    val isDark = when (themeMode) {
-        BuildGateThemeMode.SYSTEM -> isSystemInDarkTheme()
-        BuildGateThemeMode.LIGHT -> false
-        BuildGateThemeMode.DARK, BuildGateThemeMode.OLED -> true
-    }
-    val (colorScheme, extendedColors) = when {
-        themeMode == BuildGateThemeMode.OLED -> OledColorScheme to OledBgExtendedColors
-        isDark -> DarkColorScheme to DarkBgExtendedColors
-        else -> LightColorScheme to LightBgExtendedColors
-    }
+    val brightness = themeMode.brightness()
+    val colors = remember(colorTheme, brightness) { themeColors(colorTheme, brightness) }
 
-    CompositionLocalProvider(LocalBgColors provides extendedColors) {
+    CompositionLocalProvider(LocalBgColors provides colors.extended) {
         MaterialTheme(
-            colorScheme = colorScheme,
+            colorScheme = colors.scheme,
             typography = buildGateTypography(),
             shapes = BuildGateShapes,
             content = content

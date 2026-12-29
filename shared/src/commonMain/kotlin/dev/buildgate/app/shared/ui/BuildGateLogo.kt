@@ -12,21 +12,23 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.buildgate.app.shared.theme.Palette
+import dev.buildgate.app.shared.appicon.AppIcon
 
 /**
  * The BuildGate arch: white gate, yellow threshold, ink tile.
- * Keep in step with webApp/src/webMain/resources/favicon.svg and the Android launcher icon.
+ * Keep in step with webApp/src/webMain/resources/favicon.svg, `AppIcon.toSvg`, tools/icons/make_icons.mjs and
+ * cloudflare-worker/src/pages/layout.ts.
  */
 @Composable
 fun BuildGateLogo(
     size: Dp = 36.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icon: AppIcon = AppIcon.GATE
 ) {
     Canvas(modifier = modifier.size(size)) {
         val s = this.size.minDimension / 256f
         drawRoundRect(
-            color = Palette.Ink,
+            color = icon.tile,
             size = Size(256f * s, 256f * s),
             cornerRadius = CornerRadius(56f * s, 56f * s)
         )
@@ -36,7 +38,7 @@ fun BuildGateLogo(
             arcTo(Rect(78f * s, 62f * s, 178f * s, 162f * s), 180f, 180f, false)
             lineTo(178f * s, 182f * s)
         }
-        drawPath(arch, Palette.White, style = Stroke(width = 28f * s))
-        drawRect(Palette.Confirmed, Offset(52f * s, 182f * s), Size(152f * s, 20f * s))
+        drawPath(arch, icon.arch, style = Stroke(width = 28f * s))
+        drawRect(icon.threshold, Offset(52f * s, 182f * s), Size(152f * s, 20f * s))
     }
 }

@@ -326,6 +326,10 @@
     <string name="account_web_hub_title">Pendamping Hub Dev Web</string>
     <string name="account_web_hub_body">Kelola kampanye lebih cepat di komputer Anda di buildgatehub.com/hub — tonton klip bug 15 detik langsung, salin bug sebagai Isu GitHub, dan unduh Paket Play .md/.csv.</string>
     <string name="account_appearance_title">Tampilan</string>
+    <string name="account_color_theme_title">Tema warna</string>
+    <string name="account_brightness_title">Kecerahan</string>
+    <string name="account_app_icon_title">Ikon aplikasi</string>
+    <string name="account_app_icon_note">Ikon di layar utama berubah setelah kamu keluar dari aplikasi.</string>
     <string name="account_reminders_title">Pengingat Rentetan Harian</string>
     <string name="account_reminders_body">Beri tahu saya pada pukul 21.00 waktu setempat jika masih ada aplikasi di Antrean Harian saya (%1$d tersisa hari ini)</string>
     <string name="account_reminders_test_sent">Pengingat uji terkirim! Periksa panel notifikasi Anda.</string>

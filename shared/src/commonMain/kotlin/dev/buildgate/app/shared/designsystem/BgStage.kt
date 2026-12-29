@@ -32,8 +32,10 @@ import dev.buildgate.app.resources.Res
 import dev.buildgate.app.resources.stage_confirmed
 import dev.buildgate.app.resources.stage_fixed
 import dev.buildgate.app.resources.stage_found
+import dev.buildgate.app.shared.theme.DarkColorScheme
 import dev.buildgate.app.shared.theme.LightColorScheme
 import dev.buildgate.app.shared.theme.Palette
+import dev.buildgate.app.shared.theme.contentColorOn
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,7 +48,8 @@ enum class BgStage(val color: Color, val icon: ImageVector, val label: StringRes
 
 /**
  * The one big block of color on a screen: the next thing to do.
- * Everything inside is drawn in ink, in every theme, because the block keeps its color in the dark.
+ * Everything inside is drawn in ink, whatever the brightness, because the block keeps its color in the dark.
+ * On a theme's dark band, where ink can't be read, it is drawn in white instead.
  */
 @Composable
 fun BgHero(
@@ -54,17 +57,25 @@ fun BgHero(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val scheme = LightColorScheme.copy(
+    val onBlock = contentColorOn(color)
+    val isInk = onBlock == Palette.Ink
+    val scheme = (if (isInk) LightColorScheme else DarkColorScheme).copy(
+        primary = onBlock,
+        onPrimary = if (isInk) Palette.White else Palette.Ink,
         surface = color,
         background = color,
-        onSurfaceVariant = Palette.Ink,
-        surfaceVariant = Palette.Ink.copy(alpha = 0.12f),
+        onSurface = onBlock,
+        onBackground = onBlock,
+        onSurfaceVariant = onBlock,
+        surfaceVariant = onBlock.copy(alpha = 0.12f),
         primaryContainer = Palette.White,
-        outline = Palette.Ink,
-        error = Palette.FoundInk
+        onPrimaryContainer = Palette.Ink,
+        outline = onBlock,
+        error = if (isInk) Palette.FoundInk else Palette.FoundPale
     )
+    val extendedColors = if (isInk) LightBgExtendedColors else DarkBgExtendedColors
     MaterialTheme(colorScheme = scheme, typography = MaterialTheme.typography, shapes = MaterialTheme.shapes) {
-        CompositionLocalProvider(LocalBgColors provides LightBgExtendedColors, LocalContentColor provides Palette.Ink) {
+        CompositionLocalProvider(LocalBgColors provides extendedColors, LocalContentColor provides onBlock) {
             Column(
                 modifier = modifier.fillMaxWidth().clip(BgRadius.panelShape).background(color).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(BgSpacing.sm),

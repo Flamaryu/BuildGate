@@ -326,6 +326,10 @@
     <string name="account_web_hub_title">वेब देव हब सहचर</string>
     <string name="account_web_hub_body">अपने कंप्यूटर पर buildgatehub.com/hub पर अभियानों को तेज़ी से प्रबंधित करें — 15s बग क्लिप इनलाइन देखें, बग को GitHub इश्यू के रूप में कॉपी करें, और .md/.csv प्ले पैकेट डाउनलोड करें।</string>
     <string name="account_appearance_title">दिखावट</string>
+    <string name="account_color_theme_title">रंग थीम</string>
+    <string name="account_brightness_title">चमक</string>
+    <string name="account_app_icon_title">ऐप आइकन</string>
+    <string name="account_app_icon_note">ऐप से बाहर निकलने के बाद होम स्क्रीन का आइकन बदलता है।</string>
     <string name="account_reminders_title">दैनिक स्ट्रीक अनुस्मारक</string>
     <string name="account_reminders_body">यदि मेरी दैनिक क्यु में ऐप शेष हैं तो स्थानीय समय के अनुसार रात 9:00 बजे मुझे सूचित करें (आज %1$d शेष)</string>
     <string name="account_reminders_test_sent">परीक्षण अनुस्मारक भेजा गया! अपनी सूचना शेड की जाँच करें।</string>

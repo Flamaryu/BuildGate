@@ -81,6 +81,8 @@ import dev.buildgate.app.widgets.notifications.NotificationInboxSheet
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import dev.buildgate.app.shared.appicon.AppIconPreferences
+import dev.buildgate.app.shared.appicon.applyBrowserIcon
 import org.koin.compose.KoinApplication
 import org.koin.compose.koinInject
 
@@ -88,9 +90,12 @@ import org.koin.compose.koinInject
 fun AppShell() {
     KoinApplication(application = { modules(appModule) }) {
         val themeMode by BuildGateThemePreferences.themeMode.collectAsState()
+        val colorTheme by BuildGateThemePreferences.colorTheme.collectAsState()
+        val appIcon by AppIconPreferences.icon.collectAsState()
+        LaunchedEffect(appIcon) { applyBrowserIcon(appIcon) }
         val selectedLanguage by dev.buildgate.app.shared.i18n.BuildGateLanguagePreferences.selectedLanguage.collectAsState()
         androidx.compose.runtime.key(selectedLanguage) {
-            BuildGateTheme(themeMode = themeMode) {
+            BuildGateTheme(themeMode = themeMode, colorTheme = colorTheme) {
             val navController = rememberNavController()
             var activeTabName by rememberSaveable { mutableStateOf(TopLevelTab.DISCOVERY.name) }
             var showKarmaSheet by remember { mutableStateOf(false) }

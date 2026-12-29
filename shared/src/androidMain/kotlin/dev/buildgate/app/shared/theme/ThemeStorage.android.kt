@@ -21,3 +21,11 @@ internal actual fun savePersistedThemeModeName(modeName: String) {
             .apply()
     }
 }
+
+internal actual fun loadUiPreference(key: String): String? =
+    getAndroidAppContext()?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.getString(key, null)
+
+internal actual fun saveUiPreference(key: String, value: String) {
+    getAndroidAppContext()?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        ?.edit()?.putString(key, value)?.apply()
+}

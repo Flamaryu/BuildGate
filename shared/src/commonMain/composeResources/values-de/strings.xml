@@ -326,6 +326,10 @@
     <string name="account_web_hub_title">Web-Dev-Hub-Begleiter</string>
     <string name="account_web_hub_body">Verwalten Sie Kampagnen schneller auf Ihrem Computer unter buildgatehub.com/hub – sehen Sie sich 15-Sekunden-Fehlerclips direkt an, kopieren Sie Fehler als GitHub-Issues und laden Sie .md/.csv-Play-Pakete herunter.</string>
     <string name="account_appearance_title">Darstellung</string>
+    <string name="account_color_theme_title">Farbschema</string>
+    <string name="account_brightness_title">Helligkeit</string>
+    <string name="account_app_icon_title">App-Symbol</string>
+    <string name="account_app_icon_note">Das Symbol auf dem Startbildschirm ändert sich, nachdem du die App verlässt.</string>
     <string name="account_reminders_title">Tägliche Streak-Erinnerungen</string>
     <string name="account_reminders_body">Benachrichtigen Sie mich um 21:00 Uhr Ortszeit, wenn sich noch Apps in meiner täglichen Warteschlange befinden (heute noch %1$d übrig)</string>
     <string name="account_reminders_test_sent">Testerinnerung gesendet! Überprüfen Sie Ihren Benachrichtigungsbereich.</string>

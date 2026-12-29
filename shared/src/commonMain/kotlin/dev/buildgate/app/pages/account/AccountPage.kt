@@ -44,6 +44,8 @@ import dev.buildgate.app.entities.testerprofile.model.TesterRecord
 import dev.buildgate.app.features.auth.AuthUiEvent
 import dev.buildgate.app.features.auth.AuthViewModel
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.appicon.AppIconPreferences
+import dev.buildgate.app.shared.appicon.hasLauncherIcon
 import dev.buildgate.app.shared.designsystem.BgAvatar
 import dev.buildgate.app.shared.designsystem.BgButton
 import dev.buildgate.app.shared.designsystem.BgButtonStyle
@@ -64,6 +66,7 @@ import dev.buildgate.app.shared.notifications.supportsLocalReminders
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.theme.BuildGateThemeMode
 import dev.buildgate.app.shared.theme.BuildGateThemePreferences
+import dev.buildgate.app.shared.theme.brightness
 import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.widgets.devicetable.DeviceMetadataTable
 import dev.buildgate.app.widgets.karma.KarmaExplainerSheet
@@ -429,15 +432,19 @@ private fun Fact(value: String, label: String, modifier: Modifier = Modifier) {
 @Composable
 private fun AppearanceSection(modifier: Modifier = Modifier) {
     val themeMode by BuildGateThemePreferences.themeMode.collectAsState()
+    val colorTheme by BuildGateThemePreferences.colorTheme.collectAsState()
+    val appIcon by AppIconPreferences.icon.collectAsState()
     val language by BuildGateLanguagePreferences.selectedLanguage.collectAsState()
     var isLanguageMenuOpen by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BgSection(stringResource(Res.string.account_appearance_title)) {
+            ChoiceTitle(stringResource(Res.string.account_color_theme_title))
+            ThemePicker(colorTheme, themeMode.brightness(), BuildGateThemePreferences::setColorTheme)
+            ChoiceTitle(stringResource(Res.string.account_brightness_title))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(vertical = 8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 BuildGateThemeMode.entries.forEach { mode ->
                     BgTab(
@@ -449,7 +456,17 @@ private fun AppearanceSection(modifier: Modifier = Modifier) {
                     )
                 }
             }
-            Box {
+            ChoiceTitle(stringResource(Res.string.account_app_icon_title))
+            AppIconPicker(appIcon, AppIconPreferences::setIcon)
+            if (hasLauncherIcon) {
+                Text(
+                    text = stringResource(Res.string.account_app_icon_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            Box(Modifier.padding(top = 8.dp)) {
                 BgRow(
                     title = stringResource(Res.string.account_language_title),
                     supporting = stringResource(Res.string.account_language_sub),
@@ -485,6 +502,11 @@ private fun AppearanceSection(modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+@Composable
+private fun ChoiceTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
 }
 
 /** A setting, its current value, and a button to change it. */
