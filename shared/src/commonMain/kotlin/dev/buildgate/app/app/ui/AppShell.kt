@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.buildgate.app.app.di.appModule
@@ -47,7 +48,8 @@ import dev.buildgate.app.app.navigation.DeepLinkRouter
 import dev.buildgate.app.app.navigation.IncomingDeepLink
 import dev.buildgate.app.app.navigation.TopLevelTab
 import dev.buildgate.app.app.navigation.getInitialBrowserRouteHash
-import dev.buildgate.app.app.navigation.syncBrowserRouteHash
+import dev.buildgate.app.app.navigation.bindBrowserHistory
+import dev.buildgate.app.app.navigation.toBuildGateRoute
 import dev.buildgate.app.entities.applisting.repository.AppListingRepository
 import dev.buildgate.app.entities.auth.repository.AuthRepository
 import dev.buildgate.app.entities.enrollment.repository.EnrollmentRepository
@@ -189,8 +191,11 @@ fun AppShell() {
             val overlayProcessor: dev.buildgate.app.shared.session.OverlayActionProcessor = koinInject()
             LaunchedEffect(overlayProcessor) { Unit }
 
-            fun navigateTo(route: BuildGateRoute) {
-                activeTabName = when (route) {
+            // Follows the page on screen, so the highlighted tab is also right after going back.
+            val currentEntry by navController.currentBackStackEntryAsState()
+            LaunchedEffect(currentEntry) {
+                activeTabName = when (val route = currentEntry?.toBuildGateRoute()) {
+                    null -> activeTab
                     BuildGateRoute.Discovery -> TopLevelTab.DISCOVERY
                     BuildGateRoute.DailyQueue -> TopLevelTab.DAILY_QUEUE
                     is BuildGateRoute.AppCampaign -> TopLevelTab.DISCOVERY
@@ -205,7 +210,9 @@ fun AppShell() {
                         }
                     }
                 }.name
-                syncBrowserRouteHash(DeepLinkRouter.toWebHash(route))
+            }
+
+            fun navigateTo(route: BuildGateRoute) {
                 navController.navigate(route) {
                     launchSingleTop = true
                 }
@@ -240,6 +247,10 @@ fun AppShell() {
                     hasAppliedWebDefaultHub = true
                     DeepLinkRouter.dispatchUri(initialHash)
                 }
+                // Bind once the first page is open, so Back from a shared link leaves the way the visitor came.
+                awaitNavGraph()
+                DeepLinkRouter.incomingLinks.first { it == null }
+                bindBrowserHistory(navController)
             }
 
             fun resolveDefaultHubAppId(): String {
@@ -346,7 +357,11 @@ fun AppShell() {
                                 appId = route.appIdOrPackage,
                                 testerId = liveUserId,
                                 viewModel = verifySessionViewModel,
-                                onNavigateBack = { navigateTo(BuildGateRoute.Discovery) },
+                                onNavigateBack = {
+                                    if (!navController.popBackStack()) {
+                                        navigateTo(BuildGateRoute.Discovery)
+                                    }
+                                },
                                 onOpenTriageBoard = { resolvedAppId ->
                                     navigateTo(BuildGateRoute.TriageBoard(resolvedAppId))
                                 },

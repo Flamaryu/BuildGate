@@ -4,4 +4,6 @@ html, body {
     margin: 0;
     padding: 0;
     overflow: hidden;
+    /* The app has its own pull to refresh; the browser's would reload the page and lose half-filled forms. */
+    overscroll-behavior-y: none;
 }

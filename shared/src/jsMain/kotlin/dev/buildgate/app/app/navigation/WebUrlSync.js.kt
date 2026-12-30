@@ -5,9 +5,4 @@ actual fun getInitialBrowserRouteHash(): String? {
     return raw.takeIf { it.isNotBlank() }
 }
 
-actual fun syncBrowserRouteHash(hash: String) {
-    val current = js("window.location.hash || ''") as String
-    if (current != hash) {
-        js("window.history.replaceState(null, '', hash)")
-    }
-}
+internal actual fun browserQuery(): String = js("window.location.search || ''") as String

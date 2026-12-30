@@ -705,4 +705,13 @@
     <string name="test_close_dialog_title">%1$sのテストを終了しますか？</string>
     <string name="test_close_dialog_body">全員のテストが終了します。1日以上チェックインしたテスターには日割りのKarmaが付与されます。</string>
     <string name="test_close_failed">テストを終了できませんでした。もう一度お試しください。</string>
+    <string name="pager_per_page">表示件数</string>
+    <string name="pager_range">%3$d件中%1$d–%2$d件</string>
+    <string name="pager_previous">前へ</string>
+    <string name="pager_next">次へ</string>
+    <string name="profile_photo_adjust_title">写真を調整</string>
+    <string name="profile_photo_adjust_hint">ドラッグで移動、ピンチまたはスライダーで拡大できます。</string>
+    <string name="profile_photo_use">この写真を使う</string>
+    <string name="profile_photo_zoom">拡大</string>
+    <string name="profile_photo_unreadable">この写真を開けませんでした。JPEGかPNGをお試しください。</string>
 </resources>

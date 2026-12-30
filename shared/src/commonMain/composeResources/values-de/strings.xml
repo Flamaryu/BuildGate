@@ -711,4 +711,13 @@
     <string name="test_close_dialog_title">Test für %1$s schließen?</string>
     <string name="test_close_dialog_body">Der Test endet für alle. Tester mit mindestens einem Check-in-Tag erhalten anteiliges Karma.</string>
     <string name="test_close_failed">Der Test konnte nicht geschlossen werden. Versuche es erneut.</string>
+    <string name="pager_per_page">Pro Seite</string>
+    <string name="pager_range">%1$d–%2$d von %3$d</string>
+    <string name="pager_previous">Zurück</string>
+    <string name="pager_next">Weiter</string>
+    <string name="profile_photo_adjust_title">Foto anpassen</string>
+    <string name="profile_photo_adjust_hint">Ziehe das Foto, um es zu verschieben. Zoome mit zwei Fingern oder dem Regler.</string>
+    <string name="profile_photo_use">Foto verwenden</string>
+    <string name="profile_photo_zoom">Zoom</string>
+    <string name="profile_photo_unreadable">Dieses Foto lässt sich nicht öffnen. Versuche es mit JPEG oder PNG.</string>
 </resources>

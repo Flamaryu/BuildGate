@@ -705,4 +705,13 @@
     <string name="test_close_dialog_title">Tutup pengujian %1$s?</string>
     <string name="test_close_dialog_body">Pengujian berakhir untuk semua. Penguji dengan minimal satu hari check-in mendapat Karma prorata.</string>
     <string name="test_close_failed">Pengujian tidak dapat ditutup. Coba lagi.</string>
+    <string name="pager_per_page">Per halaman</string>
+    <string name="pager_range">%1$d–%2$d dari %3$d</string>
+    <string name="pager_previous">Sebelumnya</string>
+    <string name="pager_next">Berikutnya</string>
+    <string name="profile_photo_adjust_title">Sesuaikan foto</string>
+    <string name="profile_photo_adjust_hint">Seret untuk menggeser. Cubit atau pakai penggeser untuk memperbesar.</string>
+    <string name="profile_photo_use">Pakai foto</string>
+    <string name="profile_photo_zoom">Zoom</string>
+    <string name="profile_photo_unreadable">Foto itu tidak bisa dibuka. Coba JPEG atau PNG.</string>
 </resources>

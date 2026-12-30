@@ -1,5 +1,14 @@
 package dev.buildgate.app.pages.discovery
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import dev.buildgate.app.shared.theme.saveUiPreference
+import dev.buildgate.app.shared.theme.loadUiPreference
+import dev.buildgate.app.shared.ui.PageSlice
+import dev.buildgate.app.shared.ui.PageControls
 import dev.buildgate.app.features.refresh.PullToRefresh
 import dev.buildgate.app.entities.enrollment.domain.checkInsDue
 import androidx.compose.foundation.horizontalScroll
@@ -80,7 +89,16 @@ fun DiscoveryPage(
     val shippedApps = remember(listings) {
         listings.filter { it.isLive }.sortedByDescending { it.graduatedAtIso ?: it.liveOnPlayAtIso ?: "" }
     }
-    var showShipped by remember { mutableStateOf(false) }
+    // Saved, so coming back from an app returns to the same page of the list.
+    var showShipped by rememberSaveable { mutableStateOf(false) }
+    var requestedPage by rememberSaveable { mutableIntStateOf(0) }
+    var pageSize by remember {
+        mutableIntStateOf(loadUiPreference(PAGE_SIZE_KEY)?.toIntOrNull()?.takeIf { it in PageSizes } ?: PageSizes.first())
+    }
+    val shown = if (showShipped) shippedApps else testingApps
+    val slice = PageSlice(shown.size, pageSize, requestedPage)
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     var showKarmaSheet by remember { mutableStateOf(false) }
 
     if (showKarmaSheet) {
@@ -123,6 +141,7 @@ fun DiscoveryPage(
         ) { innerPadding ->
             PullToRefresh(Modifier.fillMaxSize().padding(innerPadding)) {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = SideMargin, end = SideMargin, top = 4.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -149,8 +168,8 @@ fun DiscoveryPage(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                BgTab(stringResource(Res.string.discover_tab_closed_tests, testingApps.size), !showShipped, { showShipped = false })
-                                BgTab(stringResource(Res.string.discover_tab_live_on_play, shippedApps.size), showShipped, { showShipped = true })
+                                BgTab(stringResource(Res.string.discover_tab_closed_tests, testingApps.size), !showShipped, { showShipped = false; requestedPage = 0 })
+                                BgTab(stringResource(Res.string.discover_tab_live_on_play, shippedApps.size), showShipped, { showShipped = true; requestedPage = 0 })
                             }
                             if (showShipped) {
                                 BgSectionHeader(
@@ -180,8 +199,7 @@ fun DiscoveryPage(
                         }
                     }
 
-                    val shown = if (showShipped) shippedApps else testingApps
-                    items(shown.chunked(columns), key = { row -> row.first().id }) { row ->
+                    items(slice.of(shown).chunked(columns), key = { row -> row.first().id }) { row ->
                         Row(
                             modifier = Modifier.widthIn(max = DiscoverMaxWidth).fillMaxWidth().height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -206,6 +224,26 @@ fun DiscoveryPage(
                                 }
                             }
                             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+
+                    if (shown.size > PageSizes.first()) {
+                        item(key = "pages") {
+                            PageControls(
+                                slice = slice,
+                                sizes = PageSizes,
+                                onPage = {
+                                    requestedPage = it
+                                    // Item 1 is the tabs, so the new page starts at the top of the list.
+                                    scope.launch { listState.scrollToItem(1) }
+                                },
+                                onSize = {
+                                    requestedPage = slice.pageAfterResize(it)
+                                    pageSize = it
+                                    saveUiPreference(PAGE_SIZE_KEY, it.toString())
+                                },
+                                modifier = Modifier.widthIn(max = DiscoverMaxWidth).padding(top = 8.dp)
+                            )
                         }
                     }
                 }
@@ -263,6 +301,10 @@ private fun TodayHero(
 }
 
 private val DiscoverMaxWidth = 1120.dp
+
+/** The first is the default. */
+private val PageSizes = listOf(9, 18, 36)
+private const val PAGE_SIZE_KEY = "buildgate_discover_page_size"
 
 /** Matches the inset of the title in the top bar. */
 private val SideMargin = 16.dp

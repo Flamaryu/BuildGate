@@ -1,5 +1,6 @@
 package dev.buildgate.app.pages.profile
 
+import dev.buildgate.app.entities.auth.repository.AuthRepository
 import dev.buildgate.app.features.refresh.PullToRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,6 +104,7 @@ fun DeveloperProfilePage(
     playStatsProvider: PlayStoreStatsProvider = NoOpPlayStoreStatsProvider
 ) {
     val platformVerifier: PlatformVerifier = koinInject()
+    val authRepository: AuthRepository = koinInject()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -207,6 +209,8 @@ fun DeveloperProfilePage(
                 } ?: updated
                 lookup = updatedWithRef
                 showEditProfileDialog = false
+                // The new photo also shows in the sidebar, Discover and Account.
+                scope.launch { authRepository.refreshProfile() }
                 scope.launch {
                     snackbarHostState.showSnackbar(getString(Res.string.profile_toast_saved))
                 }

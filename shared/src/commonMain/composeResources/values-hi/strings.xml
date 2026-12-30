@@ -711,4 +711,13 @@
     <string name="test_close_dialog_title">%1$s का परीक्षण बंद करें?</string>
     <string name="test_close_dialog_body">परीक्षण सभी के लिए समाप्त होगा। कम से कम एक दिन चेक-इन करने वाले टेस्टर्स को आनुपातिक Karma मिलेगा।</string>
     <string name="test_close_failed">परीक्षण बंद नहीं हो सका। फिर से कोशिश करें।</string>
+    <string name="pager_per_page">प्रति पेज</string>
+    <string name="pager_range">%3$d में से %1$d–%2$d</string>
+    <string name="pager_previous">पिछला</string>
+    <string name="pager_next">अगला</string>
+    <string name="profile_photo_adjust_title">अपनी फ़ोटो ठीक करें</string>
+    <string name="profile_photo_adjust_hint">खिसकाने के लिए खींचें। ज़ूम करने के लिए पिंच करें या स्लाइडर इस्तेमाल करें।</string>
+    <string name="profile_photo_use">फ़ोटो इस्तेमाल करें</string>
+    <string name="profile_photo_zoom">ज़ूम</string>
+    <string name="profile_photo_unreadable">यह फ़ोटो नहीं खुली। JPEG या PNG आज़माएँ।</string>
 </resources>

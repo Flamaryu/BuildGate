@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -38,7 +39,10 @@ import dev.buildgate.app.shared.designsystem.BgSectionHeader
 import dev.buildgate.app.shared.designsystem.BgSwitchRow
 import dev.buildgate.app.shared.designsystem.BgTab
 import dev.buildgate.app.shared.designsystem.BgTextField
-import dev.buildgate.app.shared.media.rememberAppIconPicker
+import dev.buildgate.app.shared.media.PhotoCrop
+import dev.buildgate.app.shared.media.cropPhoto
+import dev.buildgate.app.shared.media.encodeJpeg
+import dev.buildgate.app.shared.media.rememberPhotoPicker
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -59,6 +63,8 @@ fun EditDeveloperProfileDialog(
     var bio by remember(profile) { mutableStateOf(profile.bio) }
     var avatarUrl by remember(profile) { mutableStateOf(profile.avatarUrl) }
     var avatarPreview by remember { mutableStateOf<ByteArray?>(null) }
+    var photoToCrop by remember { mutableStateOf<ImageBitmap?>(null) }
+    var photoError by remember { mutableStateOf<String?>(null) }
     var websiteUrl by remember(profile) { mutableStateOf(profile.websiteUrl.orEmpty()) }
     var playDevUrl by remember(profile) { mutableStateOf(profile.playDeveloperUrl.orEmpty()) }
     val social = remember(profile) {
@@ -82,25 +88,34 @@ fun EditDeveloperProfileDialog(
     val photoFailed = stringResource(Res.string.profile_photo_failed)
     val saveFailed = stringResource(Res.string.profile_save_failed)
 
-    val pickAvatar = rememberAppIconPicker(
-        requireSquare = false,
-        maxDimension = 1024,
-        onPicked = { picked ->
-            avatarPreview = picked.bytes
-            isUploading = true
-            error = null
-            scope.launch {
-                appListingRepository.uploadAppIcon("avatar_${profile.username}", picked.bytes, picked.fileName, picked.mimeType)
-                    .onSuccess { avatarUrl = it }
-                    .onFailure {
-                        avatarPreview = null
-                        error = it.message ?: photoFailed
-                    }
-                isUploading = false
-            }
+    val photoUnreadable = stringResource(Res.string.profile_photo_unreadable)
+    val pickPhoto = rememberPhotoPicker(
+        onPicked = {
+            photoError = null
+            photoToCrop = it
         },
-        onError = { error = it }
+        onUnreadable = { photoError = photoUnreadable }
     )
+
+    fun usePhoto(photo: ImageBitmap, crop: PhotoCrop) {
+        photoToCrop = null
+        val bytes = runCatching { encodeJpeg(cropPhoto(photo, crop)) }.getOrNull()
+        if (bytes == null) {
+            photoError = photoUnreadable
+            return
+        }
+        avatarPreview = bytes
+        isUploading = true
+        scope.launch {
+            appListingRepository.uploadAppIcon("avatar_${profile.username}", bytes, "photo.jpg", "image/jpeg")
+                .onSuccess { avatarUrl = it }
+                .onFailure {
+                    avatarPreview = null
+                    photoError = photoFailed
+                }
+            isUploading = false
+        }
+    }
 
     fun save() {
         val links = networks.associateWith { normalizeSocialLink(it, social[it].orEmpty()) }
@@ -145,11 +160,12 @@ fun EditDeveloperProfileDialog(
             BgAvatar(handle = profile.username, avatarUrl = avatarUrl, previewBytes = avatarPreview, size = 64.dp)
             BgButton(
                 text = if (isUploading) stringResource(Res.string.common_saving) else stringResource(Res.string.profile_btn_upload_avatar),
-                onClick = pickAvatar,
+                onClick = pickPhoto,
                 style = BgButtonStyle.SECONDARY,
                 enabled = !isUploading && !isSaving
             )
         }
+        photoError?.let { ErrorText(it) }
 
         BgTextField(
             value = bio,
@@ -211,15 +227,22 @@ fun EditDeveloperProfileDialog(
             )
         }
 
-        error?.let {
-            Text(
-                it,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-            )
-        }
+        error?.let { ErrorText(it) }
     }
+
+    photoToCrop?.let { photo ->
+        PhotoCropDialog(photo, onUse = { usePhoto(photo, it) }, onDismiss = { photoToCrop = null })
+    }
+}
+
+@Composable
+private fun ErrorText(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    )
 }
 
 /** Adds https:// when someone types a bare address. Null when empty. */
