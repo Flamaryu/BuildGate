@@ -22,6 +22,8 @@ import dev.buildgate.app.shared.platform.initAndroidPlatformVerifier
 import dev.buildgate.app.shared.session.FileOverlayReportStore
 import dev.buildgate.app.shared.session.GlobalQaSession
 import dev.buildgate.app.shared.session.QaMediaCaptureBus
+import dev.buildgate.app.shared.session.QaSessionPhase
+import dev.buildgate.app.update.AppUpdatePrompt
 import java.io.File
 
 /**
@@ -34,6 +36,8 @@ class BuildGateActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* Ongoing QA notification fallback enabled when granted */ }
 
+    private val updatePrompt by lazy { AppUpdatePrompt(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -43,6 +47,8 @@ class BuildGateActivity : ComponentActivity() {
         requestPostNotificationsIfNeeded()
         BuildGateFirebaseMessagingService.syncFirebasePushTokenIfConfigured()
         handleIncomingIntent(intent)
+        val isPlainStart = savedInstanceState == null && intent?.data == null
+        updatePrompt.check { isPlainStart && GlobalQaSession.coordinator.state.value.phase == QaSessionPhase.IDLE }
 
         setContent {
             App()

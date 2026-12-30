@@ -71,6 +71,7 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-049` | Profile Photo Editor | Community / UX | 0 | 1 | Use a photo of any size, then drag and zoom it to fit the round frame, with a preview before saving |
 | `BG-050` | Recruit Testers Post | Growth | 0 | 1 | A ready-to-post Reddit or Discord message with your app page link. Copy it, or open Reddit with it filled in |
 | `BG-051` | Founding Member Badge | Community | 0 | 1 | A numbered, permanent profile badge for the first 100 people to list an app or reach day 14 of a test |
+| `BG-053` | Update Prompt on Android | UX | 0 | 1 | Google Play's own "Update available" message when you open an older version. Never during a check-in, and "No thanks" keeps it quiet for 3 days |
 
 ---
 
