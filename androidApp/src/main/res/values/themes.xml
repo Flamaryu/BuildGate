@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- See-through system bars for Android 14 and older, set here because the code for it is deprecated.
+         Android 15 (values-v35) does it by itself. BuildGateActivity sets the icon colors.
+         Before Android 8 the navigation icons are always white, so they need the dark tint. -->
+    <style name="Theme.BuildGate" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#801B1B1B</item>
+    </style>
+</resources>

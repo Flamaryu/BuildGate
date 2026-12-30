@@ -18,6 +18,7 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -62,6 +63,8 @@ android {
         }
     }
     compileOptions {
+        // Dates (java.time) on Android 7, which does not have them
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
