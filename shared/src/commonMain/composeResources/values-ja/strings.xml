@@ -714,4 +714,9 @@
     <string name="profile_photo_use">この写真を使う</string>
     <string name="profile_photo_zoom">拡大</string>
     <string name="profile_photo_unreadable">この写真を開けませんでした。JPEGかPNGをお試しください。</string>
+    <string name="profile_badge_founder">創設メンバー No. %1$d</string>
+    <string name="recruit_btn_write">投稿文を作成</string>
+    <string name="recruit_title">テスターを探す</string>
+    <string name="recruit_body">投稿先を選んでください。先にグループのルールを確認しましょう。</string>
+    <string name="recruit_btn_open_reddit">Reddit で開く</string>
 </resources>

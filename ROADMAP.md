@@ -69,6 +69,8 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-047` | Pinch Zoom & Back Swipe on Mobile Web | Web / Mobile | 0 | 1 | Zoom in on any page, and go back a page with the browser's back gesture or button |
 | `BG-048` | Discover Pages | UX | 0 | 1 | 9 apps per page by default, with 18 and 36 as options. Your choice is remembered |
 | `BG-049` | Profile Photo Editor | Community / UX | 0 | 1 | Use a photo of any size, then drag and zoom it to fit the round frame, with a preview before saving |
+| `BG-050` | Recruit Testers Post | Growth | 0 | 1 | A ready-to-post Reddit or Discord message with your app page link. Copy it, or open Reddit with it filled in |
+| `BG-051` | Founding Member Badge | Community | 0 | 1 | A numbered, permanent profile badge for the first 100 people to list an app or reach day 14 of a test |
 
 ---
 
@@ -97,6 +99,7 @@ High-priority features approved for upcoming milestones.
 | :--- | :--- | :--- | :---: | :---: | :---: | :--- |
 | `BG-030` | **Launch Day Spotlight (`-150⚡` Karma Ping for Graduated Apps)** | Economy / Growth | 0 | 1 | P1 | Let owners of `🏆 Live on Play` graduated apps spend `-150⚡` (1×/30d cooldown) to pin their app for 72h and send a policy-safe, zero-Karma-for-reviewers launch announcement push (with an Account opt-out toggle) |
 | `BG-012` | **Randomized / Stratified Mission Assignment** | AI / QA | 0 | 1 | P1 | Randomly assigns different missions across your 16+ testers so every screen/flow gets coverage instead of everyone testing screen 1 |
+| `BG-052` | **Referral Karma Link** | Growth / Economy | 0 | 1 | P2 | Invite a developer from your profile link; both get Karma once the new person has checked in on 3 different days |
 | `BG-024` | **Passkeys (WebAuthn Biometric Sign-In)** | Auth | 0 | 1 | P2 | Passwordless Face/Fingerprint sign-in via Android Credential Manager + WebAuthn (`assetlinks.json` prepped) |
 
 ---

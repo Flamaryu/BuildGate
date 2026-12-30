@@ -714,4 +714,9 @@
     <string name="profile_photo_use">Pakai foto</string>
     <string name="profile_photo_zoom">Zoom</string>
     <string name="profile_photo_unreadable">Foto itu tidak bisa dibuka. Coba JPEG atau PNG.</string>
+    <string name="profile_badge_founder">Anggota Pendiri No. %1$d</string>
+    <string name="recruit_btn_write">Buat postingan</string>
+    <string name="recruit_title">Cari penguji</string>
+    <string name="recruit_body">Pilih tempat Anda memposting. Periksa dulu aturan grupnya.</string>
+    <string name="recruit_btn_open_reddit">Buka di Reddit</string>
 </resources>

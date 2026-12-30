@@ -10,20 +10,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.buildgate.app.pages.profile.model.ProfileActions
 import dev.buildgate.app.pages.profile.model.ProfileUiState
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.appicon.AppIcon
 import dev.buildgate.app.shared.designsystem.BgAvatar
 import dev.buildgate.app.shared.designsystem.BgIcons
+import dev.buildgate.app.shared.designsystem.BgRadius
 import dev.buildgate.app.shared.designsystem.LocalBgColors
+import dev.buildgate.app.shared.ui.BuildGateLogo
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -65,6 +71,7 @@ object ProfileHeroSection : ProfileSection {
                             style = MaterialTheme.typography.headlineLarge,
                             color = colors.onBrandBand
                         )
+                        profile.founderNumber?.let { FounderBadge(it) }
                         if (state.isVerifiedPublisher) {
                             BandNote(BgIcons.Check, stringResource(Res.string.profile_badge_verified_publisher))
                         }
@@ -96,6 +103,29 @@ object ProfileHeroSection : ProfileSection {
                 }
             }
         }
+    }
+}
+
+/** The BuildGate arch on its own ink tile: solid where the notes under it are plain text, but one line tall. */
+@Composable
+private fun FounderBadge(number: Int) {
+    Row(
+        modifier = Modifier
+            .padding(vertical = 4.dp)
+            .clip(BgRadius.filterShape)
+            .background(AppIcon.GATE.tile)
+            .padding(start = 6.dp, end = 14.dp, top = 3.dp, bottom = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        BuildGateLogo(size = 28.dp)
+        Text(
+            stringResource(Res.string.profile_badge_founder, number),
+            style = MaterialTheme.typography.labelLarge,
+            color = AppIcon.GATE.arch,
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize, stepSize = 0.5.sp)
+        )
     }
 }
 

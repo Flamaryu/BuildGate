@@ -130,6 +130,7 @@ private fun NotificationRow(item: AppNotification, onOpen: () -> Unit, onDelete:
         "NEW_FEEDBACK" -> BgStage.FOUND.icon to BgStage.FOUND.color
         "FEEDBACK_REPLY" -> BgIcons.Chat to BgStage.FIXED.color
         "FEEDBACK_STATUS" -> BgIcons.Check to colors.done
+        "PROFILE" -> BgIcons.Person to colors.done
         else -> BgIcons.Bell to colors.today
     }
     BgRow(

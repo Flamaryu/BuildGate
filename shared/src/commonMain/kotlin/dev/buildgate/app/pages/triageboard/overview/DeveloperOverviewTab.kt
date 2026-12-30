@@ -47,6 +47,7 @@ import dev.buildgate.app.shared.designsystem.LocalBgColors
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.widgets.gate.BuildGateArch
 import dev.buildgate.app.widgets.gate.gateStones
+import dev.buildgate.app.widgets.recruit.RecruitPostDialog
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -125,7 +126,7 @@ private fun NextMoveHero(
                 title = if (missing > 0) stringResource(Res.string.hub_recruit_title, missing) else stringResource(Res.string.hub_clear_title),
                 body = if (missing > 0) stringResource(Res.string.hub_recruit_body) else stringResource(Res.string.hub_clear_body)
             )
-            if (missing > 0) CopyButton(stringResource(Res.string.hub_btn_copy_link), app.shareUrl, BgButtonStyle.PRIMARY, Modifier.fillMaxWidth())
+            if (missing > 0) WritePostButton(app, enrolledCount, BgButtonStyle.PRIMARY, Modifier.fillMaxWidth())
         }
         return
     }
@@ -256,27 +257,26 @@ private fun ToolRow(
 
 @Composable
 private fun InviteTesters(app: AppListing, enrolledCount: Int) {
-    val slotsOpen = (app.targetTesters - enrolledCount).coerceAtLeast(0)
-    val post = buildString {
-        appendLine("Looking for Android closed testers for **${app.title}** (${app.targetDays}-day test, $slotsOpen of ${app.targetTesters} spots open).")
-        if (app.shortSummary.isNotBlank()) {
-            appendLine()
-            appendLine(app.shortSummary.trim())
-        }
-        appendLine()
-        appendLine("1. Google Group: ${app.googleGroupUrl}")
-        appendLine("2. Play testing page: ${app.playStoreOptInUrl}")
-        appendLine("3. Check in and report bugs on BuildGate: ${app.shareUrl}")
-        appendLine()
-        append("Every report gets reviewed, and you will see which of your bugs were fixed.")
-    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         BgSectionHeader(stringResource(Res.string.hub_invite_title), supporting = stringResource(Res.string.hub_invite_body))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CopyButton(stringResource(Res.string.hub_btn_copy_link), app.shareUrl, BgButtonStyle.SECONDARY, Modifier.weight(1f))
-            CopyButton(stringResource(Res.string.hub_btn_copy_post), post, BgButtonStyle.SECONDARY, Modifier.weight(1f))
+            WritePostButton(app, enrolledCount, BgButtonStyle.SECONDARY, Modifier.weight(1f))
         }
     }
+}
+
+@Composable
+private fun WritePostButton(app: AppListing, testersSoFar: Int, style: BgButtonStyle, modifier: Modifier = Modifier) {
+    var isOpen by remember { mutableStateOf(false) }
+    BgButton(
+        text = stringResource(Res.string.recruit_btn_write),
+        onClick = { isOpen = true },
+        modifier = modifier,
+        style = style,
+        icon = BgIcons.Megaphone
+    )
+    if (isOpen) RecruitPostDialog(app, testersSoFar, onDismiss = { isOpen = false })
 }
 
 @Composable

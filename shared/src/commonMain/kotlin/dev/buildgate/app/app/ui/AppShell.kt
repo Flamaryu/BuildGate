@@ -43,6 +43,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.buildgate.app.app.di.appModule
+import dev.buildgate.app.app.navigation.notificationRoute
 import dev.buildgate.app.app.navigation.BuildGateRoute
 import dev.buildgate.app.app.navigation.DeepLinkRouter
 import dev.buildgate.app.app.navigation.IncomingDeepLink
@@ -591,9 +592,8 @@ fun AppShell() {
                             .clickable {
                                 liveBannerNotification = null
                                 shellScope.launch { notificationRepo.markRead(banner.id) }
-                                banner.targetAppId?.takeIf { it.isNotBlank() }?.let { appId ->
-                                    navigateTo(BuildGateRoute.TriageBoard(appId))
-                                } ?: run { showNotificationsSheet = true }
+                                notificationRoute(banner, authSession.profile?.username)?.let { navigateTo(it) }
+                                    ?: run { showNotificationsSheet = true }
                             },
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
@@ -646,9 +646,7 @@ fun AppShell() {
                     onOpenNotification = { notif ->
                         shellScope.launch { notificationRepo.markRead(notif.id) }
                         showNotificationsSheet = false
-                        notif.targetAppId?.takeIf { it.isNotBlank() }?.let { appId ->
-                            navigateTo(BuildGateRoute.TriageBoard(appId))
-                        }
+                        notificationRoute(notif, authSession.profile?.username)?.let { navigateTo(it) }
                     },
                     onDeleteNotification = { id ->
                         shellScope.launch { notificationRepo.deleteNotification(id) }

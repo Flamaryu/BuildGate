@@ -916,7 +916,8 @@ class SupabaseAppListingRepository(
             bugsTriagedCount = profObj["bugs_triaged_count"]?.jsonPrimitive?.intOrNull ?: 0,
             reportsFiledCount = profObj["reports_filed_count"]?.jsonPrimitive?.intOrNull ?: 0,
             testersHelpedCount = profObj["testers_helped_count"]?.jsonPrimitive?.intOrNull ?: 0,
-            featuredAppRef = profObj.optStr("featured_app_ref")
+            featuredAppRef = profObj.optStr("featured_app_ref"),
+            founderNumber = profObj["founder_number"]?.jsonPrimitive?.intOrNull
         )
 
         val showcaseItems = payload["showcase_items"]

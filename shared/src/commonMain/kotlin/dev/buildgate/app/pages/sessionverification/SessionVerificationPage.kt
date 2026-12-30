@@ -1,6 +1,5 @@
 package dev.buildgate.app.pages.sessionverification
 
-import dev.buildgate.app.features.refresh.PullToRefresh
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,21 +21,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.buildgate.app.app.navigation.DeepLinkRouter
+import dev.buildgate.app.features.refresh.PullToRefresh
 import dev.buildgate.app.features.verifysession.SessionUiEvent
 import dev.buildgate.app.features.verifysession.VerifySessionViewModel
 import dev.buildgate.app.resources.*
+import dev.buildgate.app.shared.designsystem.BgIconButton
+import dev.buildgate.app.shared.designsystem.BgIcons
 import dev.buildgate.app.shared.platform.PlatformVerifier
 import dev.buildgate.app.shared.time.BuildGateClock
 import dev.buildgate.app.widgets.checkin.DailyCheckInCard
 import dev.buildgate.app.widgets.daystrip.dayStripProgress
 import dev.buildgate.app.widgets.daystrip.dayStripState
 import dev.buildgate.app.widgets.qr.QrHandoffCard
+import dev.buildgate.app.widgets.recruit.RecruitPostDialog
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -71,6 +76,11 @@ fun SessionVerificationPage(
         }
     }
 
+    var showRecruitPost by remember { mutableStateOf(false) }
+    state.selectedApp?.takeIf { showRecruitPost }?.let { app ->
+        RecruitPostDialog(app, app.activeTestersCount, onDismiss = { showRecruitPost = false })
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -97,6 +107,9 @@ fun SessionVerificationPage(
                 },
                 actions = {
                     state.selectedApp?.let { app ->
+                        if (app.ownerId == testerId && !app.isTestOver) {
+                            BgIconButton(BgIcons.Megaphone, stringResource(Res.string.recruit_btn_write), { showRecruitPost = true })
+                        }
                         TextButton(onClick = { onOpenTriageBoard(app.id) }) {
                             Text(stringResource(Res.string.session_action_qa_bugs))
                         }

@@ -720,4 +720,9 @@
     <string name="profile_photo_use">फ़ोटो इस्तेमाल करें</string>
     <string name="profile_photo_zoom">ज़ूम</string>
     <string name="profile_photo_unreadable">यह फ़ोटो नहीं खुली। JPEG या PNG आज़माएँ।</string>
+    <string name="profile_badge_founder">संस्थापक सदस्य नं. %1$d</string>
+    <string name="recruit_btn_write">पोस्ट बनाएँ</string>
+    <string name="recruit_title">टेस्टर खोजें</string>
+    <string name="recruit_body">चुनें कि कहाँ पोस्ट करना है। पहले उस ग्रुप के नियम देखें।</string>
+    <string name="recruit_btn_open_reddit">Reddit में खोलें</string>
 </resources>

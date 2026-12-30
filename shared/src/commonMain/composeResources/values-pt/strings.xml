@@ -720,4 +720,9 @@
     <string name="profile_photo_use">Usar foto</string>
     <string name="profile_photo_zoom">Zoom</string>
     <string name="profile_photo_unreadable">Não foi possível abrir essa foto. Tente JPEG ou PNG.</string>
+    <string name="profile_badge_founder">Membro fundador nº %1$d</string>
+    <string name="recruit_btn_write">Criar post</string>
+    <string name="recruit_title">Encontrar testadores</string>
+    <string name="recruit_body">Escolha onde vai postar. Confira antes as regras do grupo.</string>
+    <string name="recruit_btn_open_reddit">Abrir no Reddit</string>
 </resources>

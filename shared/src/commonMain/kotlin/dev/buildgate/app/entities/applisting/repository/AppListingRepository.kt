@@ -508,7 +508,8 @@ class DemoAppListingRepository : AppListingRepository {
         appsGraduatedCount = 2,
         playVerifiedCount = 2,
         bugsTriagedCount = 14,
-        testersHelpedCount = 3
+        testersHelpedCount = 3,
+        founderNumber = 7
     )
 
     private fun isOwnDemoProfile(handleOrId: String): Boolean =

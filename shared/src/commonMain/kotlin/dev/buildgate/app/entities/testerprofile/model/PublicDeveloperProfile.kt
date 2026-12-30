@@ -28,7 +28,9 @@ data class PublicDeveloperProfile(
     @SerialName("reports_filed_count") val reportsFiledCount: Int = 0,
     @SerialName("testers_helped_count") val testersHelpedCount: Int = 0,
     /** Owner-pinned featured app: `bg:<app_listing_id>` or `ext:<showcase_item_id>`. */
-    @SerialName("featured_app_ref") val featuredAppRef: String? = null
+    @SerialName("featured_app_ref") val featuredAppRef: String? = null,
+    /** 1 to 100 for the first people to list an app or reach day 14 of a test. */
+    @SerialName("founder_number") val founderNumber: Int? = null
 ) {
     val memberSinceLabel: String
         get() = memberSinceIso.take(10).takeIf { it.length == 10 } ?: "2026"
