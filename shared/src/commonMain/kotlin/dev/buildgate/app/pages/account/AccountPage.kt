@@ -103,8 +103,8 @@ fun AccountPage(
     val appListingRepo: AppListingRepository = koinInject()
     val listings by remember(appListingRepo) { appListingRepo.getListings() }.collectAsState(initial = emptyList())
     val activeTests = runningTests(enrollments, listings)
-    val todayUtc = BuildGateClock.todayUtcDate()
-    val dueTodayCount = checkInsDue(enrollments, listings, todayUtc).size
+    val today = BuildGateClock.todayLocalDate()
+    val dueTodayCount = checkInsDue(enrollments, listings, today).size
     // The same record the public profile shows, so the two pages always agree.
     val recordHandle = session.profile?.let { it.username.ifBlank { it.id } }.orEmpty()
     var testerRecord by remember(activeUserId) { mutableStateOf<TesterRecord?>(null) }

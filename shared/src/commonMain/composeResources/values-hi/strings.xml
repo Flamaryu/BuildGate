@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">खाता बनाएं</string>
     <string name="karma_earn_signup_sub">साइन-अप पर शुरुआती क्रेडिट</string>
     <string name="karma_earn_daily_title">दैनिक 60s चेक-इन</string>
-    <string name="karma_earn_daily_sub">नामांकित ऐप प्रति UTC दिन में एक बार</string>
+    <string name="karma_earn_daily_sub">आप जिस भी ऐप को टेस्ट करते हैं, उसके लिए दिन में एक बार</string>
     <string name="karma_earn_deeplink_title">डीप-लिंक हैंडशेक</string>
     <string name="karma_earn_deeplink_sub">डीप-लिंक सक्षम ऐप्स पर बोनस</string>
     <string name="karma_earn_bounty_title">स्वीकृत बग बाउंटी</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">48h फ़ीचर्ड स्पॉटलाइट</string>
     <string name="karma_spend_featured_sub">48 घंटे के लिए आपके ऐप को पिन करता है (+500 डिस्कवर स्कोर)</string>
     <string name="karma_rules_section">निष्पक्ष-खेल और जवाबदेही नियम</string>
-    <string name="karma_rule_grace">1-दिन की ग्रेस विंडो: 1 UTC दिन छूटने से आपकी 14-दिन की स्ट्रीक नहीं टूटेगी।</string>
+    <string name="karma_rule_grace">एक दिन छूटने पर भी आपकी स्ट्रीक बनी रहती है। हर दिन आपके स्थानीय समय की आधी रात को खत्म होता है।</string>
     <string name="karma_rule_uninstall">शुरुआती अनइंस्टॉल (-20 कर्मा और -0.3★ ट्रस्ट): अभियान के बीच में अनइंस्टॉल करने से आपकी स्ट्रीक रीसेट हो जाती है और डेवलपर के प्ले कंसोल 12-टेस्टर काउंट को नुकसान पहुँचता है। अगर जुड़ने के 7 दिन बाद भी घड़ी शुरू नहीं हुई है, तो कुछ नहीं कटता।</string>
     <string name="karma_rule_spam">स्पैम रिपोर्ट (-15 कर्मा): केवल तभी लागू होती है जब किसी रिपोर्ट को स्पष्ट रूप से SPAM के रूप में चिह्नित किया जाता है (ईमानदार WONT_FIX रिपोर्ट पर कभी जुर्माना नहीं लगाया जाता है)।</string>
     <string name="karma_rule_ghost">टेस्ट की 14-दिन की घड़ी चलने के बाद, 3 दिन तक चेक-इन न करने पर 10 कर्मा और 0.25 ट्रस्ट कटता है और आपकी जगह खाली हो जाती है। घड़ी शुरू होने से पहले छूटे दिनों का कोई नुकसान नहीं है।</string>

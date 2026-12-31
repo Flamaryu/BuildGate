@@ -1,7 +1,7 @@
 import { renderPage } from "./layout.ts";
 
 /** Update this whenever the wording below changes. */
-const EFFECTIVE_DATE = "December 29, 2026";
+const EFFECTIVE_DATE = "December 30, 2026";
 
 /** Google Play and older links point at `#account-deletion`: keep that id. Titles and text are HTML. */
 const SECTIONS: { id: string; title: string; html: string }[] = [
@@ -16,6 +16,7 @@ const SECTIONS: { id: string; title: string; html: string }[] = [
     html: `      <ul>
         <li><strong>Account Information:</strong> Email address, chosen developer/tester handle, and authentication identifiers managed via Supabase Auth.</li>
         <li><strong>Testing &amp; Campaign Activity:</strong> Enrolled apps, daily 60-second verification timestamps, 14-day continuity streaks, QA mission checkoffs, and Karma ledger history.</li>
+        <li><strong>Time Zone:</strong> Your device's difference from UTC, so each check-in day ends at your own midnight and dates and daily updates match your day. We do not collect your location for this.</li>
         <li><strong>Bug Reports &amp; Optional Media:</strong> Bug titles, reproduction notes, hardware metadata (device model, Android OS version, screen resolution), and optional screenshots or 15-second screen clips that you explicitly capture and submit. Media files are stored on Cloudflare R2 and served over HTTPS.</li>
         <li><strong>Crash Reports:</strong> If the Android app crashes, Firebase Crashlytics (Google) receives the error details, device model, Android version, app version and an installation identifier so we can fix the problem.</li>
         <li><strong>Notification Token:</strong> If you use the Android app while signed in, Firebase Cloud Messaging (Google) gives us a device token. We store it with your account so we can send notifications.</li>

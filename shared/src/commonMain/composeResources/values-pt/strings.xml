@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">Criar Conta</string>
     <string name="karma_earn_signup_sub">Crédito inicial ao se cadastrar</string>
     <string name="karma_earn_daily_title">Check-in Diário de 60s</string>
-    <string name="karma_earn_daily_sub">Uma vez por dia UTC por app inscrito</string>
+    <string name="karma_earn_daily_sub">Uma vez por dia para cada app que você testa</string>
     <string name="karma_earn_deeplink_title">Conexão por Deep-Link</string>
     <string name="karma_earn_deeplink_sub">Bônus em aplicativos com Deep-Link ativado</string>
     <string name="karma_earn_bounty_title">Recompensa de Bug Aceita</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">Destaque de 48h</string>
     <string name="karma_spend_featured_sub">Fixa seu app (+500 na pontuação do Discover) por 48h</string>
     <string name="karma_rules_section">Regras de Fair-Play e Responsabilidade</string>
-    <string name="karma_rule_grace">Janela de Tolerância de 1 Dia: Perder 1 dia UTC não quebrará sua sequência de 14 dias.</string>
+    <string name="karma_rule_grace">Se você perder um dia, sua sequência continua. Cada dia termina à meia-noite no seu horário local.</string>
     <string name="karma_rule_uninstall">Desinstalação Antecipada (-20 Karma e -0,3★ de Confiança): Desinstalar no meio da campanha reinicia sua sequência e prejudica a contagem de 12 testadores do desenvolvedor no Play Console. É grátis se a contagem não tiver começado 7 dias depois de você entrar.</string>
     <string name="karma_rule_spam">Relatórios de Spam (-15 Karma): Aplicado apenas se um relatório for explicitamente marcado como SPAM (relatórios honestos de WONT_FIX nunca são penalizados).</string>
     <string name="karma_rule_ghost">Quando a contagem de 14 dias de um teste está em andamento, 3 dias sem check-in custam 10 Karma e 0,25 de confiança, e sua vaga é liberada. Antes de ela começar, dias perdidos não custam nada.</string>

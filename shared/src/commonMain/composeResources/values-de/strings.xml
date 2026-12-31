@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">Konto erstellen</string>
     <string name="karma_earn_signup_sub">Startguthaben bei der Registrierung</string>
     <string name="karma_earn_daily_title">Ttäglicher 60s-Check-in</string>
-    <string name="karma_earn_daily_sub">Einmal pro UTC-Tag und registrierter App</string>
+    <string name="karma_earn_daily_sub">Einmal am Tag für jede App, die du testest</string>
     <string name="karma_earn_deeplink_title">Deep-Link-Handshake</string>
     <string name="karma_earn_deeplink_sub">Bonus bei Apps mit aktiviertem Deep-Link</string>
     <string name="karma_earn_bounty_title">Angenommene Bug-Prämie</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">48h-Vorgestellt-Spotlight</string>
     <string name="karma_spend_featured_sub">Platziert deine App (+500 Entdecken-Punkte) für 48h ganz oben</string>
     <string name="karma_rules_section">Fairplay- und Rechenschaftsregeln</string>
-    <string name="karma_rule_grace">1 Tag Kulanzfenster: Wenn du 1 UTC-Tag verpasst, bricht deine 14-Tage-Serie nicht ab.</string>
+    <string name="karma_rule_grace">Verpasst du einen Tag, bleibt deine Serie erhalten. Jeder Tag endet um Mitternacht deiner Ortszeit.</string>
     <string name="karma_rule_uninstall">Vorzeitige Deinstallation (-20 Karma &amp; -0.3★ Vertrauen): Das Deinstallieren mitten in der Kampagne setzt deine Serie zurück und schadet dem 12-Tester-Zähler des Entwicklers in der Play Console. Kostenlos, wenn die Uhr 7 Tage nach deinem Beitritt noch nicht läuft.</string>
     <string name="karma_rule_spam">Spam-Meldungen (-15 Karma): Gilt nur, wenn ein Bericht ausdrücklich als SPAM markiert wird (ehrliche WONT_FIX-Berichte werden niemals bestraft).</string>
     <string name="karma_rule_ghost">Sobald die 14-Tage-Uhr eines Tests läuft, kosten 3 Tage ohne Check-in 10 Karma und 0,25 Vertrauen, und dein Platz wird frei. Vor dem Start der Uhr kosten verpasste Tage nichts.</string>

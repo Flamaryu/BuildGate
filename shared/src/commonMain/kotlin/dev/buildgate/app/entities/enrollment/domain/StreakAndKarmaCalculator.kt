@@ -25,12 +25,12 @@ object StreakAndKarmaCalculator {
 
     fun applyDailyVerification(
         enrollment: Enrollment,
-        todayUtcDate: String,
+        today: String,
         targetDays: Int = 14,
         method: VerificationMethod = VerificationMethod.ZERO_SDK_SESSION,
         installedVersionCode: Long? = null
     ): VerificationOutcome {
-        if (enrollment.lastVerifiedUtcDate == todayUtcDate) {
+        if (enrollment.isCheckedIn(today)) {
             return VerificationOutcome(
                 updatedEnrollment = enrollment,
                 karmaEarned = 0,
@@ -42,9 +42,8 @@ object StreakAndKarmaCalculator {
             )
         }
 
-        val today = LocalDate.parse(todayUtcDate)
-        val lastDate = enrollment.lastVerifiedUtcDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        val daysSinceLast = lastDate?.daysUntil(today)
+        val lastDate = enrollment.lastCheckInDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        val daysSinceLast = lastDate?.daysUntil(LocalDate.parse(today))
 
         var newStreak: Int
         var newMissedUsed = enrollment.missedDaysUsed
@@ -90,7 +89,7 @@ object StreakAndKarmaCalculator {
             verifiedDaysCount = newVerifiedTotal,
             currentStreak = clampedStreak,
             missedDaysUsed = newMissedUsed,
-            lastVerifiedUtcDate = todayUtcDate,
+            lastCheckInDay = today,
             lastSeenVersionCode = installedVersionCode ?: enrollment.lastSeenVersionCode,
             status = if (nowCompleted) EnrollmentStatus.COMPLETED else EnrollmentStatus.ACTIVE
         )

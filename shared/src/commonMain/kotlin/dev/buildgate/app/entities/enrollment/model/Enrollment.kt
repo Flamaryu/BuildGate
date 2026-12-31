@@ -23,7 +23,8 @@ data class Enrollment(
     @SerialName("current_streak") val currentStreak: Int = 0,
     @SerialName("missed_days_used") val missedDaysUsed: Int = 0,
     @SerialName("extra_grace_days") val extraGraceDays: Int = 0,
-    @SerialName("last_verified_utc_date") val lastVerifiedUtcDate: String? = null,
+    /** The tester's own calendar day, `yyyy-MM-dd`. */
+    @SerialName("last_verified_local_date") val lastCheckInDay: String? = null,
     @SerialName("last_seen_version_code") val lastSeenVersionCode: Long? = null,
     @SerialName("deeplink_tester_token") val deeplinkTesterToken: String? = null,
     val status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
@@ -32,6 +33,9 @@ data class Enrollment(
     @kotlinx.serialization.Transient val testerTrustScore: Double? = null,
     @kotlinx.serialization.Transient val testerCompletedCampaigns: Int = 0
 ) {
+    /** Later than [today] happens when someone checks in and then flies west. */
+    fun isCheckedIn(today: String): Boolean = lastCheckInDay != null && lastCheckInDay >= today
+
     val testerDisplayHandle: String?
         get() = testerUsername?.trim()?.takeIf { it.isNotBlank() }?.let { "@$it" }
 

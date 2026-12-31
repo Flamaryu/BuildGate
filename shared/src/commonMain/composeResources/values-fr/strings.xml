@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">Créer un compte</string>
     <string name="karma_earn_signup_sub">Crédit de départ à l'inscription</string>
     <string name="karma_earn_daily_title">Enregistrement quotidien de 60s</string>
-    <string name="karma_earn_daily_sub">Une fois par jour UTC par application inscrite</string>
+    <string name="karma_earn_daily_sub">Une fois par jour pour chaque appli que vous testez</string>
     <string name="karma_earn_deeplink_title">Liaison par lien profond</string>
     <string name="karma_earn_deeplink_sub">Bonus sur les applications avec lien profond activé</string>
     <string name="karma_earn_bounty_title">Prime de bug acceptée</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">Coup de projecteur en vedette 48h</string>
     <string name="karma_spend_featured_sub">Épingle votre application (+500 score Découvrir) pendant 48h</string>
     <string name="karma_rules_section">Règles de fair-play et de responsabilité</string>
-    <string name="karma_rule_grace">Fenêtre de grâce d'un jour : Manquer un jour UTC ne brisera pas votre série de 14 jours.</string>
+    <string name="karma_rule_grace">Si vous manquez un jour, votre série est conservée. Chaque jour se termine à minuit, heure locale.</string>
     <string name="karma_rule_uninstall">Désinstallation anticipée (-20 Karma &amp; -0.3★ Confiance) : Désinstaller en cours de campagne réinitialise votre série et nuit au nombre de 12 testeurs Play Console du développeur. C'est gratuit si le compte à rebours n'a pas commencé 7 jours après votre inscription.</string>
     <string name="karma_rule_spam">Rapports de spam (-15 Karma) : Appliqué uniquement si un rapport est explicitement signalé comme SPAM (les rapports HONEST WONT_FIX ne sont jamais pénalisés).</string>
     <string name="karma_rule_ghost">Une fois le compte à rebours de 14 jours lancé, 3 jours sans pointage coûtent 10 Karma et 0,25 de confiance, et votre place se libère. Avant son lancement, les jours manqués ne coûtent rien.</string>

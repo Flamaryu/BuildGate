@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">Buat Akun</string>
     <string name="karma_earn_signup_sub">Kredit awal saat mendaftar</string>
     <string name="karma_earn_daily_title">Check-In 60 Detik Harian</string>
-    <string name="karma_earn_daily_sub">Sekali per hari UTC per aplikasi terdaftar</string>
+    <string name="karma_earn_daily_sub">Sekali sehari untuk setiap aplikasi yang Anda uji</string>
     <string name="karma_earn_deeplink_title">Jabat Tangan Tautan Mendalam</string>
     <string name="karma_earn_deeplink_sub">Bonus pada aplikasi dengan Tautan Mendalam diaktifkan</string>
     <string name="karma_earn_bounty_title">Bonti Bug Diterima</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">Sorotan Unggulan 48j</string>
     <string name="karma_spend_featured_sub">Menyematkan aplikasi Anda (skor Temukan +500) selama 48j</string>
     <string name="karma_rules_section">Aturan Permainan Adil &amp; Akuntabilitas</string>
-    <string name="karma_rule_grace">Jendela Keringanan 1 Hari: Melewatkan 1 hari UTC tidak akan memutuskan streak 14 hari Anda.</string>
+    <string name="karma_rule_grace">Jika terlewat satu hari, streak Anda tetap aman. Setiap hari berakhir pada tengah malam waktu setempat Anda.</string>
     <string name="karma_rule_uninstall">Copot Pemasangan Dini (-20 Karma &amp; Kepercayaan -0.3★): Copot pemasangan di tengah kampanye akan mereset streak Anda dan merugikan jumlah 12 penguji Play Console pengembang. Gratis jika hitungan belum dimulai 7 hari setelah Anda bergabung.</string>
     <string name="karma_rule_spam">Laporan Spam (-15 Karma): Hanya diterapkan jika laporan secara eksplisit ditandai sebagai SPAM (laporan WONT_FIX yang jujur tidak pernah didenda).</string>
     <string name="karma_rule_ghost">Setelah hitungan 14 hari sebuah tes berjalan, 3 hari tanpa check-in mengurangi 10 Karma dan 0,25 kepercayaan, dan slot Anda dibuka. Sebelum hitungan dimulai, hari yang terlewat tidak mengurangi apa pun.</string>

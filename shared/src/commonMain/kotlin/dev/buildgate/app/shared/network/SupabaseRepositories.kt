@@ -39,6 +39,7 @@ import dev.buildgate.app.entities.testerprofile.model.TesterRecord
 import dev.buildgate.app.entities.testerprofile.model.TesterProfile
 import dev.buildgate.app.entities.testmission.model.TestMission
 import dev.buildgate.app.shared.platform.DeviceMetadata
+import dev.buildgate.app.shared.platform.getPlatformVerifier
 import dev.buildgate.app.shared.time.BuildGateClock
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -195,7 +196,21 @@ class SupabaseAuthRepository(
             .select(columns = OwnProfileColumns) { filter { eq("id", uid) } }
             .decodeSingleOrNull<TesterProfile>()
             ?.copy(registeredDevices = fetchOwnDevices(uid))
+            ?.let { saveTimeZone(it) }
     }.getOrNull()
+
+    /** The server ends check-in days at the person's own midnight, so it has to know their time zone. */
+    private suspend fun saveTimeZone(profile: TesterProfile): TesterProfile {
+        val offset = getPlatformVerifier().getLocalTimezoneOffsetMinutes().coerceIn(-720, 840)
+        if (profile.timezoneOffsetMinutes == offset) return profile
+        return runCatching {
+            client.postgrest.rpc(
+                "update_notification_preferences",
+                buildJsonObject { put("p_timezone_offset_minutes", offset) }
+            )
+            profile.copy(timezoneOffsetMinutes = offset)
+        }.getOrDefault(profile)
+    }
 
     /** The fallback reads the column directly, for servers without get_own_devices() yet. */
     private suspend fun fetchOwnDevices(uid: String): List<DeviceMetadata> = runCatching {
@@ -342,7 +357,7 @@ class SupabaseAuthRepository(
             "update_notification_preferences",
             buildJsonObject {
                 put("p_notify_community_launches", enabled)
-                put("p_timezone_offset_minutes", dev.buildgate.app.shared.platform.getPlatformVerifier().getLocalTimezoneOffsetMinutes())
+                put("p_timezone_offset_minutes", getPlatformVerifier().getLocalTimezoneOffsetMinutes())
             }
         )
         sessionState.update { current ->
@@ -358,7 +373,7 @@ class SupabaseAuthRepository(
             "update_notification_preferences",
             buildJsonObject {
                 put("p_notify_new_apps_digest", enabled)
-                put("p_timezone_offset_minutes", dev.buildgate.app.shared.platform.getPlatformVerifier().getLocalTimezoneOffsetMinutes())
+                put("p_timezone_offset_minutes", getPlatformVerifier().getLocalTimezoneOffsetMinutes())
             }
         )
         sessionState.update { current ->
@@ -366,23 +381,6 @@ class SupabaseAuthRepository(
             if (p != null) current.copy(profile = p.copy(notifyNewAppsDigest = enabled)) else current
         }
         enabled
-    }
-
-    override suspend fun syncTimezoneOffset(offsetMinutes: Int) {
-        val current = sessionState.value
-        val profile = current.profile ?: return
-        val clamped = offsetMinutes.coerceIn(-720, 840)
-        if (profile.timezoneOffsetMinutes == clamped) return
-        runCatching {
-            client.postgrest.rpc(
-                "update_notification_preferences",
-                buildJsonObject { put("p_timezone_offset_minutes", clamped) }
-            )
-            sessionState.update { cur ->
-                val p = cur.profile
-                if (p != null) cur.copy(profile = p.copy(timezoneOffsetMinutes = clamped)) else cur
-            }
-        }
     }
 
     override suspend fun createWebHubHandoffUrl(redirectTo: String): String {
@@ -407,10 +405,6 @@ class SupabaseAuthRepository(
     override suspend fun registerCurrentDevice(device: DeviceMetadata) {
         val current = sessionState.value
         val profile = current.profile ?: return
-        // Quietly keep user's local timezone synced for 11 AM / 6 PM local daily digests
-        runCatching {
-            syncTimezoneOffset(dev.buildgate.app.shared.platform.getPlatformVerifier().getLocalTimezoneOffsetMinutes())
-        }
         if (profile.registeredDevices.any { it.model == device.model && it.osVersion == device.osVersion }) return
         val updatedDevices = profile.registeredDevices + device
         runCatching {

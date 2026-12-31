@@ -227,7 +227,7 @@ internal fun HealthTabContent(
         )
     }
 
-    val todayUtc = dev.buildgate.app.shared.time.BuildGateClock.todayUtcDate()
+    val today = dev.buildgate.app.shared.time.BuildGateClock.todayLocalDate()
     val activeEnrollments = enrollments.filter {
         it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE ||
             it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED
@@ -235,15 +235,12 @@ internal fun HealthTabContent(
     val completedCount = enrollments.count {
         it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED
     }.coerceAtLeast(app.completedTestersCount)
-    val verifiedTodayCount = activeEnrollments.count { it.lastVerifiedUtcDate == todayUtc }
+    val verifiedTodayCount = activeEnrollments.count { it.isCheckedIn(today) }
     val pendingTodayList = enrollments.filter {
         it.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.ACTIVE &&
-            it.lastVerifiedUtcDate != todayUtc
+            !it.isCheckedIn(today)
     }
-    val atRiskCount = pendingTodayList.count {
-        val lastDate = it.lastVerifiedUtcDate
-        lastDate == null || lastDate < todayUtc
-    }
+    val atRiskCount = pendingTodayList.size
 
     val upToDateBuildCount = activeEnrollments.count {
         (it.lastSeenVersionCode ?: 0L) >= app.minVersionCode
@@ -871,7 +868,7 @@ internal fun HealthTabContent(
                             enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.COMPLETED -> "🏆 ${app.targetDays}d Done"
                             enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.DROPPED_INACTIVE -> "❌ Removed (Inactive)"
                             enr.status == dev.buildgate.app.entities.enrollment.model.EnrollmentStatus.DROPPED_UNINSTALLED -> "❌ Uninstalled Early"
-                            enr.lastVerifiedUtcDate == todayUtc -> "✅ Verified Today"
+                            enr.isCheckedIn(today) -> "✅ Verified Today"
                             enr.verifiedDaysCount > 0 -> "⏳ Pending Today"
                             else -> "⚠️ Day 0"
                         }
@@ -922,7 +919,7 @@ internal fun HealthTabContent(
                                     .clip(RoundedCornerShape(4.dp))
                             )
                             Text(
-                                text = "$buildTag • Last check-in: ${enr.lastVerifiedUtcDate ?: "None yet"}",
+                                text = "$buildTag • Last check-in: ${enr.lastCheckInDay ?: "None yet"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

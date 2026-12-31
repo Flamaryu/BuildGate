@@ -80,9 +80,9 @@ fun DiscoveryPage(
     val listings by appListingRepository.getListings().collectAsState(initial = emptyList())
     val testerId = authSession.user?.id ?: "tester_1"
     val enrollments by enrollmentRepository.getEnrollmentsForTester(testerId).collectAsState(initial = emptyList())
-    val todayUtc = BuildGateClock.todayUtcDate()
+    val today = BuildGateClock.todayLocalDate()
     val platformVerifier: PlatformVerifier = koinInject()
-    val dueTodayCount = checkInsDue(enrollments, listings, todayUtc).size
+    val dueTodayCount = checkInsDue(enrollments, listings, today).size
     val testingApps = remember(listings) {
         listings.filter { !it.isTestOver }.sortedBy { if (it.isRosterFull) 1 else 0 }
     }
@@ -216,7 +216,7 @@ fun DiscoveryPage(
                                 } else {
                                     TestingAppCard(
                                         listing = app,
-                                        strip = enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app),
+                                        strip = enrollments.find { it.appId == app.id }?.dayStripState(today, app),
                                         onOpen = { openApp(app) },
                                         onOpenDeveloper = onOpenDeveloperProfile,
                                         modifier = cell

@@ -72,6 +72,8 @@ Features live in the Android app, Web Companion, and Supabase backend.
 | `BG-050` | Recruit Testers Post | Growth | 0 | 1 | A ready-to-post Reddit or Discord message with your app page link. Copy it, or open Reddit with it filled in |
 | `BG-051` | Founding Member Badge | Community | 0 | 1 | A numbered, permanent profile badge for the first 100 people to list an app or reach day 14 of a test |
 | `BG-053` | Update Prompt on Android | UX | 0 | 1 | Google Play's own "Update available" message when you open an older version. Never during a check-in, and "No thanks" keeps it quiet for 3 days |
+| `BG-054` | Fair Rules Before the Clock | Economy | 0 | 1 | Missed days cost nothing until a test's 14 days start. Leaving or uninstalling is free after 7 days without a start |
+| `BG-055` | Local Check-in Days | UX | 0 | 1 | Check-in days end at midnight where you are, and safe uninstall dates use your own time zone |
 
 ---
 

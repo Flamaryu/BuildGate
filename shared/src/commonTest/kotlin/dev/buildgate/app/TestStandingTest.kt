@@ -19,7 +19,7 @@ class TestStandingTest {
     )
 
     private fun test(appId: String, status: EnrollmentStatus, days: Int = 4, last: String? = "2026-12-16") =
-        Enrollment(id = appId, appId = appId, testerId = "me", status = status, verifiedDaysCount = days, lastVerifiedUtcDate = last)
+        Enrollment(id = appId, appId = appId, testerId = "me", status = status, verifiedDaysCount = days, lastCheckInDay = last)
 
     @Test fun droppedAndFinishedTestsAreNeverDue() {
         val apps = listOf("a", "b", "c", "d", "e").map { app(it) } + app("live", live = true)

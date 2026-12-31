@@ -32,6 +32,14 @@ class MissedDaysTest {
     }
 
     @Test
+    fun aCheckInStillCountsForTodayAfterFlyingWest() {
+        assertTrue(tester("2026-12-01T00:00:00Z").copy(lastCheckInDay = "2026-12-29").isCheckedIn("2026-12-28"))
+        assertTrue(tester("2026-12-01T00:00:00Z").copy(lastCheckInDay = "2026-12-28").isCheckedIn("2026-12-28"))
+        assertFalse(tester("2026-12-01T00:00:00Z").copy(lastCheckInDay = "2026-12-27").isCheckedIn("2026-12-28"))
+        assertFalse(tester("2026-12-01T00:00:00Z").isCheckedIn("2026-12-28"))
+    }
+
+    @Test
     fun aGapBeforeTheClockKeepsTheStreakAndWarnsAboutNothing() {
         val waiting = dayStripState(5, "2026-12-10", "2026-12-28", clockStartedDay = null, missedDaysUsed = 1)
         assertEquals(StreakStanding.SAFE, waiting.standing)

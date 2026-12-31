@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">계정 만들기</string>
     <string name="karma_earn_signup_sub">가입 시 스타터 크레딧 지급</string>
     <string name="karma_earn_daily_title">일일 60초 체크인</string>
-    <string name="karma_earn_daily_sub">등록된 앱당 UTC 기준 하루 1회</string>
+    <string name="karma_earn_daily_sub">테스트하는 앱마다 하루 1회</string>
     <string name="karma_earn_deeplink_title">딥링크 핸드셰이크</string>
     <string name="karma_earn_deeplink_sub">딥링크가 활성화된 앱 보너스</string>
     <string name="karma_earn_bounty_title">수락된 버그 현상금</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">48시간 추천 스포트라이트</string>
     <string name="karma_spend_featured_sub">48시간 동안 앱 고정 (디스커버 점수 +500)</string>
     <string name="karma_rules_section">공정 플레이 및 책임 규칙</string>
-    <string name="karma_rule_grace">1일 유예 기간: UTC 기준 하루를 놓쳐도 14일 연속 기록은 유지됩니다.</string>
+    <string name="karma_rule_grace">하루를 놓쳐도 연속 기록은 유지됩니다. 하루는 현지 시간 자정에 끝납니다.</string>
     <string name="karma_rule_uninstall">조기 앱 삭제 (-20 카르마 및 신뢰도 -0.3★): 캠페인 도중 앱을 삭제하면 연속 기록이 초기화되고 개발자의 Play 콘솔 12인 테스터 수에 악영향을 줍니다. 참여한 지 7일이 지나도 카운트가 시작되지 않았다면 페널티가 없습니다.</string>
     <string name="karma_rule_spam">스팸 신고 (-15 카르마): 신고가 명시적으로 스팸으로 플래그된 경우에만 적용됩니다 (선의의 WONT_FIX 신고는 절대 페널티가 없습니다).</string>
     <string name="karma_rule_ghost">테스트의 14일 카운트가 시작된 후 3일 동안 체크인하지 않으면 카르마 10과 신뢰도 0.25를 잃고 자리가 비워집니다. 카운트가 시작되기 전에는 빠진 날이 있어도 아무것도 잃지 않습니다.</string>

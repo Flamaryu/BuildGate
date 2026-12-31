@@ -161,9 +161,9 @@ internal fun postDailyQueueNotification(
     val appLabel = if (pendingCount == 1) "1 app left" else "$pendingCount apps left"
     val title = if (isTest) "⚡ BuildGate Reminder (Test) • $appLabel" else "⚡ Daily Queue • $appLabel today"
     val body = if (titlesCsv.isNotBlank()) {
-        "Verify $titlesCsv for 60s before UTC midnight to keep your 14-day streak alive (+10⚡ each)."
+        "Verify $titlesCsv for 60s before midnight to keep your 14-day streak alive (+10⚡ each)."
     } else {
-        "Complete your 60s check-ins before UTC midnight to keep your 14-day streak alive (+10⚡ each)."
+        "Complete your 60s check-ins before midnight to keep your 14-day streak alive (+10⚡ each)."
     }
 
     val notification = NotificationCompat.Builder(ctx, CHANNEL_ID)

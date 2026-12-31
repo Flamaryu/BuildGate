@@ -84,7 +84,7 @@ interface EnrollmentRepository {
 class DemoEnrollmentRepository : EnrollmentRepository {
 
     private val yesterdayDate: String by lazy {
-        LocalDate.parse(BuildGateClock.todayUtcDate()).minus(DatePeriod(days = 1)).toString()
+        LocalDate.parse(BuildGateClock.todayLocalDate()).minus(DatePeriod(days = 1)).toString()
     }
 
     private val enrollmentsState = MutableStateFlow(
@@ -98,7 +98,7 @@ class DemoEnrollmentRepository : EnrollmentRepository {
                 verifiedDaysCount = 4,
                 currentStreak = 4,
                 missedDaysUsed = 0,
-                lastVerifiedUtcDate = yesterdayDate,
+                lastCheckInDay = yesterdayDate,
                 lastSeenVersionCode = 7L,
                 status = EnrollmentStatus.ACTIVE,
                 enrolledAtIso = "2026-11-20T10:00:00Z"
@@ -112,7 +112,7 @@ class DemoEnrollmentRepository : EnrollmentRepository {
                 verifiedDaysCount = 3,
                 currentStreak = 3,
                 missedDaysUsed = 0,
-                lastVerifiedUtcDate = yesterdayDate,
+                lastCheckInDay = yesterdayDate,
                 lastSeenVersionCode = 7L,
                 status = EnrollmentStatus.ACTIVE,
                 enrolledAtIso = "2026-11-21T10:00:00Z"
@@ -126,7 +126,7 @@ class DemoEnrollmentRepository : EnrollmentRepository {
                 verifiedDaysCount = 2,
                 currentStreak = 2,
                 missedDaysUsed = 0,
-                lastVerifiedUtcDate = yesterdayDate,
+                lastCheckInDay = yesterdayDate,
                 lastSeenVersionCode = 8L,
                 status = EnrollmentStatus.ACTIVE,
                 enrolledAtIso = "2026-11-22T10:00:00Z"
@@ -140,7 +140,7 @@ class DemoEnrollmentRepository : EnrollmentRepository {
                 verifiedDaysCount = 14,
                 currentStreak = 14,
                 missedDaysUsed = 0,
-                lastVerifiedUtcDate = yesterdayDate,
+                lastCheckInDay = yesterdayDate,
                 lastSeenVersionCode = 7L,
                 status = EnrollmentStatus.COMPLETED,
                 enrolledAtIso = "2026-11-08T10:00:00Z"
@@ -206,9 +206,9 @@ class DemoEnrollmentRepository : EnrollmentRepository {
     }
 
     override suspend fun nudgePendingTesters(appId: String): Result<Int> = runCatching {
-        val today = BuildGateClock.todayUtcDate()
+        val today = BuildGateClock.todayLocalDate()
         enrollmentsState.value.count {
-            it.appId == appId && it.status == EnrollmentStatus.ACTIVE && it.lastVerifiedUtcDate != today
+            it.appId == appId && it.status == EnrollmentStatus.ACTIVE && !it.isCheckedIn(today)
         }
     }
 
@@ -255,10 +255,10 @@ class DemoEnrollmentRepository : EnrollmentRepository {
     ): VerificationOutcome {
         val current = enrollmentsState.value.find { it.id == enrollmentId }
             ?: error("Enrollment $enrollmentId not found")
-        val todayUtc = BuildGateClock.todayUtcDate()
+        val today = BuildGateClock.todayLocalDate()
         val outcome = StreakAndKarmaCalculator.applyDailyVerification(
             enrollment = current,
-            todayUtcDate = todayUtc,
+            today = today,
             targetDays = targetDays,
             method = method,
             installedVersionCode = installedVersionCode
@@ -270,7 +270,7 @@ class DemoEnrollmentRepository : EnrollmentRepository {
                 enrollmentId = enrollmentId,
                 dayNumber = outcome.dayNumber,
                 sessionToken = sessionToken,
-                verifiedUtcDate = todayUtc,
+                verifiedUtcDate = today,
                 verifiedAtIso = BuildGateClock.nowIso(),
                 activeDurationSeconds = activeDurationSeconds,
                 karmaAwarded = outcome.karmaEarned,

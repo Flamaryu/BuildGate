@@ -158,8 +158,8 @@ fun AppShell() {
 
             // Keep native Android Daily Queue streak reminder synchronized with remaining apps today
             LaunchedEffect(remindersEnabled, userEnrollments, allListings) {
-                val todayUtc = BuildGateClock.todayUtcDate()
-                val due = checkInsDue(userEnrollments, allListings, todayUtc)
+                val today = BuildGateClock.todayLocalDate()
+                val due = checkInsDue(userEnrollments, allListings, today)
                 syncDailyQueueReminder(due.size, due.map { it.title })
             }
 

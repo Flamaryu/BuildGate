@@ -75,7 +75,7 @@
     <string name="karma_spend_featured_title">Featured in Discover</string>
     <string name="karma_spend_featured_sub">48 hours near the top of the list</string>
     <string name="karma_rules_section">Fair play</string>
-    <string name="karma_rule_grace">Miss one day and your streak is safe. Days are counted in UTC.</string>
+    <string name="karma_rule_grace">Miss one day and your streak is safe. Each day ends at midnight where you are.</string>
     <string name="karma_rule_uninstall">Uninstalling early costs 20 Karma and 0.3 trust, and restarts your streak. It also lowers the developer's tester count. It's free if the clock hasn't started 7 days after you joined.</string>
     <string name="karma_rule_spam">A report marked as spam costs 15 Karma. An honest report the developer decides not to fix costs nothing.</string>
     <string name="karma_rule_ghost">Once a test's 14-day clock is running, going 3 days without a check-in costs 10 Karma and 0.25 trust, and your spot opens up. Before the clock starts, missed days cost nothing.</string>

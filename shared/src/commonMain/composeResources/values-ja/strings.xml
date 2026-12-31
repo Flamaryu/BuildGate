@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">アカウント作成</string>
     <string name="karma_earn_signup_sub">サインアップ時のスタータークレジット</string>
     <string name="karma_earn_daily_title">毎日の60秒チェックイン</string>
-    <string name="karma_earn_daily_sub">登録済みアプリごとにUTC日で1日1回</string>
+    <string name="karma_earn_daily_sub">テスト中のアプリごとに1日1回</string>
     <string name="karma_earn_deeplink_title">ディープリンクハンドシェイク</string>
     <string name="karma_earn_deeplink_sub">ディープリンク有効アプリのボーナス</string>
     <string name="karma_earn_bounty_title">バグバウンティの承認</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">48時間スポットライト機能</string>
     <string name="karma_spend_featured_sub">アプリを48時間ピン留め (Discoverスコア+500)</string>
     <string name="karma_rules_section">フェアプレーとアカウンタビリティのルール</string>
-    <string name="karma_rule_grace">1日猶予ウィンドウ: UTC日で1日欠席しても14日間の連続記録は途切れません。</string>
+    <string name="karma_rule_grace">1日休んでも連続記録は途切れません。1日の区切りは、お住まいの地域の午前0時です。</string>
     <string name="karma_rule_uninstall">早期アンインストール (-20 カルマ &amp; -0.3★ 信頼度): キャンペーン期間中のアンインストールは連続記録をリセットし、デベロッパーのPlay Console 12テスター数に悪影響を与えます。参加から7日たってもカウントが始まっていない場合は、ペナルティはありません。</string>
     <string name="karma_rule_spam">スパム報告 (-15 カルマ): 報告が明示的にスパム指定された場合にのみ適用されます（正当なWONT_FIX報告にはペナルティはありません）。</string>
     <string name="karma_rule_ghost">テストの14日間のカウントが始まった後、3日間チェックインしないと10カルマと信頼度0.25を失い、枠が空きます。カウントが始まる前は、休んだ日があっても何も失いません。</string>

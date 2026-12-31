@@ -49,7 +49,7 @@ fun runningTests(enrollments: List<Enrollment>, listings: List<AppListing>): Lis
     appsByStanding(enrollments, listings).filter { it.standing == TestStanding.RUNNING }.map { it.app }
 
 /** Apps still waiting for today's check-in. Every "due today" number comes from here. */
-fun checkInsDue(enrollments: List<Enrollment>, listings: List<AppListing>, todayUtc: String): List<AppListing> {
-    val doneToday = enrollments.filter { it.lastVerifiedUtcDate == todayUtc }.map { it.appId }.toSet()
+fun checkInsDue(enrollments: List<Enrollment>, listings: List<AppListing>, today: String): List<AppListing> {
+    val doneToday = enrollments.filter { it.isCheckedIn(today) }.map { it.appId }.toSet()
     return runningTests(enrollments, listings).filter { it.id !in doneToday }
 }

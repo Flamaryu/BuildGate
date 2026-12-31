@@ -40,7 +40,7 @@
     <string name="karma_earn_signup_title">Crear cuenta</string>
     <string name="karma_earn_signup_sub">Crédito inicial al registrarte</string>
     <string name="karma_earn_daily_title">Registro diario de 60s</string>
-    <string name="karma_earn_daily_sub">Una vez por día UTC por aplicación inscrita</string>
+    <string name="karma_earn_daily_sub">Una vez al día por cada app que pruebas</string>
     <string name="karma_earn_deeplink_title">Conexión por enlace profundo</string>
     <string name="karma_earn_deeplink_sub">Bonificación en aplicaciones con enlace profundo habilitado</string>
     <string name="karma_earn_bounty_title">Recompensa de errores aceptada</string>
@@ -59,7 +59,7 @@
     <string name="karma_spend_featured_title">Destacado por 48h</string>
     <string name="karma_spend_featured_sub">Fija tu aplicación (+500 en puntuación de Descubrir) durante 48h</string>
     <string name="karma_rules_section">Reglas de juego limpio y responsabilidad</string>
-    <string name="karma_rule_grace">Ventana de gracia de 1 día: Perder 1 día UTC no romperá tu racha de 14 días.</string>
+    <string name="karma_rule_grace">Si pierdes un día, tu racha está a salvo. Cada día termina a medianoche en tu hora local.</string>
     <string name="karma_rule_uninstall">Desinstalación anticipada (-20 Karma y -0.3★ de confianza): Desinstalar a mitad de campaña restablece tu racha y perjudica el conteo de 12 testers en Google Play Console del desarrollador. Es gratis si el reloj no ha empezado 7 días después de unirte.</string>
     <string name="karma_rule_spam">Informes de spam (-15 Karma): Solo se aplica si un informe se marca explícitamente como SPAM (los informes honestos de WONT_FIX nunca se penalizan).</string>
     <string name="karma_rule_ghost">Cuando el reloj de 14 días de una prueba está en marcha, pasar 3 días sin registrarte cuesta 10 Karma y 0,25 de confianza, y tu cupo se libera. Antes de que empiece, los días perdidos no cuestan nada.</string>

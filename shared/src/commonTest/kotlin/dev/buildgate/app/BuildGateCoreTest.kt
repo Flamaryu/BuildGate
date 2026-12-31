@@ -49,7 +49,7 @@ class BuildGateCoreTest {
         // Day 1 check-in
         val d1 = StreakAndKarmaCalculator.applyDailyVerification(
             enrollment = enrollment,
-            todayUtcDate = "2026-11-01"
+            today = "2026-11-01"
         )
         assertEquals(1, d1.dayNumber)
         assertEquals(10, d1.karmaEarned)
@@ -59,7 +59,7 @@ class BuildGateCoreTest {
         // Same-day duplicate check-in is idempotent
         val duplicate = StreakAndKarmaCalculator.applyDailyVerification(
             enrollment = enrollment,
-            todayUtcDate = "2026-11-01"
+            today = "2026-11-01"
         )
         assertTrue(duplicate.alreadyVerifiedToday)
         assertEquals(0, duplicate.karmaEarned)
@@ -67,7 +67,7 @@ class BuildGateCoreTest {
         // Skip 2026-11-02 -> check in on 2026-11-03 uses the 1-day grace buffer!
         val graceCheckIn = StreakAndKarmaCalculator.applyDailyVerification(
             enrollment = enrollment,
-            todayUtcDate = "2026-11-03",
+            today = "2026-11-03",
             method = VerificationMethod.VERIFIED_DEEPLINK_HANDSHAKE
         )
         assertTrue(graceCheckIn.usedGraceDay)
@@ -79,17 +79,17 @@ class BuildGateCoreTest {
         // Skip another day after grace is exhausted -> streak resets to Day 1
         val resetCheckIn = StreakAndKarmaCalculator.applyDailyVerification(
             enrollment = enrollment,
-            todayUtcDate = "2026-11-05"
+            today = "2026-11-05"
         )
         assertTrue(resetCheckIn.streakResetOccurred)
         assertEquals(1, resetCheckIn.dayNumber)
         enrollment = resetCheckIn.updatedEnrollment
 
         // Fast-forward to Day 13 -> Day 14 completion awards +100 bonus and COMPLETED status
-        enrollment = enrollment.copy(currentStreak = 13, lastVerifiedUtcDate = "2026-11-17")
+        enrollment = enrollment.copy(currentStreak = 13, lastCheckInDay = "2026-11-17")
         val day14 = StreakAndKarmaCalculator.applyDailyVerification(
             enrollment = enrollment,
-            todayUtcDate = "2026-11-18",
+            today = "2026-11-18",
             targetDays = 14
         )
         assertTrue(day14.campaignJustCompleted)

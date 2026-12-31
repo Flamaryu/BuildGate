@@ -134,7 +134,7 @@ class VerifySessionViewModel(
             ) { app, enrollment, missions, coordState, localSteps ->
                 val actualApp = app ?: resolved
                 val currentPkg = platformVerifier.inspectInstalledApp(actualApp.packageName)
-                val verifiedToday = enrollment?.lastVerifiedUtcDate == BuildGateClock.todayUtcDate()
+                val verifiedToday = enrollment?.isCheckedIn(BuildGateClock.todayLocalDate()) == true
                 val isActiveForThisApp = coordState.activeApp?.id == actualApp.id &&
                     (coordState.phase == QaSessionPhase.RUNNING_IN_TARGET_APP ||
                      coordState.phase == QaSessionPhase.PAUSED_FOR_FEEDBACK ||
@@ -324,12 +324,12 @@ class VerifySessionViewModel(
             if (existingQueue.isEmpty() || existingQueue.none { it.id == currentApp.id }) {
                 val allListings = appListingRepository.getListings().first()
                 val testerEnrollments = enrollmentRepository.getEnrollmentsForTester(effectiveTesterId).first()
-                val todayUtc = BuildGateClock.todayUtcDate()
+                val today = BuildGateClock.todayLocalDate()
                 val alreadyVerifiedTodayIds = testerEnrollments
-                    .filter { it.lastVerifiedUtcDate == todayUtc }
+                    .filter { it.isCheckedIn(today) }
                     .map { it.appId }
                     .toSet()
-                val remainingEnrolled = checkInsDue(testerEnrollments, allListings, todayUtc)
+                val remainingEnrolled = checkInsDue(testerEnrollments, allListings, today)
                     .filter { it.id != currentApp.id }
                 val orderedQueue = listOf(currentApp) + remainingEnrolled
                 val missionsMap = orderedQueue.associate { queuedApp ->
@@ -448,7 +448,7 @@ class VerifySessionViewModel(
     ) {
         val state = _uiState.value
         val app = state.selectedApp ?: return
-        val tokenKey = state.sessionToken.ifBlank { "${app.id}_${BuildGateClock.todayUtcDate()}" }
+        val tokenKey = state.sessionToken.ifBlank { "${app.id}_${BuildGateClock.todayLocalDate()}" }
         if (!forceRetry && tokenKey in verifiedOrInFlightTokens) return
         verifiedOrInFlightTokens.add(tokenKey)
 

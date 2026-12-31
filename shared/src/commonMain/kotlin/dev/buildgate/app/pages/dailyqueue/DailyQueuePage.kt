@@ -100,7 +100,7 @@ fun DailyQueuePage(
     val coordinator: QaSessionCoordinator = koinInject()
     val platformVerifier: PlatformVerifier = koinInject()
 
-    val todayUtc = BuildGateClock.todayUtcDate()
+    val today = BuildGateClock.todayLocalDate()
 
     val enrolledApps = remember(allListings, enrollments) {
         runningTests(enrollments, allListings)
@@ -122,8 +122,8 @@ fun DailyQueuePage(
         }
     }
 
-    val alreadyVerifiedTodayIds = remember(enrollments, todayUtc) {
-        enrollments.filter { it.lastVerifiedUtcDate == todayUtc }.map { it.appId }.toSet()
+    val alreadyVerifiedTodayIds = remember(enrollments, today) {
+        enrollments.filter { it.isCheckedIn(today) }.map { it.appId }.toSet()
     }
 
     LaunchedEffect(enrolledApps, alreadyVerifiedTodayIds) {
@@ -155,7 +155,7 @@ fun DailyQueuePage(
         enrollments.filter { it.status == EnrollmentStatus.COMPLETED }.map { it.appId }.toSet()
     }
     fun stripFor(app: AppListing): DayStripState =
-        enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app)
+        enrollments.find { it.appId == app.id }?.dayStripState(today, app)
             ?: dayStripProgress(0, app.targetDays)
     val doneTodayCount = enrolledApps.count { it.id in alreadyVerifiedTodayIds || it.id in finishedAppIds }
 
