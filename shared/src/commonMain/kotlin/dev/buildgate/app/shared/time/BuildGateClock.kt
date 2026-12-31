@@ -11,6 +11,9 @@ object BuildGateClock {
 
     fun nowEpochMs(): Long = Clock.System.now().toEpochMilliseconds()
 
+    fun todayLocalDate(): String =
+        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date.toString()
+
     fun todayUtcDate(): String =
         Clock.System.now().toLocalDateTime(TimeZone.UTC).date.toString()
 }

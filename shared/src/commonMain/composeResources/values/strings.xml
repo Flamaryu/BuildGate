@@ -784,6 +784,10 @@
     <string name="profile_field_public_hint">Anyone with the link can see it.</string>
     <string name="profile_photo_failed">The photo didn't upload. Try again.</string>
     <string name="profile_save_failed">Your changes weren't saved. Try again.</string>
+    <plurals name="tester_suggestions">
+        <item quantity="one">%1$d suggestion accepted</item>
+        <item quantity="other">%1$d suggestions accepted</item>
+    </plurals>
     <plurals name="tester_test_days">
         <item quantity="one">%1$d day of testing</item>
         <item quantity="other">%1$d days of testing</item>

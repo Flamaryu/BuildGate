@@ -627,6 +627,10 @@
     <string name="profile_field_public_hint">लिंक वाला कोई भी इसे देख सकता है।</string>
     <string name="profile_photo_failed">फ़ोटो अपलोड नहीं हुई। फिर से कोशिश करें।</string>
     <string name="profile_save_failed">आपके बदलाव सहेजे नहीं गए। फिर से कोशिश करें।</string>
+    <plurals name="tester_suggestions">
+        <item quantity="one">%1$d सुझाव स्वीकार हुआ</item>
+        <item quantity="other">%1$d सुझाव स्वीकार हुए</item>
+    </plurals>
     <plurals name="tester_test_days">
         <item quantity="one">%1$d दिन की टेस्टिंग</item>
         <item quantity="other">%1$d दिनों की टेस्टिंग</item>

@@ -237,12 +237,12 @@ async function handleLandingPage(env: Env, url: URL): Promise<Response> {
   return htmlResponse(renderLanding(await fetchLandingData(env), publicOrigin(env, url)), 60);
 }
 
-async function handleSharedAppPage(env: Env, url: URL, rawPackageName: string): Promise<Response> {
+async function handleSharedAppPage(env: Env, url: URL, rawPackageName: string, zone?: string): Promise<Response> {
   const packageName = safeDecode(rawPackageName).trim();
   const origin = publicOrigin(env, url);
   const app = await fetchPublicAppByPackage(env, packageName);
   return app
-    ? htmlResponse(renderSharedApp(app, packageName, origin), 60)
+    ? htmlResponse(renderSharedApp(app, packageName, origin, zone), 60)
     : htmlResponse(renderAppFallback(packageName, origin), 30);
 }
 
@@ -270,7 +270,7 @@ export default {
     if (url.pathname.startsWith("/app/") && request.method === "GET") {
       const pkg = url.pathname.replace(/^\/app\//, "").replace(/\/+$/, "");
       if (pkg.length > 0 && !pkg.includes("/")) {
-        return handleSharedAppPage(env, url, pkg);
+        return handleSharedAppPage(env, url, pkg, request.cf?.timezone as string | undefined);
       }
     }
 

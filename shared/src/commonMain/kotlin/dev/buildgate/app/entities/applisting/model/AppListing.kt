@@ -1,5 +1,7 @@
 package dev.buildgate.app.entities.applisting.model
 
+import dev.buildgate.app.entities.applisting.domain.localDay
+import dev.buildgate.app.entities.applisting.domain.safeUninstallDay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -109,10 +111,10 @@ data class AppListing(
         get() = activeTestersCount >= targetTesters
 
     val safeUninstallDateLabel: String?
-        get() = cohortEndsAtIso?.take(10)?.takeIf { it.length == 10 }
+        get() = safeUninstallDay(cohortEndsAtIso)
 
     val cohortStartDateLabel: String?
-        get() = cohortStartedAtIso?.take(10)?.takeIf { it.length == 10 }
+        get() = localDay(cohortStartedAtIso)
 
     val discoveryScore: Int
         get() = (ownerKarmaBalance * 2) + (activeTestersCount * 5) + if (isFeaturedSpotlight) 500 else 0

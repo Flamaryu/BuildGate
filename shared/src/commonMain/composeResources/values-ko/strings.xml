@@ -626,6 +626,9 @@
     <string name="profile_field_public_hint">링크가 있는 누구나 볼 수 있어요.</string>
     <string name="profile_photo_failed">사진을 업로드하지 못했어요. 다시 시도하세요.</string>
     <string name="profile_save_failed">변경사항을 저장하지 못했어요. 다시 시도하세요.</string>
+    <plurals name="tester_suggestions">
+        <item quantity="other">채택된 제안 %1$d개</item>
+    </plurals>
     <plurals name="tester_test_days">
         <item quantity="other">테스트 %1$d일</item>
     </plurals>

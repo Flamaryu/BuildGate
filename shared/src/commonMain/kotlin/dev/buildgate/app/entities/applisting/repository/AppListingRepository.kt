@@ -567,9 +567,9 @@ class DemoAppListingRepository : AppListingRepository {
             TestedApp("demo_t3", "Moss Garden", "Puzzle", packageName = "com.demo.moss", days = 9)
         )
         return if (isOwnDemoProfile(handleOrId)) {
-            TesterRecord(bugsConfirmed = 4, bugsFixed = 3, testsFinished = 2, testDays = 37, appsTested = 3, apps = apps)
+            TesterRecord(bugsConfirmed = 4, bugsFixed = 3, suggestionsAccepted = 2, testsFinished = 2, testDays = 37, appsTested = 3, apps = apps)
         } else {
-            TesterRecord(bugsConfirmed = 21, bugsFixed = 16, testsFinished = 8, testDays = 126, appsTested = 9, apps = apps)
+            TesterRecord(bugsConfirmed = 21, bugsFixed = 16, suggestionsAccepted = 6, testsFinished = 8, testDays = 126, appsTested = 9, apps = apps)
         }
     }
 

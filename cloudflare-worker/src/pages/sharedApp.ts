@@ -65,8 +65,19 @@ export function renderAppFallback(packageName: string, origin: string): string {
   });
 }
 
-function formatDay(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+/** Cloudflare's guess at the visitor's time zone can be missing or unknown to the runtime. */
+function formatDay(date: Date, zone = "UTC"): string {
+  const options = { month: "long", day: "numeric", year: "numeric" } as const;
+  try {
+    return date.toLocaleDateString("en-US", { ...options, timeZone: zone });
+  } catch {
+    return date.toLocaleDateString("en-US", { ...options, timeZone: "UTC" });
+  }
+}
+
+/** The first full day after the test ends, so it is never early. Keep in step with safeUninstallDay() in the app. */
+function formatSafeDay(endsAt: string, zone?: string): string {
+  return formatDay(new Date(Date.parse(endsAt) + 24 * 60 * 60 * 1000), zone);
 }
 
 function storeUrl(app: PublicAppListingRow, packageName: string): string {
@@ -75,17 +86,16 @@ function storeUrl(app: PublicAppListingRow, packageName: string): string {
 }
 
 /** Where the 14 days stand, for a test that is still open. */
-function clockLine(app: PublicAppListingRow, joined: number): string {
+function clockLine(app: PublicAppListingRow, joined: number, zone?: string): string {
   if (!app.cohort_started_at || !app.cohort_ends_at) {
     return `Still gathering testers: ${joined} of the ${TESTERS_NEEDED} Google asks for have joined.`;
   }
-  const lastDay = formatDay(app.cohort_ends_at);
   return Date.parse(app.cohort_ends_at) > Date.now()
-    ? `The test is running. Keep the app installed until ${lastDay}.`
-    : `The planned test days ended on ${lastDay}.`;
+    ? `The test is running. Keep the app installed until ${formatSafeDay(app.cohort_ends_at, zone)}.`
+    : `The planned test days ended on ${formatDay(new Date(app.cohort_ends_at), zone)}.`;
 }
 
-export function renderSharedApp(app: PublicAppListingRow, packageName: string, origin: string): string {
+export function renderSharedApp(app: PublicAppListingRow, packageName: string, origin: string, zone?: string): string {
   const title = app.title || packageName;
   const active = Number(app.active_testers_count ?? 0);
   const target = Number(app.target_testers ?? 16);
@@ -140,7 +150,7 @@ export function renderSharedApp(app: PublicAppListingRow, packageName: string, o
       <div>
         <p class="spots">${status}</p>
         ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}
-        ${over ? "" : `<div class="facts soft"><p>${days}-day test. Testers earn 10 Karma for each daily check-in.</p><p>${clockLine(app, joined)}</p></div>`}
+        ${over ? "" : `<div class="facts soft"><p>${days}-day test. Testers earn 10 Karma for each daily check-in.</p><p>${clockLine(app, joined, zone)}</p></div>`}
         <div class="stack">
           ${isLive(app) ? `<a class="button main" href="${escapeHtml(storeUrl(app, packageName))}">Get it on Google Play</a>` : ""}
           <a class="button${isLive(app) ? "" : " main"}" href="${escapeHtml(`buildgate://app/${encodeURIComponent(packageName)}`)}">Open in the BuildGate app</a>

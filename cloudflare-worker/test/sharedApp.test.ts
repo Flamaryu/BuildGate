@@ -30,3 +30,11 @@ test("a passed end date is not described as still running", () => {
   const h = renderSharedApp({ ...app, cohort_started_at: "2020-01-01", cohort_ends_at: "2020-01-15" }, "a.b", "https://buildgatehub.com");
   assert.doesNotMatch(h, /The test is running/);
 });
+test("the safe day is the first full day after the end, where the visitor is", () => {
+  const running = { ...app, cohort_started_at: "2098-12-03T19:19:41Z", cohort_ends_at: "2098-12-17T19:19:41Z" };
+  const until = (zone?: string) => renderSharedApp(running, "a.b", "https://buildgatehub.com", zone).match(/installed until ([^.]+)\./)?.[1];
+  assert.equal(until("America/New_York"), "December 18, 2098");
+  assert.equal(until("Asia/Tokyo"), "December 19, 2098");
+  assert.equal(until(), "December 18, 2098");
+  assert.equal(until("Not/AZone"), "December 18, 2098");
+});

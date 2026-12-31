@@ -626,6 +626,9 @@
     <string name="profile_field_public_hint">リンクを知っている人は誰でも見られます。</string>
     <string name="profile_photo_failed">写真をアップロードできませんでした。もう一度お試しください。</string>
     <string name="profile_save_failed">変更を保存できませんでした。もう一度お試しください。</string>
+    <plurals name="tester_suggestions">
+        <item quantity="other">採用された提案 %1$d件</item>
+    </plurals>
     <plurals name="tester_test_days">
         <item quantity="other">テスト日数 %1$d日</item>
     </plurals>

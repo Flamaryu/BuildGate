@@ -8,12 +8,14 @@ import kotlinx.serialization.Serializable
 data class TesterRecord(
     @SerialName("bugs_confirmed") val bugsConfirmed: Int = 0,
     @SerialName("bugs_fixed") val bugsFixed: Int = 0,
+    /** Ideas and UX reports the developer accepted. Kept apart so the bug counts mean bugs. */
+    @SerialName("suggestions_accepted") val suggestionsAccepted: Int = 0,
     @SerialName("tests_finished") val testsFinished: Int = 0,
     @SerialName("test_days") val testDays: Int = 0,
     @SerialName("apps_tested") val appsTested: Int = 0,
     val apps: List<TestedApp> = emptyList()
 ) {
-    val isEmpty: Boolean get() = appsTested == 0 && bugsConfirmed == 0
+    val isEmpty: Boolean get() = appsTested == 0 && bugsConfirmed == 0 && suggestionsAccepted == 0
 }
 
 @Serializable

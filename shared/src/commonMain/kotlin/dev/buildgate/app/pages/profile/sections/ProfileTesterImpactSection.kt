@@ -54,11 +54,21 @@ object ProfileTesterImpactSection : ProfileSection {
                     stringResource(Res.string.tester_tests_finished), tile
                 )
             }
-            Text(
-                pluralStringResource(Res.plurals.tester_test_days, record.testDays, record.testDays),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (record.suggestionsAccepted > 0) {
+                    ImpactLine(
+                        pluralStringResource(
+                            Res.plurals.tester_suggestions, record.suggestionsAccepted, record.suggestionsAccepted
+                        )
+                    )
+                }
+                ImpactLine(pluralStringResource(Res.plurals.tester_test_days, record.testDays, record.testDays))
+            }
         }
     }
+}
+
+@Composable
+private fun ImpactLine(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

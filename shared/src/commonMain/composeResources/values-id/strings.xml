@@ -626,6 +626,9 @@
     <string name="profile_field_public_hint">Siapa pun yang punya tautannya bisa melihatnya.</string>
     <string name="profile_photo_failed">Foto gagal diunggah. Coba lagi.</string>
     <string name="profile_save_failed">Perubahan tidak tersimpan. Coba lagi.</string>
+    <plurals name="tester_suggestions">
+        <item quantity="other">%1$d saran diterima</item>
+    </plurals>
     <plurals name="tester_test_days">
         <item quantity="other">%1$d hari pengujian</item>
     </plurals>

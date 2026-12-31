@@ -60,7 +60,7 @@ fun AppListing.toPortfolioApp(): PortfolioApp {
         targetTesters = targetTesters,
         buildVersion = currentBuildVersion,
         testStrip = if (live) null else cohortStartDateLabel?.let { start ->
-            runCatching { LocalDate.parse(start).daysUntil(LocalDate.parse(BuildGateClock.todayUtcDate())) }
+            runCatching { LocalDate.parse(start).daysUntil(LocalDate.parse(BuildGateClock.todayLocalDate())) }
                 .getOrNull()
                 ?.let { dayStripProgress(it, targetDays) }
         }
