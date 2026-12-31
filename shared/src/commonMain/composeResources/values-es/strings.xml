@@ -60,9 +60,9 @@
     <string name="karma_spend_featured_sub">Fija tu aplicación (+500 en puntuación de Descubrir) durante 48h</string>
     <string name="karma_rules_section">Reglas de juego limpio y responsabilidad</string>
     <string name="karma_rule_grace">Ventana de gracia de 1 día: Perder 1 día UTC no romperá tu racha de 14 días.</string>
-    <string name="karma_rule_uninstall">Desinstalación anticipada (-20 Karma y -0.3★ de confianza): Desinstalar a mitad de campaña restablece tu racha y perjudica el conteo de 12 testers en Google Play Console del desarrollador.</string>
+    <string name="karma_rule_uninstall">Desinstalación anticipada (-20 Karma y -0.3★ de confianza): Desinstalar a mitad de campaña restablece tu racha y perjudica el conteo de 12 testers en Google Play Console del desarrollador. Es gratis si el reloj no ha empezado 7 días después de unirte.</string>
     <string name="karma_rule_spam">Informes de spam (-15 Karma): Solo se aplica si un informe se marca explícitamente como SPAM (los informes honestos de WONT_FIX nunca se penalizan).</string>
-    <string name="karma_rule_ghost">Tiempo de espera por inscripción fantasma (-10 Karma): Inscribirse sin registrar el Día 1 en un plazo de 72h libera tu cupo de nuevo para la comunidad.</string>
+    <string name="karma_rule_ghost">Cuando el reloj de 14 días de una prueba está en marcha, pasar 3 días sin registrarte cuesta 10 Karma y 0,25 de confianza, y tu cupo se libera. Antes de que empiece, los días perdidos no cuestan nada.</string>
     <string name="karma_rule_owner_triage">Responsabilidad de triaje del creador (0.75× de rango): Dejar informes de errores abiertos de testers sin atender durante más de 7 días reduce temporalmente la visibilidad en Descubrir hasta que se revisen.</string>
     <string name="notifications_title">Notificaciones</string>
     <string name="notifications_unread_count">%1$d actualizaciones sin leer</string>
@@ -165,7 +165,7 @@
     <string name="checkin_cohort_end_fallback">Fin de cohorte</string>
     <string name="checkin_cohort_tbd">Por definir</string>
     <string name="checkin_cohort_recently">recientemente</string>
-    <string name="checkin_cohort_warmup_body">Tus registros diarios te dan +10 Karma ahora. El reloj sincronizado de %1$d días de Google Play comienza con 12 testers (salida gratuita si se estanca &gt;7 días).</string>
+    <string name="checkin_cohort_warmup_body">El reloj compartido de %1$d días empieza con 12 testers. Tus registros ya dan Karma, y los días perdidos no cuestan nada hasta entonces. Puedes salir gratis si se estanca más de 7 días.</string>
     <string name="checkin_cohort_complete_body">No se requieren más registros diarios, pero mantén %1$s instalada hasta el %2$s para que el desarrollador pase la revisión de 14 días de Google Play.</string>
     <string name="checkin_cohort_active_body">Iniciada el %1$s • Todos los testers comparten esta fecha de desinstalación segura para que nadie la desinstale antes de tiempo.</string>
     <string name="checkin_streak_label">Racha de continuidad de %1$d días (Tolerancia de 1 día activa)</string>
@@ -212,6 +212,7 @@
     <string name="queue_leave_preview_completed">Salida libre: ¡completaste la prueba completa de 14 días!</string>
     <string name="queue_leave_preview_day0">Salida libre: Día 0 / ventana de gracia de 24h (sin penalización de Karma o confianza).</string>
     <string name="queue_leave_preview_crash">Salida libre si enviaste un informe de error/bloqueo para %1$s; de lo contrario, -15 Karma y -0.25★ de confianza.</string>
+    <string name="queue_leave_preview_waiting">Salida gratis: el reloj de 14 días no ha empezado y te uniste hace más de 7 días. No pierdes Karma ni confianza.</string>
     <string name="queue_leave_preview_mid">Salida a mitad de campaña (Día %1$d/%2$d): -15 Karma y -0.25★ de confianza (gratis solo en las primeras 24 h).</string>
     <string name="queue_btn_confirm_leave">Confirmar salida</string>
     <string name="queue_left_with_penalty">Saliste de %1$s (%2$d Karma, %3$s★ Confianza)</string>

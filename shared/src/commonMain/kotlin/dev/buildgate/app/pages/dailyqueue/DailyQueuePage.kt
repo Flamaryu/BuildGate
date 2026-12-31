@@ -1,6 +1,8 @@
 package dev.buildgate.app.pages.dailyqueue
 
 import dev.buildgate.app.features.refresh.PullToRefresh
+import dev.buildgate.app.entities.enrollment.domain.hasWaitedTooLong
+import dev.buildgate.app.entities.enrollment.domain.isLeavingFree
 import dev.buildgate.app.entities.enrollment.domain.runningTests
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -153,7 +155,7 @@ fun DailyQueuePage(
         enrollments.filter { it.status == EnrollmentStatus.COMPLETED }.map { it.appId }.toSet()
     }
     fun stripFor(app: AppListing): DayStripState =
-        enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app.targetDays)
+        enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app)
             ?: dayStripProgress(0, app.targetDays)
     val doneTodayCount = enrolledApps.count { it.id in alreadyVerifiedTodayIds || it.id in finishedAppIds }
 
@@ -292,7 +294,9 @@ fun DailyQueuePage(
         val previewNotice = when {
             targetEnrollment?.status == EnrollmentStatus.COMPLETED ->
                 stringResource(Res.string.queue_leave_preview_completed)
-            verifiedDays == 0 ->
+            targetEnrollment != null && verifiedDays > 0 && hasWaitedTooLong(targetApp, targetEnrollment) ->
+                stringResource(Res.string.queue_leave_preview_waiting)
+            targetEnrollment == null || isLeavingFree(targetApp, targetEnrollment) ->
                 stringResource(Res.string.queue_leave_preview_day0)
             selectedReason == UnenrollReason.CRASHES_ON_LAUNCH ->
                 stringResource(Res.string.queue_leave_preview_crash, targetApp.title)

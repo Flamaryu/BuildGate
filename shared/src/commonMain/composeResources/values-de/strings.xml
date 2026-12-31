@@ -60,9 +60,9 @@
     <string name="karma_spend_featured_sub">Platziert deine App (+500 Entdecken-Punkte) für 48h ganz oben</string>
     <string name="karma_rules_section">Fairplay- und Rechenschaftsregeln</string>
     <string name="karma_rule_grace">1 Tag Kulanzfenster: Wenn du 1 UTC-Tag verpasst, bricht deine 14-Tage-Serie nicht ab.</string>
-    <string name="karma_rule_uninstall">Vorzeitige Deinstallation (-20 Karma &amp; -0.3★ Vertrauen): Das Deinstallieren mitten in der Kampagne setzt deine Serie zurück und schadet dem 12-Tester-Zähler des Entwicklers in der Play Console.</string>
+    <string name="karma_rule_uninstall">Vorzeitige Deinstallation (-20 Karma &amp; -0.3★ Vertrauen): Das Deinstallieren mitten in der Kampagne setzt deine Serie zurück und schadet dem 12-Tester-Zähler des Entwicklers in der Play Console. Kostenlos, wenn die Uhr 7 Tage nach deinem Beitritt noch nicht läuft.</string>
     <string name="karma_rule_spam">Spam-Meldungen (-15 Karma): Gilt nur, wenn ein Bericht ausdrücklich als SPAM markiert wird (ehrliche WONT_FIX-Berichte werden niemals bestraft).</string>
-    <string name="karma_rule_ghost">Zeitüberschreitung bei Geisteranmeldung (-10 Karma): Wenn du dich anmeldest, aber Tag 1 nicht innerhalb von 72 Stunden protokollierst, wird dein Platz wieder freigegeben.</string>
+    <string name="karma_rule_ghost">Sobald die 14-Tage-Uhr eines Tests läuft, kosten 3 Tage ohne Check-in 10 Karma und 0,25 Vertrauen, und dein Platz wird frei. Vor dem Start der Uhr kosten verpasste Tage nichts.</string>
     <string name="karma_rule_owner_triage">Rechenschaftspflicht bei der Entwickler-Triage (0.75× Rang): Wenn offene Tester-Bugberichte länger als 7 Tage unbeachtet bleiben, sinkt die Sichtbarkeit im Entdecken-Bereich vorübergehend, bis sie überprüft werden.</string>
     <string name="notifications_title">Benachrichtigungen</string>
     <string name="notifications_unread_count">%1$d ungelesene Aktualisierungen</string>
@@ -165,7 +165,7 @@
     <string name="checkin_cohort_end_fallback">Testgruppen-Ende</string>
     <string name="checkin_cohort_tbd">Noch offen</string>
     <string name="checkin_cohort_recently">vor Kurzem</string>
-    <string name="checkin_cohort_warmup_body">Deine täglichen Check-ins bringen dir jetzt +10 Karma. Die von Google Play synchronisierte %1$d-Tage-Uhr startet ab 12 Testern (kostenloser Ausstieg bei Stillstand &gt;7 Tage).</string>
+    <string name="checkin_cohort_warmup_body">Die gemeinsame %1$d-Tage-Uhr startet ab 12 Testern. Deine Check-ins bringen schon jetzt Karma, und verpasste Tage kosten bis dahin nichts. Steht sie länger als 7 Tage still, kannst du kostenlos aussteigen.</string>
     <string name="checkin_cohort_complete_body">Keine täglichen Check-ins mehr erforderlich, aber behalte %1$s bis %2$s installiert, damit der Entwickler die 14-tägige Prüfung von Google Play besteht.</string>
     <string name="checkin_cohort_active_body">Gestartet am %1$s • Jeder Tester teilt dieses Datum für die sichere Deinstallation, damit niemand zu früh deinstalliert.</string>
     <string name="checkin_streak_label">%1$d-Tage-Kontinuitätssträhne (1 Tag Karenzzeit aktiv)</string>
@@ -212,6 +212,7 @@
     <string name="queue_leave_preview_completed">Kostenloser Ausstieg — du hast den vollständigen 14-Tage-Test abgeschlossen!</string>
     <string name="queue_leave_preview_day0">Kostenloser Ausstieg — Tag 0 / 24h Karenzzeitfenster (kein Karma- oder Vertrauensabzug).</string>
     <string name="queue_leave_preview_crash">Kostenloser Ausstieg, wenn du einen Bug-/ Absturzbericht für %1$s eingereicht hast; andernfalls -15 Karma &amp; -0.25★ Vertrauenswert.</string>
+    <string name="queue_leave_preview_waiting">Kostenloser Ausstieg: Die 14-Tage-Uhr läuft noch nicht, und du bist seit mehr als 7 Tagen dabei. Du verlierst weder Karma noch Vertrauen.</string>
     <string name="queue_leave_preview_mid">Ausstieg mitten in der Kampagne (Tag %1$d/%2$d): -15 Karma &amp; -0.25★ Vertrauenswert (nur innerhalb der ersten 24h kostenlos).</string>
     <string name="queue_btn_confirm_leave">Verlassen bestätigen</string>
     <string name="queue_left_with_penalty">%1$s verlassen (%2$d Karma, %3$s★ Vertrauen)</string>

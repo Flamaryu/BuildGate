@@ -60,9 +60,9 @@
     <string name="karma_spend_featured_sub">48시간 동안 앱 고정 (디스커버 점수 +500)</string>
     <string name="karma_rules_section">공정 플레이 및 책임 규칙</string>
     <string name="karma_rule_grace">1일 유예 기간: UTC 기준 하루를 놓쳐도 14일 연속 기록은 유지됩니다.</string>
-    <string name="karma_rule_uninstall">조기 앱 삭제 (-20 카르마 및 신뢰도 -0.3★): 캠페인 도중 앱을 삭제하면 연속 기록이 초기화되고 개발자의 Play 콘솔 12인 테스터 수에 악영향을 줍니다.</string>
+    <string name="karma_rule_uninstall">조기 앱 삭제 (-20 카르마 및 신뢰도 -0.3★): 캠페인 도중 앱을 삭제하면 연속 기록이 초기화되고 개발자의 Play 콘솔 12인 테스터 수에 악영향을 줍니다. 참여한 지 7일이 지나도 카운트가 시작되지 않았다면 페널티가 없습니다.</string>
     <string name="karma_rule_spam">스팸 신고 (-15 카르마): 신고가 명시적으로 스팸으로 플래그된 경우에만 적용됩니다 (선의의 WONT_FIX 신고는 절대 페널티가 없습니다).</string>
-    <string name="karma_rule_ghost">유령 등록 타임아웃 (-10 카르마): 72시간 이내에 1일차 로그 없이 등록하면 슬롯이 다시 풀로 반환됩니다.</string>
+    <string name="karma_rule_ghost">테스트의 14일 카운트가 시작된 후 3일 동안 체크인하지 않으면 카르마 10과 신뢰도 0.25를 잃고 자리가 비워집니다. 카운트가 시작되기 전에는 빠진 날이 있어도 아무것도 잃지 않습니다.</string>
     <string name="karma_rule_owner_triage">소유자 분류 책임 (0.75× 순위): 오픈 상태의 테스터 버그 신고를 7일 이상 방치하면 검토될 때까지 디스커버 가시성이 일시적으로 낮아집니다.</string>
     <string name="notifications_title">알림</string>
     <string name="notifications_unread_count">읽지 않은 업데이트 %1$d개</string>
@@ -165,7 +165,7 @@
     <string name="checkin_cohort_end_fallback">코호트 종료</string>
     <string name="checkin_cohort_tbd">미정</string>
     <string name="checkin_cohort_recently">최근</string>
-    <string name="checkin_cohort_warmup_body">Your daily check-ins earn +10 Karma right now. Google Play's synced %1$d-day clock starts at 12 testers (free exit if stalled &gt;7 days).</string>
+    <string name="checkin_cohort_warmup_body">공동 %1$d일 카운트는 테스터가 12명이 되면 시작됩니다. 체크인 카르마는 지금부터 받을 수 있고, 시작 전까지는 빠진 날이 있어도 아무것도 잃지 않습니다. 7일 넘게 시작되지 않으면 페널티 없이 나갈 수 있습니다.</string>
     <string name="checkin_cohort_complete_body">더 이상 일일 체크인이 필요하지 않지만, 개발자가 Google Play의 14일 검토를 통과할 수 있도록 %2$s까지 %1$s의 설치를 유지해 주세요.</string>
     <string name="checkin_cohort_active_body">시작일 %1$s • 모든 테스터가 이 삭제 안전일을 공유하므로 아무도 조기에 삭제하지 않습니다.</string>
     <string name="checkin_streak_label">%1$d일 연속 유지 스트릭 (1일 유예 활성화됨)</string>
@@ -212,6 +212,7 @@
     <string name="queue_leave_preview_completed">무료 종료 — 14일 테스트를 모두 완료했습니다!</string>
     <string name="queue_leave_preview_day0">무료 종료 — 0일차 / 24시간 유예 기간 (카르마 또는 신뢰도 패널티 없음).</string>
     <string name="queue_leave_preview_crash">%1$s에 대한 버그/크래시 보고서를 제출한 경우 무료 종료 가능, 그렇지 않으면 -15 카르마 및 -0.25★ 신뢰도 점수.</string>
+    <string name="queue_leave_preview_waiting">페널티 없이 나가기: 14일 카운트가 아직 시작되지 않았고 참여한 지 7일이 넘었습니다. 카르마와 신뢰도가 줄지 않습니다.</string>
     <string name="queue_leave_preview_mid">캠페인 중도 종료 (상태: %1$d/%2$d일): -15 카르마 및 -0.25★ 신뢰도 점수 (최초 24시간 이내에만 무료).</string>
     <string name="queue_btn_confirm_leave">나가기 확인</string>
     <string name="queue_left_with_penalty">%1$s 나감 (%2$d 카르마, %3$s★ 신뢰도)</string>

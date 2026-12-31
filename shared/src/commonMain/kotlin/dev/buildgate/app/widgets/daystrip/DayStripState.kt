@@ -1,9 +1,13 @@
 package dev.buildgate.app.widgets.daystrip
 
+import dev.buildgate.app.entities.applisting.domain.localDay
+import dev.buildgate.app.entities.applisting.model.AppListing
 import dev.buildgate.app.entities.enrollment.domain.StreakAndKarmaCalculator
+import dev.buildgate.app.entities.enrollment.domain.lastCountedDay
 import dev.buildgate.app.entities.enrollment.model.Enrollment
 import dev.buildgate.app.entities.enrollment.model.EnrollmentStatus
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 
 enum class DayCell { DONE, TODAY, AHEAD }
@@ -45,11 +49,15 @@ private fun cellsFor(daysDone: Int, targetDays: Int, isDueToday: Boolean): List<
 /**
  * Mirrors the streak rules in `apply_session_verification` so the strip never promises
  * something the next check-in won't do. Dates are UTC, `yyyy-MM-dd`.
+ *
+ * [clockStartedDay] is the day the test's 14 days began, or null while it waits for testers. Days missed
+ * before it cost nothing.
  */
 fun dayStripState(
     currentStreak: Int,
     lastVerifiedUtcDate: String?,
     todayUtcDate: String,
+    clockStartedDay: String?,
     targetDays: Int = 14,
     missedDaysUsed: Int = 0,
     extraGraceDays: Int = 0,
@@ -58,9 +66,12 @@ fun dayStripState(
     val target = targetDays.coerceIn(14, 30)
     val streak = currentStreak.coerceIn(0, target)
     val graceLeft = (StreakAndKarmaCalculator.MAX_GRACE_DAYS + extraGraceDays - missedDaysUsed).coerceAtLeast(0)
+    val today = LocalDate.parse(todayUtcDate)
+    val clockStarted = clockStartedDay?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val isClockCounting = clockStarted != null && clockStarted < today
     val daysSinceLast = lastVerifiedUtcDate
         ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-        ?.daysUntil(LocalDate.parse(todayUtcDate))
+        ?.let { lastCountedDay(it, clockStarted, today).daysUntil(today) }
 
     if (isFinished || streak >= target) {
         return DayStripState(
@@ -75,7 +86,7 @@ fun dayStripState(
 
     val isDoneToday = daysSinceLast != null && daysSinceLast <= 0
     val standing = when {
-        daysSinceLast == null || isDoneToday -> StreakStanding.SAFE
+        daysSinceLast == null || isDoneToday || !isClockCounting -> StreakStanding.SAFE
         daysSinceLast == 1 -> if (graceLeft > 0) StreakStanding.DUE else StreakStanding.LAST_CHANCE
         daysSinceLast == 2 && graceLeft > 0 -> StreakStanding.USES_GRACE
         else -> StreakStanding.RESTARTS
@@ -92,11 +103,12 @@ fun dayStripState(
     )
 }
 
-fun Enrollment.dayStripState(todayUtcDate: String, targetDays: Int): DayStripState = dayStripState(
+fun Enrollment.dayStripState(todayUtcDate: String, app: AppListing): DayStripState = dayStripState(
     currentStreak = currentStreak,
     lastVerifiedUtcDate = lastVerifiedUtcDate,
     todayUtcDate = todayUtcDate,
-    targetDays = targetDays,
+    clockStartedDay = localDay(app.cohortStartedAtIso, TimeZone.UTC),
+    targetDays = app.targetDays,
     missedDaysUsed = missedDaysUsed,
     extraGraceDays = extraGraceDays,
     isFinished = status == EnrollmentStatus.COMPLETED

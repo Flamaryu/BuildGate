@@ -60,9 +60,9 @@
     <string name="karma_spend_featured_sub">アプリを48時間ピン留め (Discoverスコア+500)</string>
     <string name="karma_rules_section">フェアプレーとアカウンタビリティのルール</string>
     <string name="karma_rule_grace">1日猶予ウィンドウ: UTC日で1日欠席しても14日間の連続記録は途切れません。</string>
-    <string name="karma_rule_uninstall">早期アンインストール (-20 カルマ &amp; -0.3★ 信頼度): キャンペーン期間中のアンインストールは連続記録をリセットし、デベロッパーのPlay Console 12テスター数に悪影響を与えます。</string>
+    <string name="karma_rule_uninstall">早期アンインストール (-20 カルマ &amp; -0.3★ 信頼度): キャンペーン期間中のアンインストールは連続記録をリセットし、デベロッパーのPlay Console 12テスター数に悪影響を与えます。参加から7日たってもカウントが始まっていない場合は、ペナルティはありません。</string>
     <string name="karma_rule_spam">スパム報告 (-15 カルマ): 報告が明示的にスパム指定された場合にのみ適用されます（正当なWONT_FIX報告にはペナルティはありません）。</string>
-    <string name="karma_rule_ghost">ゴースト登録タイムアウト (-10 カルマ): 72時間以内に一日目の記録を行わずに登録すると、枠がプールに戻されます。</string>
+    <string name="karma_rule_ghost">テストの14日間のカウントが始まった後、3日間チェックインしないと10カルマと信頼度0.25を失い、枠が空きます。カウントが始まる前は、休んだ日があっても何も失いません。</string>
     <string name="karma_rule_owner_triage">オーナートリアージの責任 (0.75×ランク): テスターの未対応バグ報告（OPEN）を7日以上放置すると、確認されるまでDiscoverの表示が一時的に低下します。</string>
     <string name="notifications_title">通知</string>
     <string name="notifications_unread_count">未読の更新 %1$d 件</string>
@@ -165,7 +165,7 @@
     <string name="checkin_cohort_end_fallback">コホート終了</string>
     <string name="checkin_cohort_tbd">未定</string>
     <string name="checkin_cohort_recently">最近</string>
-    <string name="checkin_cohort_warmup_body">毎日のチェックインで今すぐ+10カルマを獲得できます。Google Playの同期された%1$d日間のクロックは12人のテスターで開始されます（7日以上停滞した場合は無料で脱退可能）。</string>
+    <string name="checkin_cohort_warmup_body">共通の%1$d日間のカウントは、テスターが12人になると始まります。チェックインのカルマは今から獲得でき、始まるまでは休んだ日があっても何も失いません。7日以上始まらない場合は、ペナルティなしで辞退できます。</string>
     <string name="checkin_cohort_complete_body">毎日のチェックインは不要ですが、デベロッパーがGoogle Playの14日間のレビューを通過できるように、%2$s まで %1$s をインストールしたままにしてください。</string>
     <string name="checkin_cohort_active_body">開始日 %1$s • すべてのテスターがこのアンインストール安全日を共有するため、誰も早期にアンインストールしません。</string>
     <string name="checkin_streak_label">%1$d日間の継続ストリーク（1日猶予有効）</string>
@@ -212,6 +212,7 @@
     <string name="queue_leave_preview_completed">ペナルティなしの辞退 — 14日間のテストをすべて完了しました！</string>
     <string name="queue_leave_preview_day0">ペナルティなしの辞退 — 0日目 / 24時間の猶予期間（カルマや信頼スコアのペナルティはありません）。</string>
     <string name="queue_leave_preview_crash">%1$sのバグ/クラッシュレポートを送信済みの場合はペナルティなし。未送信の場合は -15 カルマ &amp; -0.25★ の信頼スコア低下。</string>
+    <string name="queue_leave_preview_waiting">ペナルティなしの辞退：14日間のカウントがまだ始まっておらず、参加から7日以上たっています。カルマも信頼度も減りません。</string>
     <string name="queue_leave_preview_mid">キャンペーン中の辞退 (%1$d日目 / %2$d日): -15 カルマ &amp; -0.25★ 信頼スコア低下（最初の24時間以内のみペナルティなし）。</string>
     <string name="queue_btn_confirm_leave">辞退を確認</string>
     <string name="queue_left_with_penalty">%1$sを辞退しました（%2$d カルマ、%3$s★ 信頼）</string>

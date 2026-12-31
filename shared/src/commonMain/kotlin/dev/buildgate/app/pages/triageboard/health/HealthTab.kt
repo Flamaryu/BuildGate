@@ -528,34 +528,37 @@ internal fun HealthTabContent(
                     )
                 }
 
-                OutlinedButton(
-                    onClick = {
-                        if (isSweepingInactive) return@OutlinedButton
-                        isSweepingInactive = true
-                        scope.launch {
-                            enrollmentRepo.sweepInactiveEnrollments(app.id).fold(
-                                onSuccess = { dropped ->
-                                    isSweepingInactive = false
-                                    val msg = if (dropped > 0) {
-                                        "🧹 Removed $dropped inactive tester(s) (3+ days silent), applied -10⚡ / -0.25★, and freed their slot(s)!"
-                                    } else {
-                                        "✅ No inactive ghost testers (3+ days silent) to remove."
+                // Nobody is late until the 14 days have started.
+                if (app.isCohortClockRunning && !app.isTestOver) {
+                    OutlinedButton(
+                        onClick = {
+                            if (isSweepingInactive) return@OutlinedButton
+                            isSweepingInactive = true
+                            scope.launch {
+                                enrollmentRepo.sweepInactiveEnrollments(app.id).fold(
+                                    onSuccess = { dropped ->
+                                        isSweepingInactive = false
+                                        val msg = if (dropped > 0) {
+                                            "🧹 Removed $dropped inactive tester(s) (3+ days silent), applied -10⚡ / -0.25★, and freed their slot(s)!"
+                                        } else {
+                                            "✅ No inactive ghost testers (3+ days silent) to remove."
+                                        }
+                                        nudgeFeedback = msg
+                                        onShowMessage(msg)
+                                    },
+                                    onFailure = { err ->
+                                        isSweepingInactive = false
+                                        onShowMessage(err.message ?: "Couldn't run inactive sweep right now.")
                                     }
-                                    nudgeFeedback = msg
-                                    onShowMessage(msg)
-                                },
-                                onFailure = { err ->
-                                    isSweepingInactive = false
-                                    onShowMessage(err.message ?: "Couldn't run inactive sweep right now.")
-                                }
-                            )
-                        }
-                    },
-                    enabled = !isSweepingInactive,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(if (isSweepingInactive) "Sweeping Inactive Testers..." else "🧹 Sweep Inactive Ghost Testers (3+ Days Silent)")
+                                )
+                            }
+                        },
+                        enabled = !isSweepingInactive,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(if (isSweepingInactive) "Sweeping Inactive Testers..." else "🧹 Sweep Inactive Ghost Testers (3+ Days Silent)")
+                    }
                 }
             }
         }

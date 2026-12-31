@@ -147,7 +147,7 @@ fun SessionVerificationPage(
                     } else {
                         DailyCheckInCard(
                             app = selectedApp,
-                            strip = state.enrollment?.dayStripState(BuildGateClock.todayUtcDate(), selectedApp.targetDays)
+                            strip = state.enrollment?.dayStripState(BuildGateClock.todayUtcDate(), selectedApp)
                                 ?: dayStripProgress(0, selectedApp.targetDays),
                             isEnrolled = state.enrollment != null,
                             isInstalled = state.isInstalled,

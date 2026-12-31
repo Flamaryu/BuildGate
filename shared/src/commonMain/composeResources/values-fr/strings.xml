@@ -60,9 +60,9 @@
     <string name="karma_spend_featured_sub">Épingle votre application (+500 score Découvrir) pendant 48h</string>
     <string name="karma_rules_section">Règles de fair-play et de responsabilité</string>
     <string name="karma_rule_grace">Fenêtre de grâce d'un jour : Manquer un jour UTC ne brisera pas votre série de 14 jours.</string>
-    <string name="karma_rule_uninstall">Désinstallation anticipée (-20 Karma &amp; -0.3★ Confiance) : Désinstaller en cours de campagne réinitialise votre série et nuit au nombre de 12 testeurs Play Console du développeur.</string>
+    <string name="karma_rule_uninstall">Désinstallation anticipée (-20 Karma &amp; -0.3★ Confiance) : Désinstaller en cours de campagne réinitialise votre série et nuit au nombre de 12 testeurs Play Console du développeur. C'est gratuit si le compte à rebours n'a pas commencé 7 jours après votre inscription.</string>
     <string name="karma_rule_spam">Rapports de spam (-15 Karma) : Appliqué uniquement si un rapport est explicitement signalé comme SPAM (les rapports HONEST WONT_FIX ne sont jamais pénalisés).</string>
-    <string name="karma_rule_ghost">Expiration d'inscription fantôme (-10 Karma) : S'inscrire sans enregistrer le Jour 1 dans les 72h libère votre place.</string>
+    <string name="karma_rule_ghost">Une fois le compte à rebours de 14 jours lancé, 3 jours sans pointage coûtent 10 Karma et 0,25 de confiance, et votre place se libère. Avant son lancement, les jours manqués ne coûtent rien.</string>
     <string name="karma_rule_owner_triage">Responsabilité du tri propriétaire (0,75× Rang) : Laisser les rapports de bugs de testeur OUVERTS sans intervention pendant &gt;7 jours réduit temporairement la visibilité Découvrir jusqu'à révision.</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_unread_count">%1$d mises à jour non lues</string>
@@ -165,7 +165,7 @@
     <string name="checkin_cohort_end_fallback">Fin de cohorte</string>
     <string name="checkin_cohort_tbd">À définir</string>
     <string name="checkin_cohort_recently">récemment</string>
-    <string name="checkin_cohort_warmup_body">Vos pointages quotidiens rapportent +10 Karma en ce moment. Le compte à rebours de %1$d jours synchronisé avec Google Play commence à 12 testeurs (sortie gratuite si bloqué &gt; 7 jours).</string>
+    <string name="checkin_cohort_warmup_body">Le compte à rebours commun de %1$d jours commence à 12 testeurs. Vos pointages rapportent déjà du Karma, et les jours manqués ne coûtent rien d'ici là. Vous pouvez partir gratuitement s'il est bloqué plus de 7 jours.</string>
     <string name="checkin_cohort_complete_body">Plus besoin de pointer chaque jour, mais gardez %1$s installé jusqu'au %2$s pour que le développeur valide l'examen de 14 jours de Google Play.</string>
     <string name="checkin_cohort_active_body">Démarré le %1$s • Tous les testeurs partagent cette date de désinstallation sûre pour éviter les départs anticipés.</string>
     <string name="checkin_streak_label">Série de constance de %1$d jours (Délai de grâce d'1 jour actif)</string>
@@ -212,6 +212,7 @@
     <string name="queue_leave_preview_completed">Sortie libre — vous avez terminé le test complet de 14 jours !</string>
     <string name="queue_leave_preview_day0">Sortie libre — Jour 0 / période de grâce de 24h (sans pénalité de Karma ni de Score de confiance).</string>
     <string name="queue_leave_preview_crash">Sortie libre si vous avez soumis un rapport de bug/plantage pour %1$s ; sinon -15 Karma &amp; -0.25★ de score de confiance.</string>
+    <string name="queue_leave_preview_waiting">Sortie gratuite : le compte à rebours de 14 jours n'a pas commencé et vous êtes inscrit depuis plus de 7 jours. Vous ne perdez ni Karma ni confiance.</string>
     <string name="queue_leave_preview_mid">Sortie en cours de campagne (Jour %1$d/%2$d) : -15 Karma &amp; -0.25★ Score de confiance (gratuit uniquement dans les premières 24h).</string>
     <string name="queue_btn_confirm_leave">Confirmer le départ</string>
     <string name="queue_left_with_penalty">A quitté %1$s (%2$d Karma, %3$s★ Confiance)</string>

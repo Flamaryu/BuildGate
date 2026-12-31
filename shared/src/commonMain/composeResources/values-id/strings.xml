@@ -60,9 +60,9 @@
     <string name="karma_spend_featured_sub">Menyematkan aplikasi Anda (skor Temukan +500) selama 48j</string>
     <string name="karma_rules_section">Aturan Permainan Adil &amp; Akuntabilitas</string>
     <string name="karma_rule_grace">Jendela Keringanan 1 Hari: Melewatkan 1 hari UTC tidak akan memutuskan streak 14 hari Anda.</string>
-    <string name="karma_rule_uninstall">Copot Pemasangan Dini (-20 Karma &amp; Kepercayaan -0.3★): Copot pemasangan di tengah kampanye akan mereset streak Anda dan merugikan jumlah 12 penguji Play Console pengembang.</string>
+    <string name="karma_rule_uninstall">Copot Pemasangan Dini (-20 Karma &amp; Kepercayaan -0.3★): Copot pemasangan di tengah kampanye akan mereset streak Anda dan merugikan jumlah 12 penguji Play Console pengembang. Gratis jika hitungan belum dimulai 7 hari setelah Anda bergabung.</string>
     <string name="karma_rule_spam">Laporan Spam (-15 Karma): Hanya diterapkan jika laporan secara eksplisit ditandai sebagai SPAM (laporan WONT_FIX yang jujur tidak pernah didenda).</string>
-    <string name="karma_rule_ghost">Batas Waktu Pendaftaran Hantu (-10 Karma): Mendaftar tanpa mencatat Hari 1 dalam waktu 72 jam akan mengembalikan slot Anda ke kumpulan.</string>
+    <string name="karma_rule_ghost">Setelah hitungan 14 hari sebuah tes berjalan, 3 hari tanpa check-in mengurangi 10 Karma dan 0,25 kepercayaan, dan slot Anda dibuka. Sebelum hitungan dimulai, hari yang terlewat tidak mengurangi apa pun.</string>
     <string name="karma_rule_owner_triage">Akuntabilitas Triase Pemilik (0.75× Peringkat): Membiarkan laporan bug penguji yang BUKA tidak tersentuh selama &gt;7 hari akan menurunkan visibilitas Temukan sementara hingga ditinjau.</string>
     <string name="notifications_title">Notifikasi</string>
     <string name="notifications_unread_count">%1$d pembaruan belum dibaca</string>
@@ -165,7 +165,7 @@
     <string name="checkin_cohort_end_fallback">Akhir Kohor</string>
     <string name="checkin_cohort_tbd">Akan Ditentukan</string>
     <string name="checkin_cohort_recently">baru-baru ini</string>
-    <string name="checkin_cohort_warmup_body">Your daily check-ins earn +10 Karma right now. Google Play's synced %1$d-day clock starts at 12 testers (free exit if stalled &gt;7 days).</string>
+    <string name="checkin_cohort_warmup_body">Hitungan bersama %1$d hari dimulai saat ada 12 penguji. Check-in Anda sudah menghasilkan Karma, dan hari yang terlewat tidak mengurangi apa pun sampai hitungan dimulai. Anda bisa keluar gratis jika tertunda lebih dari 7 hari.</string>
     <string name="checkin_cohort_complete_body">Tidak perlu check-in harian lagi, tetapi tetap instal %1$s hingga %2$s agar pengembang lulus tinjauan 14 hari Google Play.</string>
     <string name="checkin_cohort_active_body">Dimulai %1$s • Setiap penguji membagikan tanggal Aman-untuk-Dicopot ini agar tidak ada yang mencopot pemasangan lebih awal.</string>
     <string name="checkin_streak_label">Streak Kontinuitas %1$d Hari (Keringanan 1 Hari Aktif)</string>
@@ -212,6 +212,7 @@
     <string name="queue_leave_preview_completed">Keluar gratis — Anda telah menyelesaikan pengujian 14 hari penuh!</string>
     <string name="queue_leave_preview_day0">Keluar gratis — Hari 0 / Jeda waktu 24 jam (tanpa penalti Karma atau Kepercayaan).</string>
     <string name="queue_leave_preview_crash">Keluar gratis jika Anda telah mengirimkan laporan bug/kerusakan untuk %1$s; jika tidak, -15 Karma &amp; Skor Kepercayaan -0.25★.</string>
+    <string name="queue_leave_preview_waiting">Keluar gratis: hitungan 14 hari belum dimulai dan Anda bergabung lebih dari 7 hari lalu. Karma dan kepercayaan Anda tidak berkurang.</string>
     <string name="queue_leave_preview_mid">Keluar di tengah kampanye (Hari %1$d/%2$d): -15 Karma &amp; Skor Kepercayaan -0.25★ (gratis hanya dalam 24 jam pertama).</string>
     <string name="queue_btn_confirm_leave">Konfirmasi Keluar</string>
     <string name="queue_left_with_penalty">Keluar dari %1$s (%2$d Karma, %3$s★ Kepercayaan)</string>

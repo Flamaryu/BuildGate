@@ -76,9 +76,9 @@
     <string name="karma_spend_featured_sub">48 hours near the top of the list</string>
     <string name="karma_rules_section">Fair play</string>
     <string name="karma_rule_grace">Miss one day and your streak is safe. Days are counted in UTC.</string>
-    <string name="karma_rule_uninstall">Uninstalling early costs 20 Karma and 0.3 trust, and restarts your streak. It also lowers the developer's tester count.</string>
+    <string name="karma_rule_uninstall">Uninstalling early costs 20 Karma and 0.3 trust, and restarts your streak. It also lowers the developer's tester count. It's free if the clock hasn't started 7 days after you joined.</string>
     <string name="karma_rule_spam">A report marked as spam costs 15 Karma. An honest report the developer decides not to fix costs nothing.</string>
-    <string name="karma_rule_ghost">If you join a test and don't check in within 72 hours, you lose 10 Karma and your spot opens up.</string>
+    <string name="karma_rule_ghost">Once a test's 14-day clock is running, going 3 days without a check-in costs 10 Karma and 0.25 trust, and your spot opens up. Before the clock starts, missed days cost nothing.</string>
     <string name="karma_rule_owner_triage">If you leave a report unreviewed for more than 7 days, your app ranks lower in Discover until you review it.</string>
 
     <!-- ================================================================ -->
@@ -213,7 +213,7 @@
     <string name="checkin_cohort_end_fallback">the test ends</string>
     <string name="checkin_cohort_tbd">the test ends</string>
     <string name="checkin_cohort_recently">recently</string>
-    <string name="checkin_cohort_warmup_body">Google Play starts the shared %1$d-day clock at 12 testers. Your check-ins earn Karma now. You can leave free if it stalls for more than 7 days.</string>
+    <string name="checkin_cohort_warmup_body">The shared %1$d-day clock starts at 12 testers. Your check-ins earn Karma now, and missed days cost nothing until it starts. You can leave free if it stalls for more than 7 days.</string>
     <string name="checkin_cohort_complete_body">You have no more check-ins. Keeping %1$s installed until %2$s helps the developer pass Google Play's review.</string>
     <string name="checkin_cohort_active_body">The shared test started %1$s. Everyone finishes on the same date.</string>
     <string name="checkin_streak_label">%1$d-Day Continuity Streak (1-Day Grace Active)</string>
@@ -264,6 +264,7 @@
     <string name="queue_leave_preview_completed">Free exit — you completed the full 14-day test!</string>
     <string name="queue_leave_preview_day0">Free exit — Day 0 / 24h grace window (no Karma or Trust penalty).</string>
     <string name="queue_leave_preview_crash">Free exit if you've submitted a bug/crash report for %1$s; otherwise -15 Karma &amp; -0.25★ Trust Score.</string>
+    <string name="queue_leave_preview_waiting">Free exit: the 14-day clock hasn't started, and you joined more than 7 days ago. You lose no Karma or trust.</string>
     <string name="queue_leave_preview_mid">Mid-campaign exit (Day %1$d/%2$d): -15 Karma &amp; -0.25★ Trust Score (free only within first 24h).</string>
     <string name="queue_btn_confirm_leave">Confirm Leave</string>
     <string name="queue_left_with_penalty">Left %1$s (%2$d Karma, %3$s★ Trust)</string>

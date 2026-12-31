@@ -216,7 +216,7 @@ fun DiscoveryPage(
                                 } else {
                                     TestingAppCard(
                                         listing = app,
-                                        strip = enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app.targetDays),
+                                        strip = enrollments.find { it.appId == app.id }?.dayStripState(todayUtc, app),
                                         onOpen = { openApp(app) },
                                         onOpenDeveloper = onOpenDeveloperProfile,
                                         modifier = cell

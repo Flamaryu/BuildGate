@@ -60,9 +60,9 @@
     <string name="karma_spend_featured_sub">Fixa seu app (+500 na pontuação do Discover) por 48h</string>
     <string name="karma_rules_section">Regras de Fair-Play e Responsabilidade</string>
     <string name="karma_rule_grace">Janela de Tolerância de 1 Dia: Perder 1 dia UTC não quebrará sua sequência de 14 dias.</string>
-    <string name="karma_rule_uninstall">Desinstalação Antecipada (-20 Karma e -0,3★ de Confiança): Desinstalar no meio da campanha reinicia sua sequência e prejudica a contagem de 12 testadores do desenvolvedor no Play Console.</string>
+    <string name="karma_rule_uninstall">Desinstalação Antecipada (-20 Karma e -0,3★ de Confiança): Desinstalar no meio da campanha reinicia sua sequência e prejudica a contagem de 12 testadores do desenvolvedor no Play Console. É grátis se a contagem não tiver começado 7 dias depois de você entrar.</string>
     <string name="karma_rule_spam">Relatórios de Spam (-15 Karma): Aplicado apenas se um relatório for explicitamente marcado como SPAM (relatórios honestos de WONT_FIX nunca são penalizados).</string>
-    <string name="karma_rule_ghost">Tempo Limite de Inscrição Fantasma (-10 Karma): Inscrever-se sem registrar o Dia 1 em até 72h libera sua vaga de volta para o pool.</string>
+    <string name="karma_rule_ghost">Quando a contagem de 14 dias de um teste está em andamento, 3 dias sem check-in custam 10 Karma e 0,25 de confiança, e sua vaga é liberada. Antes de ela começar, dias perdidos não custam nada.</string>
     <string name="karma_rule_owner_triage">Responsabilidade de Triagem do Dono (0,75× de Classificação): Deixar relatórios de bugs ABERTOS de testadores sem resposta por &gt;7 dias reduz temporariamente a visibilidade no Discover até serem revisados.</string>
     <string name="notifications_title">Notificações</string>
     <string name="notifications_unread_count">%1$d atualizações não lidas</string>
@@ -165,7 +165,7 @@
     <string name="checkin_cohort_end_fallback">Fim da Coorte</string>
     <string name="checkin_cohort_tbd">A definir</string>
     <string name="checkin_cohort_recently">recentemente</string>
-    <string name="checkin_cohort_warmup_body">Seus check-ins diários rendem +10 Karma agora. O relógio sincronizado de %1$d dias do Google Play começa com 12 testadores (saída gratuita se estagnado &gt;7 dias).</string>
+    <string name="checkin_cohort_warmup_body">A contagem compartilhada de %1$d dias começa com 12 testadores. Seus check-ins já rendem Karma, e dias perdidos não custam nada até lá. Você pode sair de graça se ela ficar parada por mais de 7 dias.</string>
     <string name="checkin_cohort_complete_body">Não são necessários mais check-ins diários, mas mantenha %1$s instalado até %2$s para que o desenvolvedor passe na revisão de 14 dias do Google Play.</string>
     <string name="checkin_cohort_active_body">Iniciado em %1$s • Todos os testadores compartilham esta data de Segurança para Desinstalação para que ninguém desinstale antes do tempo.</string>
     <string name="checkin_streak_label">Sequência de Continuidade de %1$d Dias (Carência de 1 Dia Ativa)</string>
@@ -212,6 +212,7 @@
     <string name="queue_leave_preview_completed">Saída gratuita — você concluiu o teste completo de 14 dias!</string>
     <string name="queue_leave_preview_day0">Saída gratuita — Dia 0 / janela de carência de 24h (sem penalidade de Karma ou Confiança).</string>
     <string name="queue_leave_preview_crash">Saída gratuita se você enviou um relatório de bug/crash para %1$s; caso contrário, -15 Karma e -0,25★ de Pontuação de Confiança.</string>
+    <string name="queue_leave_preview_waiting">Saída gratuita: a contagem de 14 dias não começou e você entrou há mais de 7 dias. Você não perde Karma nem confiança.</string>
     <string name="queue_leave_preview_mid">Saída no meio da campanha (Dia %1$d/%2$d): -15 Karma e -0,25★ de Pontuação de Confiança (gratuito apenas nas primeiras 24h).</string>
     <string name="queue_btn_confirm_leave">Confirmar Saída</string>
     <string name="queue_left_with_penalty">Saiu de %1$s (%2$d Karma, %3$s★ Confiança)</string>
